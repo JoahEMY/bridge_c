@@ -20,13 +20,16 @@ https://github.com/lorserker/ben
 
 ## Lancement du projet
 
-### 1. Création du dossier
+```bash
+# 1. Création du dossier
 mkdir build && cd build
 
-### 2. Configuration (génère les Makefiles dans build/)
+# 2. Configuration (génère les Makefiles dans build/)
 cmake ..
 
-### 3. Compilation
+# 3. Compilation
 make
-### 4. Lancement des tests (F6)
+
+# 4. Lancement des tests (F6)
 ctest
+```
