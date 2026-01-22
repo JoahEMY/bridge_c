@@ -1,124 +1,313 @@
-\documentclass[a4paper]{article}
-
-\usepackage{pdp}
+\documentclass[a4paper,11pt]{article}
 
 %------------------------------------------------------------------------------
-%	REPORT INFORMATION
+% PACKAGES ET CONFIGURATION
+%------------------------------------------------------------------------------
+\usepackage{pdp} % Assurez-vous d'avoir ce fichier, sinon commentez
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{minted}    % Pour le code source coloré
+\usepackage{geometry}  % Pour ajuster les marges si besoin
+\usepackage{amsmath}   % Pour les formules mathématiques
+\usepackage{amssymb}   % Pour les symboles mathématiques
+\usepackage{enumitem}  % Pour personnaliser les listes
+
+% Configuration des liens
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    filecolor=magenta,      
+    urlcolor=blue,
+    citecolor=black
+}
+
+%------------------------------------------------------------------------------
+% INFORMATIONS DU RAPPORT
 %------------------------------------------------------------------------------
 
-\title{ProjectName -- C/Java/Python}
-\subtitle{Rapport préliminaire}
-\author{Étudiant1, Étudiant2, Étudiant3, Étudiant4, Étudiant5}
-
-%------------------------------------------------------------------------------
+\title{Implémentation d'un Moteur de Bridge en C}
+\subtitle{Rapport préliminaire - Analyse et Conception}
+\author{Gregory Sola, Kyrian Balavoine, Mathieu Moschetto, Joah Emy}
 
 \begin{document}
 
 %------------------------------------------------------------------------------
-%	TITLE PAGE
+% PAGE DE TITRE
 %------------------------------------------------------------------------------
 
 \maketitle
 \thispagestyle{empty}
+\newpage
 
 %------------------------------------------------------------------------------
-%	MAIN MATTER
+% TABLE DES MATIÈRES
 %------------------------------------------------------------------------------
-
-\section*{Introduction}
-
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
-incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis
-nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
-Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu
-fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in
-culpa qui officia deserunt mollit anim id est laborum.
-
-Pellentesque iaculis molestie euismod. In hac habitasse platea dictumst. Duis eu
-gravida sem. Vivamus pulvinar, tellus auctor sollicitudin iaculis, quam massa
-blandit ligula, in mollis est tellus et velit. Nulla gravida sapien nibh, nec
-faucibus lorem aliquam sed. Curabitur rutrum elit purus, et congue neque
-venenatis vitae. Sed non magna nisi. Pellentesque euismod non ipsum a hendrerit.
-Pellentesque vehicula tincidunt lacinia. Sed rhoncus porttitor facilisis.
-
-Etiam sed molestie odio. Nunc cursus sollicitudin est vitae posuere. Nullam
-pellentesque metus eu dui porttitor bibendum. Morbi egestas arcu ut urna dictum
-placerat non non nisl. Quisque non ante in eros cursus pulvinar. Sed augue
-libero, eleifend a urna eget, pellentesque condimentum odio. Sed sed dui non
-diam mattis interdum eget sed urna. Integer consectetur, erat id rutrum posuere,
-dui velit dictum mi, quis tincidunt magna diam sit amet nunc. Etiam dui augue,
-sollicitudin rhoncus nisl a, rhoncus tempor purus.
-
-Suspendisse cursus erat et metus fermentum ullamcorper. Etiam eros arcu, dapibus
-quis efficitur ut, congue id nunc. Pellentesque aliquam venenatis convallis.
-Nulla nisi justo, aliquet quis lacus eget, aliquet maximus velit. Maecenas ex
-turpis, iaculis eget dignissim non, efficitur vel mi. Maecenas pharetra elit
-ornare sem suscipit ornare id id sapien. Vivamus sem neque, consectetur vitae
-aliquet non, finibus eu lectus. Fusce aliquam ipsum ut viverra vehicula. Donec
-ultrices varius nulla vel finibus. Donec convallis fringilla ante id porta.
-
-\section{Première section}
-
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
-incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis
-nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
-Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu
-fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in
-culpa qui officia deserunt mollit anim id est laborum.
-
-\section{Seconde section}
-
-Voici un exemple de code en Python :
-
-{\large
-  \begin{minted}[frame=single]{python}
-def hello_world():
-    print("Hello, World!")
-hello_world()
-  \end{minted}
-}
-
-Un exemple d'image flottante (Fig.~\ref{fig:example}).
-
-\begin{figure}[!ht]
-  \centering
-  \frame{\includegraphics[width=.85\textwidth]{layered_architectures.png}}
-  \caption{Une architecture en couches}\label{fig:example}
-\end{figure}
-
-\section*{Conclusion}
-
-Suspendisse sit amet nisi placerat, vestibulum nisl vel, iaculis nunc.
-Suspendisse quis libero vel ipsum gravida congue nec id arcu. Donec vel mi
-viverra, commodo urna vitae, tincidunt lectus. Fusce pellentesque, lectus a
-placerat vestibulum, magna lectus placerat nibh, vehicula pellentesque lacus
-erat non nulla. Suspendisse maximus, turpis at suscipit egestas, libero massa
-ultrices libero, at tincidunt velit eros a eros. Maecenas id tempor nunc.
-Phasellus condimentum porttitor sapien in sagittis. Proin in metus diam. Mauris
-in turpis sed ex viverra iaculis. Sed lobortis, tellus vitae congue blandit, leo
-elit auctor libero, id tempor ante dolor quis quam. Donec eget ligula quam.
-Maecenas porttitor massa vel felis elementum tristique.
+\tableofcontents
+\newpage
 
 %------------------------------------------------------------------------------
-%	BIBLIOGRAPHY
+% CONTENU PRINCIPAL
 %------------------------------------------------------------------------------
 
-\nocite{*}
+\section{Introduction}
+
+Ce document constitue le rapport préliminaire du projet de développement d'un logiciel de jeu de Bridge, réalisé dans le cadre de l'unité d'enseignement "Projet de Programmation" (PdP) du Master 1 Informatique.
+
+Le Bridge est un jeu de cartes aux règles complexes, alliant stratégie, communication (enchères) et déduction. Contrairement aux jeux à information parfaite comme les Échecs ou le Go, le Bridge confronte les joueurs et les Intelligences Artificielles (IA) à une incertitude partielle : les cartes des adversaires sont cachées.
+
+Ce projet a pour ambition de fournir une implémentation robuste, performante et modulaire du jeu, respectant les standards du langage C (C11) et les contraintes systèmes POSIX. Ce rapport détaille l'analyse des besoins, justifie les choix d'architecture logicielle, spécifie les structures de données critiques et présente le planning de développement.
+
+\section{Règles du Bridge}
+
+Le Bridge se joue à \textbf{4 joueurs} répartis en \textbf{2 équipes (paires)} : Nord-Sud contre Est-Ouest. On utilise un jeu de 52 cartes distribué équitablement (13 par joueur). La partie se déroule en deux phases distinctes.
+
+\subsection{Phase 1 : Les Enchères (Bidding)}
+
+Après la distribution, les joueurs enchérissent à tour de rôle pour déterminer :
+\begin{itemize}
+    \item Le \textbf{contrat} : nombre de levées (plis) à réaliser au-dessus de 6.
+    \item L'\textbf{atout} : couleur privilégiée (ou Sans-Atout).
+    \item Le \textbf{déclarant} : joueur qui jouera les cartes de sa paire.
+\end{itemize}
+
+Les enchères se composent d'un \textbf{niveau} (1 à 7) et d'une \textbf{couleur}. L'ordre de force est :
+\[
+\text{Trèfle (C)} < \text{Carreau (D)} < \text{Cœur (H)} < \text{Pique (S)} < \text{Sans-Atout (SA)}
+\]
+
+Chaque enchère doit surpasser la précédente (niveau supérieur ou même niveau avec couleur supérieure). Annonces spéciales :
+\begin{itemize}
+    \item \textbf{Passe} : ne pas enchérir. Trois passes consécutifs clôturent les enchères.
+    \item \textbf{Contre (X)} : double les points si le contrat adverse chute.
+    \item \textbf{Surcontre (XX)} : quadruple les points après un Contre.
+\end{itemize}
+
+\subsection{Phase 2 : Le Jeu de la Carte}
+
+Le joueur à gauche du déclarant \textbf{entame} la première carte. Le partenaire du déclarant devient le \textbf{mort} : sa main est étalée face visible et jouée par le déclarant.
+
+\textbf{Règles fondamentales :}
+\begin{enumerate}
+    \item \textbf{Obligation de fournir} : jouer dans la couleur demandée si possible.
+    \item \textbf{Coupe} : si on ne peut fournir, on peut jouer un atout pour gagner le pli.
+    \item \textbf{Défausse} : si on ne peut ni fournir ni couper, on joue une carte quelconque.
+\end{enumerate}
+
+Hiérarchie des cartes : $2 < 3 < ... < 10 < \text{V} < \text{D} < \text{R} < \text{As}$. Le pli est remporté par le plus fort atout joué, sinon par la plus forte carte dans la couleur demandée.
+
+\subsection{Calcul des Scores}
+
+\textbf{Points de levée} (au-dessus de 6) : \textbf{20 pts} (Trèfle/Carreau), \textbf{30 pts} (Cœur/Pique/SA). 
+
+\textbf{Primes :}
+\begin{itemize}
+    \item \textbf{Manche} ($\geq$100 pts de contrat) : +300 (non VUL) / +500 (VUL)
+    \item \textbf{Petit Chelem} (12 levées) : +500 / +750
+    \item \textbf{Grand Chelem} (13 levées) : +1000 / +1500
+\end{itemize}
+
+\textbf{Pénalités de chute :} 50 pts/levée (non VUL) ou 100 pts/levée (VUL) si non contré. Pénalités progressives si contré (100→200→300 pts).
+
+\newpage
+
+\section{Analyse Détaillée du Sujet et des Besoins}
+
+\subsection{Contexte et Complexité du Bridge}
+
+Le \textit{Contract Bridge} moderne, codifié par Harold Vanderbilt en 1925, se distingue par deux phases de jeu et une complexité combinatoire massive.
+Le nombre de distributions possibles (donnes) est donné par la formule multinomianale :
+\[
+\text{Donnes} = \frac{52!}{13! \times 13! \times 13! \times 13!} \approx 5,36 \times 10^{28}
+\]
+Cette immensité de l'espace d'états rend impossible toute approche par force brute ou tables de transposition complètes. L'IA doit donc opérer des coupes drastiques dans l'arbre de recherche et utiliser des méthodes probabilistes.
+
+\subsection{Besoins Fonctionnels (Services)}
+
+L'application doit fournir les services suivants, décomposés par module :
+
+\subsubsection{Moteur de Jeu (Core)}
+\begin{itemize}
+    \item \textbf{Distribution Stochastique :} Génération de mélanges de cartes aléatoires et équitables.
+    \item \textbf{Gestion des Enchères :} Implémentation de la séquence d'enchères (1C à 7SA, Contre, Surcontre) jusqu'à obtention de 3 "Passe".
+    \item \textbf{Arbitrage du Jeu de la Carte :} Vérification de la légalité des coups (obligation de fournir, coupe, défausse) et désignation du vainqueur du pli selon l'atout.
+    \item \textbf{Calcul des Scores :} Application stricte de la table de marque du Bridge (Points de levée, Bonus de manche/Chelem, Pénalités de chute, Vulnérabilité).
+\end{itemize}
+
+\subsubsection{Intelligence Artificielle}
+\begin{itemize}
+    \item \textbf{Mode Automatique :} Capacité à remplacer un joueur manquant.
+    \item \textbf{Mode Conseil (Hint) :} Capacité à suggérer le meilleur coup statistiquement à un joueur humain sur demande.
+\end{itemize}
+
+\subsubsection{Persistance et Réseau}
+\begin{itemize}
+    \item \textbf{Sauvegarde :} Sérialisation de l'état complet de la partie dans un format lisible et éditable.
+    \item \textbf{Jeu en Réseau :} Architecture Client-Serveur permettant à 4 instances du programme de communiquer sur un réseau local.
+\end{itemize}
+
+\subsection{Besoins Non-Fonctionnels (Contraintes)}
+
+L'analyse du cahier des charges met en évidence plusieurs contraintes critiques qui orientent nos choix techniques :
+
+\begin{enumerate}
+    \item \textbf{Performance Temporelle :} L'IA dispose d'un budget temps maximal de \textbf{5 secondes} par coup. Cela interdit les simulations Monte Carlo naïves trop lentes et impose l'utilisation de structures de données optimisées (Bitboards).
+    \item \textbf{Robustesse et Stabilité :} Le serveur de jeu ne doit jamais s'arrêter inopinément ("crash"). Toute entrée malformée (réseau ou fichier) doit être gérée par des codes d'erreur appropriés.
+    \item \textbf{Portabilité :} Le code doit être conforme à la norme C11 et compiler sans avertissement sur les systèmes GNU/Linux (Ubuntu/Debian) avec \texttt{gcc} et \texttt{Make/CMake}.
+    \item \textbf{Interface Graphique :} L'utilisation de la bibliothèque \textbf{LibGtk 4.x} est imposée, nécessitant une séparation claire entre le thread d'affichage (GTK Main Loop) et le thread de calcul (Moteur/IA).
+\end{enumerate}
+
+\newpage
+
+\section{Spécifications Techniques et Structures de Données}
+
+Cette section détaille l'implémentation bas niveau choisie pour répondre aux contraintes de performance.
+
+\subsection{Représentation des Données : Approche par Bitboards}
+
+Pour manipuler les cartes efficacement, nous rejetons l'utilisation de tableaux d'objets (trop lents en accès mémoire et cache). Nous optons pour des \textbf{Bitboards} (tableaux de bits).
+
+\subsubsection{Structure de la Carte et de la Main}
+
+Chaque couleur (Pique, Cœur, Carreau, Trèfle) est représentée par un entier non signé de 16 bits (\texttt{uint16\_t}). Les 13 premiers bits correspondent aux rangs des cartes.
+
+\begin{minted}[frame=single,fontsize=\small]{c}
+#include <stdint.h>
+
+// Représentation d'une couleur (13 bits utiles)
+// Bit 0 = 2, Bit 1 = 3 ... Bit 12 = As
+typedef uint16_t Suit;
+
+// Une main est composée de 4 bitboards (un par couleur)
+typedef struct {
+    Suit spades;   // Piques
+    Suit hearts;   // Coeurs
+    Suit diamonds; // Carreaux
+    Suit clubs;    // Trèfles
+} Hand;
+\end{minted}
+
+\subsubsection{Justification Mathématique et Performance}
+
+Cette structure permet de réaliser des opérations complexes en temps constant $O(1)$ grâce à l'ALU (Arithmetic Logic Unit) du processeur :
+
+\begin{itemize}
+    \item \textbf{Ajouter une carte :} Opération \texttt{OR} binaire ($|$).
+    \item \textbf{Retirer une carte :} Opération \texttt{AND NOT} ($\&$ $\sim$).
+    \item \textbf{Tester la présence :} Opération \texttt{AND} ($\&$).
+    \item \textbf{Compter les cartes :} Instruction processeur \texttt{popcount} (population count).
+\end{itemize}
+
+Par exemple, pour vérifier si un joueur possède des cartes dans la couleur demandée (ex: Cœur), il suffit de tester :
+\begin{minted}{c}
+if (player_hand.hearts != 0) { /* Obligation de fournir */ }
+\end{minted}
+Comparé à une boucle sur un tableau (complexité $O(N)$), le gain est significatif pour les millions de simulations de l'IA.
+
+\subsubsection{Structure de l'État du Jeu (GameState)}
+
+L'état complet du jeu à un instant $t$ est encapsulé dans la structure suivante. C'est cette structure qui sera copiée et modifiée lors de l'exploration de l'arbre de jeu.
+
+\begin{minted}[frame=single,fontsize=\small]{c}
+typedef struct {
+    // Les mains des 4 joueurs (Nord, Est, Sud, Ouest)
+    Hand hands[4];
+    
+    // Joueur dont c'est le tour (0..3)
+    uint8_t current_player;
+    
+    // Contrat actuel
+    struct {
+        uint8_t level;    // 1 à 7
+        uint8_t suit;     // 0=C, 1=D, 2=H, 3=S, 4=NT
+        uint8_t doubled;  // 0=Non, 1=X, 2=XX
+        uint8_t declarer; // Joueur déclarant
+    } contract;
+    
+    // Suivi des levées
+    uint8_t tricks_ns; // Levées Nord-Sud
+    uint8_t tricks_ew; // Levées Est-Ouest
+    
+    // État du pli courant
+    struct {
+        uint8_t cards_played; // Nombre de cartes jouées (0..3)
+        uint8_t current_suit; // Couleur demandée
+        uint16_t cards[4];    // Cartes posées (format brut)
+    } current_trick;
+
+} GameState;
+\end{minted}
+
+\textbf{Optimisation Mémoire :} Nous utilisons des types \texttt{uint8\_t} pour les champs à faible cardinalité afin de garder la structure compacte (favorisant le cache L1 du CPU).
+
+\subsection{Gestion de l'Historique (Undo/Redo)}
+
+Pour l'annulation de coups, une structure de pile dynamique stocke les états successifs du jeu.
+
+\section{Algorithmes Fondamentaux}
+
+\subsection{Mélange de Fisher-Yates}
+
+Pour éviter le biais statistique de \texttt{rand() \% N}, nous utilisons l'algorithme de Fisher-Yates garantissant l'équiprobabilité des permutations ($P = 1/52!$).
+
+\subsection{Intelligence Artificielle : PIMC}
+
+L'IA utilise l'algorithme \textbf{PIMC (Perfect Information Monte Carlo)} :
+\begin{enumerate}
+    \item \textbf{Déterminisation :} Génération de $N$ distributions possibles cohérentes avec l'information connue.
+    \item \textbf{Résolution Double Dummy :} Algorithme Alpha-Beta pour chaque monde.
+    \item \textbf{Agrégation :} Vote majoritaire $\rightarrow$ $BestMove = \operatorname{argmax}_{m} \sum_{i=1}^{N} \mathbb{1}(Optimal(World_i) == m)$
+\end{enumerate}
+
+L'\textbf{Approfondissement Itératif} permet de respecter la contrainte de 5 secondes.
+
+\section{Architecture Logicielle}
+
+Architecture en couches : \textbf{Présentation} (GTK4, CLI) $\rightarrow$ \textbf{Contrôleur} $\rightarrow$ \textbf{Métier} (règles, IA) $\rightarrow$ \textbf{Infrastructure} (réseau, stockage INI).
+
+\section{Communication Réseau}
+
+\textbf{Découverte UDP :} Beacon broadcast toutes les 2s. \textbf{Protocole TCP :} Commandes texte ASCII (\texttt{LOGIN}, \texttt{STATE}, \texttt{PLAY}, \texttt{BID}, \texttt{ERROR}).
+
+\newpage
+
+\section{Planning et Organisation}
+
+\subsection{Répartition des Tâches}
+
+L'équipe est composée de 4 membres, répartis selon les pôles techniques :
+
+\begin{itemize}
+    \item \textbf{Kyrian (Moteur \& Règles) :} Responsable des structures \texttt{Bitboard}, de la validation des coups et du comptage des points.
+    \item \textbf{Mathieu (IA \& Algos) :} Responsable de l'implémentation de Fisher-Yates, de l'Alpha-Beta et du PIMC.
+    \item \textbf{Gregory (Réseau \& Système) :} Responsable des Sockets, du protocole TCP/UDP et de la sauvegarde fichiers.
+    \item \textbf{Joah (Interface Graphique) :} Responsable de l'intégration GTK4, des animations et de l'ergonomie.
+\end{itemize}
+
+\subsection{Calendrier Prévisionnel}
+
+\begin{description}[style=multiline, leftmargin=3cm, font=\bfseries]
+    \item[Semaine 4-5] \textbf{Socle Technique :} Structures de données figées, Moteur de règles fonctionnel en tests unitaires, CLI basique.
+    \item[Semaine 6-7] \textbf{Connectivité :} Implémentation du réseau (Broadcast + TCP), début du développement IA (Minimax simple).
+    \item[Semaine 8-9] \textbf{Interface \& IA :} Maquettes GTK fonctionnelles, intégration de PIMC pour l'IA, gestion des enchères.
+    \item[Semaine 10-11] \textbf{Intégration :} Tout le monde travaille sur la fusion des branches (GUI connectée au Réseau et à l'IA). Tests de charge.
+    \item[Semaine 12] \textbf{Finalisation :} Polissage, correction de bugs (Memory Leaks avec Valgrind), rédaction du rapport final.
+\end{description}
+
+\section{Conclusion}
+
+Ce rapport préliminaire a permis de figer les choix techniques structurants du projet. L'utilisation des \textbf{Bitboards} pour la représentation mémoire et de l'algorithme \textbf{PIMC} pour l'IA nous semble être la réponse adéquate aux contraintes de performance et de complexité du Bridge. La modularité de l'architecture en couches facilitera le travail parallèle de l'équipe durant les prochaines semaines de développement.
+
+\newpage
+
+%------------------------------------------------------------------------------
+% BIBLIOGRAPHIE
+%------------------------------------------------------------------------------
+
+\nocite{*} % Inclut toutes les références du .bib même si non citées
 \bibliographystyle{plain}
 \bibliography{bibliography}
-
-%------------------------------------------------------------------------------
-% BACK MATTER
-%------------------------------------------------------------------------------
-\appendix
-
-\section{Section en annexe}
-
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
-incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis
-nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
-Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu
-fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in
-culpa qui officia deserunt mollit anim id est laborum.
 
 \end{document}

@@ -1,1 +1,16 @@
 build/
+# LaTeX generated files
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.toc
+*.pdf
+*.synctex.gz
+_minted-*/
+
+# Editor files
+*.swp
+*~
+*_backup.*
