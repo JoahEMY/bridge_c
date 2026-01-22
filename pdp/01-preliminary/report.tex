@@ -72,37 +72,60 @@ Le Bridge moderne, codifié par \textbf{Harold Vanderbilt} en 1925, introduit la
 
 Le Bridge se joue à \textbf{4 joueurs} en \textbf{2 équipes} (Nord-Sud vs Est-Ouest) avec 52 cartes (13 par joueur).
 
-\subsection{Déroulement d'une partie}
+\subsection{But du jeu}
 
-\paragraph{Début :} Le donneur distribue 13 cartes à chaque joueur. Les enchères commencent par le donneur.
+L'objectif est de marquer plus de points que l'équipe adverse. En \textbf{Chicago Bridge} (variante utilisée dans ce projet), une partie se joue en \textbf{4 donnes} avec vulnérabilité tournante. L'équipe avec le total de points le plus élevé à la fin gagne. \textbf{Il n'y a pas de match nul} : en cas d'égalité, on rejoue une donne.
 
-\paragraph{Phase 1 -- Enchères :} Les joueurs enchérissent pour déterminer le \textbf{contrat} (niveau 1-7 + couleur d'atout). Ordre : $\clubsuit < \diamondsuit < \heartsuit < \spadesuit < \text{SA}$. Trois \texttt{Passe} consécutifs clôturent. \textbf{Contre} (X) double les points, \textbf{Surcontre} (XX) quadruple.
+\subsection{Déroulement d'une donne}
 
-\paragraph{Phase 2 -- Jeu de la carte :} Le joueur à gauche du déclarant entame. Son partenaire (le \textbf{mort}) étale sa main. Règles :
+\paragraph{Position initiale :} Le donneur mélange et distribue 13 cartes à chaque joueur dans le sens horaire. Le donneur change à chaque donne (rotation Nord→Est→Sud→Ouest).
+
+\paragraph{Phase 1 -- Enchères :} En commençant par le donneur, chaque joueur peut :
+\begin{itemize}[nosep]
+    \item \textbf{Enchérir} : niveau (1-7) + couleur. Ordre : $\clubsuit < \diamondsuit < \heartsuit < \spadesuit < \text{SA}$
+    \item \textbf{Passer} : ne pas enchérir
+    \item \textbf{Contrer} (X) : doubler les points si l'adversaire chute
+    \item \textbf{Surcontrer} (XX) : quadrupler après un contre adverse
+\end{itemize}
+Les enchères se terminent après 3 passes consécutifs. Le dernier enchérisseur devient le \textbf{déclarant}.
+
+\paragraph{Phase 2 -- Jeu de la carte :} Le joueur à gauche du déclarant \textbf{entame} (pose la première carte). Le partenaire du déclarant devient le \textbf{mort} : sa main est étalée face visible.
+
+\textbf{Règles d'un pli :}
 \begin{enumerate}[nosep]
-    \item \textbf{Obligation de fournir} dans la couleur demandée
-    \item \textbf{Coupe} à l'atout si impossible
-    \item \textbf{Défausse} sinon
+    \item \textbf{Obligation de fournir} : jouer dans la couleur demandée si possible
+    \item \textbf{Coupe} : si on ne peut fournir, on peut jouer un atout
+    \item \textbf{Défausse} : sinon, jouer n'importe quelle carte (elle ne peut pas gagner)
 \end{enumerate}
-Hiérarchie : $2 < ... < 10 < V < D < R < A$. Le pli va au plus fort atout, sinon à la plus forte carte demandée.
 
-\paragraph{Fin :} Après 13 plis, on compte les levées. Le déclarant gagne si son équipe atteint le contrat.
+\textbf{Qui gagne le pli ?} Le plus fort atout joué, sinon la plus forte carte dans la couleur d'entame. Hiérarchie : $2 < 3 < ... < 10 < J < Q < K < A$.
+
+\paragraph{Exemple de pli :} Contrat 4$\spadesuit$ (atout Pique). Ouest entame $\heartsuit$K. Nord (mort) joue $\heartsuit$3. Est joue $\heartsuit$A. Sud n'a plus de cœur et coupe avec $\spadesuit$2. \textbf{Sud gagne le pli} car l'atout bat toutes les autres cartes.
+
+\paragraph{Fin de la donne :} Après 13 plis, on compte les levées du déclarant. S'il atteint son contrat (ex: 4$\spadesuit$ = 10 levées), il marque des points. Sinon, l'adversaire marque les pénalités de chute.
+
+\subsection{Calcul des Scores et Victoire}
+
+\textbf{Points de levée} (au-dessus de 6) : 20 pts ($\clubsuit$/$\diamondsuit$), 30 pts ($\heartsuit$/$\spadesuit$/SA).
+
+\textbf{Primes} : Manche ($\geq$100 pts contrat) +300/+500, Petit Chelem (12 levées) +500/+750, Grand Chelem (13 levées) +1000/+1500.
+
+\textbf{Pénalités de chute} : 50-100 pts par levée manquante (plus si contré).
+
+\textbf{Victoire :} À la fin des 4 donnes, l'équipe avec le \textbf{total de points le plus élevé gagne la partie}.
 
 \subsection{Notation des coups}
-Les enchères se notent : niveau + couleur. Exemples : \texttt{1SA} (1 Sans-Atout), \texttt{4$\spadesuit$} (4 Piques). Les cartes : \texttt{$\spadesuit$A} (As de Pique), \texttt{$\heartsuit$R} (Roi de Cœur).
+Enchères : niveau + couleur (ex: \texttt{1SA}, \texttt{4$\spadesuit$}). Cartes : couleur + rang (ex: $\spadesuit$A, $\heartsuit$K).
 
-\subsection{Exemple de donne}
-Nord détient : $\spadesuit$ARD $\heartsuit$2 $\diamondsuit$5432 $\clubsuit$9876. Après enchères \texttt{3SA} par Sud, Nord devient mort. Ouest entame $\heartsuit$R. Sud doit réaliser 9 levées sans atout.
+\subsection{Variantes}
+\textbf{Chicago} (ce projet) : 4 donnes, score total. \textbf{Rubber} : jouer jusqu'à 2 manches. \textbf{Duplicate} : tournoi, mêmes donnes pour tous.
 
 \subsection{Stratégies élémentaires}
 \begin{itemize}[nosep]
-    \item \textbf{Honneurs en séquence} : ARD garantit 3 levées dans la couleur
+    \item \textbf{Honneurs en séquence} : A-K-Q garantit 3 levées
     \item \textbf{Vider une couleur} : Permet de couper avec des atouts faibles
-    \item \textbf{Impasse} : Jouer vers un honneur en espérant qu'un adversaire n'a pas la carte supérieure
+    \item \textbf{Impasse} : Jouer vers un honneur espérant que l'adversaire n'a pas la carte supérieure
 \end{itemize}
-
-\subsection{Calcul des Scores}
-Points de levée : \textbf{20} (mineures), \textbf{30} (majeures/SA). Primes : manche (+300/+500), petit chelem (+500/+750), grand chelem (+1000/+1500). Pénalités de chute : 50-100 pts/levée.
 
 \newpage
 
@@ -241,24 +264,61 @@ Pour l'annulation de coups, une structure de pile dynamique stocke les états su
 
 \section{Algorithmes Fondamentaux}
 
-\subsection{Mélange des Cartes}
+\subsection{Mélange de Fisher-Yates}
 
-Deux implémentations seront comparées :
-\begin{itemize}[nosep]
-    \item \textbf{Fisher-Yates}~\cite{knuth1997} : Équiprobabilité garantie ($P = 1/52!$)
-    \item \textbf{Shuffle naïf} : Pour démontrer le biais statistique de \texttt{rand() \% N}
-\end{itemize}
+L'algorithme de Fisher-Yates~\cite{knuth1997} garantit l'équiprobabilité de toutes les permutations.
+
+\textbf{Pseudo-code :}
+\begin{minted}[frame=single,fontsize=\small]{text}
+FISHER-YATES(deck[0..n-1]):
+    pour i de n-1 à 1:
+        j ← entier aléatoire dans [0, i]
+        échanger deck[i] et deck[j]
+\end{minted}
+
+\textbf{Exemple d'exécution} (deck simplifié de 4 cartes : [A, B, C, D]) :
+\begin{enumerate}[nosep]
+    \item $i=3$ : $j=1$ $\rightarrow$ échange D$\leftrightarrow$B $\rightarrow$ [A, D, C, B]
+    \item $i=2$ : $j=0$ $\rightarrow$ échange C$\leftrightarrow$A $\rightarrow$ [C, D, A, B]
+    \item $i=1$ : $j=1$ $\rightarrow$ échange D$\leftrightarrow$D $\rightarrow$ [C, D, A, B] (résultat final)
+\end{enumerate}
+
+\textbf{Complexité :} $O(n)$ avec une seule passe. Chaque permutation a probabilité exacte $1/n!$.
+
+\subsection{Opérations sur Bitboards}
+
+Les opérations les plus fréquentes sur les mains et leur complexité :
+
+\begin{minted}[frame=single,fontsize=\small]{c}
+// Ajouter carte (ex: As de Pique) - O(1)
+hand.spades |= (1 << 12);  // bit 12 = As
+
+// Retirer carte - O(1)
+hand.spades &= ~(1 << 12);
+
+// Tester présence - O(1)
+bool has_ace = (hand.spades & (1 << 12)) != 0;
+
+// Compter cartes dans une couleur - O(1) avec popcount
+int count = __builtin_popcount(hand.spades);
+
+// Tester obligation de fournir - O(1)
+bool must_follow = (hand.hearts != 0);
+\end{minted}
+
+\textbf{Justification :} L'IA PIMC simule des millions de parties. Avec des tableaux, tester l'obligation de fournir coûte $O(13)$. Avec les bitboards, c'est $O(1)$ — gain critique pour respecter les 5 secondes.
 
 \subsection{Intelligence Artificielle}
 
-\paragraph{Algorithme de base : ExpectiMinimax.} Extension du Minimax gérant l'incertitude par espérance mathématique sur les distributions possibles.
+\paragraph{ExpectiMinimax :} Algorithme de base, extension du Minimax gérant l'incertitude par espérance sur les distributions cachées.
 
-\paragraph{Variantes obligatoires :}
-\begin{itemize}[nosep]
-    \item \textbf{PIMC} (Perfect Information Monte Carlo)~\cite{ginsberg1999} : Déterminisation + Alpha-Beta~\cite{hauk2004} + vote majoritaire
-    \item \textbf{ISMCTS} (Information Set MCTS) : Exploration adaptée aux jeux à information incomplète
-    \item \textbf{Approfondissement Itératif} : Respect de la contrainte de 5 secondes
-\end{itemize}
+\paragraph{PIMC~\cite{ginsberg1999} :} Génère $N$ distributions possibles cohérentes, résout chaque monde avec Alpha-Beta~\cite{hauk2004}, puis agrège par vote majoritaire.
+
+\paragraph{$\alpha\mu$ Search~\cite{cazenave2019} :} Algorithme récent de recherche heuristique pour jeux à information incomplète, alternative moderne à PIMC.
+
+\paragraph{ISMCTS :} Monte Carlo Tree Search adapté aux jeux à information incomplète — explore les ensembles d'information plutôt que les états individuels.
+
+\paragraph{Approfondissement Itératif :} Lance des recherches à profondeur croissante jusqu'à épuisement du temps (5s).
 
 \section{Architecture Logicielle}
 
@@ -270,34 +330,39 @@ Deux implémentations seront comparées :
 
 \section{Spécifications Étendues}
 
-\textit{(WIP — Fonctionnalité détaillée : Distribution des cartes)}
+\subsection{F7. Mélange des Cartes (Shuffling)}
 
-\subsection{F1. Distribution équitable des cartes}
+\textbf{Type :} Fonctionnel
 
-\textbf{Prérequis :} Structures \texttt{card\_t}, \texttt{hand\_t}, \texttt{game\_state\_t} définies.
+\textbf{Description :} Le programme doit implémenter deux algorithmes de mélange : Fisher-Yates (défaut) et un mélange naïf pour comparaison statistique. Option \texttt{-x} pour choisir l'algorithme.
+
+\textbf{Dépendances :}
+\begin{itemize}[nosep]
+    \item \textbf{Prérequis :} F11 (Règles du jeu) — structures de données cartes/mains
+    \item \textbf{Utilisé par :} F30 (ExpectiMinimax), F35 (PIMC) — nécessitent distribution aléatoire
+\end{itemize}
 
 \textbf{Sous-besoins :}
-\begin{enumerate}
-    \item Création d'un deck de 52 cartes
-    \item Mélange aléatoire non biaisé (Fisher-Yates)
+\begin{enumerate}[nosep]
+    \item Création d'un deck ordonné de 52 cartes
+    \item Implémentation Fisher-Yates~\cite{knuth1997} ($O(n)$, équiprobable)
+    \item Implémentation mélange naïf (pour démontrer le biais)
     \item Attribution de 13 cartes à chaque joueur
 \end{enumerate}
 
-\textbf{Fonctions et signatures :}
-\begin{itemize}
-    \item \texttt{void game\_deal(game\_state\_t *state)} — Distribue les 52 cartes
-    \item \texttt{void hand\_add\_card(hand\_t *hand, card\_t card)} — Ajoute une carte à une main
-    \item \texttt{int hand\_count(const hand\_t *hand)} — Compte les cartes d'une main
+\textbf{Signatures des fonctions :}
+\begin{itemize}[nosep]
+    \item \texttt{void shuffle\_fisher\_yates(card\_t deck[52])}
+    \item \texttt{void shuffle\_naive(card\_t deck[52])}
+    \item \texttt{void game\_deal(game\_state\_t *state, shuffle\_algo\_t algo)}
 \end{itemize}
 
-\textbf{Tests unitaires :}
-\begin{itemize}
-    \item Après \texttt{game\_deal()}, chaque joueur a exactement 13 cartes
-    \item Total des cartes = 52
-    \item Aucune carte en double (unicité)
-\end{itemize}
-
-\textbf{Validation :} Test statistique $\chi^2$ sur 1 million de distributions pour vérifier l'équiprobabilité.
+\textbf{Stratégie de validation :}
+\begin{enumerate}[nosep]
+    \item Test unitaire : 13 cartes par joueur, 52 cartes total, aucun doublon
+    \item Test statistique : $\chi^2$ sur $10^6$ tirages, vérifier $p > 0.05$ pour Fisher-Yates
+    \item Test comparatif : Démontrer le biais du mélange naïf ($p < 0.01$)
+\end{enumerate}
 
 \newpage
 
@@ -305,7 +370,7 @@ Deux implémentations seront comparées :
 
 \subsection{Répartition des Tâches}
 
-L'équipe est composée de 4 membres, répartis selon les pôles techniques :
+L'équipe est composée de 4 membres, répartis selon les pôles techniques mais va surement changer:
 
 \begin{itemize}
     \item \textbf{Kyrian (Moteur \& Règles) :} Responsable des structures \texttt{Bitboard}, de la validation des coups et du comptage des points.
