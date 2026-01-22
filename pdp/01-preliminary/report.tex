@@ -28,7 +28,7 @@
 % INFORMATIONS DU RAPPORT
 %------------------------------------------------------------------------------
 
-\title{Implémentation d'un Moteur de Bridge en C}
+\title{Implémentation d'un Moteur de\\Bridge en C}
 \subtitle{Rapport préliminaire - Analyse et Conception}
 \author{Gregory Sola, Kyrian Balavoine, Mathieu Moschetto, Joah Emy}
 
@@ -54,62 +54,55 @@
 
 \section{Introduction}
 
-Ce document constitue le rapport préliminaire du projet de développement d'un logiciel de jeu de Bridge, réalisé dans le cadre de l'unité d'enseignement "Projet de Programmation" (PdP) du Master 1 Informatique.
+Ce rapport préliminaire présente le développement d'un logiciel de jeu de Bridge en C11, réalisé dans le cadre du Master 1 Informatique (PdP). Le Bridge est un jeu de cartes alliant stratégie, communication et déduction, où l'incertitude partielle (cartes adverses cachées) pose un défi majeur pour l'IA~\cite{frank1998}.
 
-Le Bridge est un jeu de cartes aux règles complexes, alliant stratégie, communication (enchères) et déduction. Contrairement aux jeux à information parfaite comme les Échecs ou le Go, le Bridge confronte les joueurs et les Intelligences Artificielles (IA) à une incertitude partielle : les cartes des adversaires sont cachées.
+\section{Contexte et Existant}
 
-Ce projet a pour ambition de fournir une implémentation robuste, performante et modulaire du jeu, respectant les standards du langage C (C11) et les contraintes systèmes POSIX. Ce rapport détaille l'analyse des besoins, justifie les choix d'architecture logicielle, spécifie les structures de données critiques et présente le planning de développement.
+\subsection{Historique}
+Le Bridge moderne, codifié par \textbf{Harold Vanderbilt} en 1925, introduit la vulnérabilité et le système de points actuel~\cite{francis1994}. La World Bridge Federation (WBF) compte aujourd'hui plus de 100 pays membres.
+
+\subsection{Logiciels Existants}
+\begin{itemize}[nosep]
+    \item \textbf{GIB} (1999) : Premier programme champion du monde, utilisant PIMC~\cite{ginsberg1999}
+    \item \textbf{WBridge5} : Multiple champion mondial (2005-2018)
+    \item \textbf{Bridge Base Online} : Plateforme en ligne majeure~\cite{bbo}
+\end{itemize}
 
 \section{Règles du Bridge}
 
-Le Bridge se joue à \textbf{4 joueurs} répartis en \textbf{2 équipes (paires)} : Nord-Sud contre Est-Ouest. On utilise un jeu de 52 cartes distribué équitablement (13 par joueur). La partie se déroule en deux phases distinctes.
+Le Bridge se joue à \textbf{4 joueurs} en \textbf{2 équipes} (Nord-Sud vs Est-Ouest) avec 52 cartes (13 par joueur).
 
-\subsection{Phase 1 : Les Enchères (Bidding)}
+\subsection{Déroulement d'une partie}
 
-Après la distribution, les joueurs enchérissent à tour de rôle pour déterminer :
-\begin{itemize}
-    \item Le \textbf{contrat} : nombre de levées (plis) à réaliser au-dessus de 6.
-    \item L'\textbf{atout} : couleur privilégiée (ou Sans-Atout).
-    \item Le \textbf{déclarant} : joueur qui jouera les cartes de sa paire.
-\end{itemize}
+\paragraph{Début :} Le donneur distribue 13 cartes à chaque joueur. Les enchères commencent par le donneur.
 
-Les enchères se composent d'un \textbf{niveau} (1 à 7) et d'une \textbf{couleur}. L'ordre de force est :
-\[
-\text{Trèfle (C)} < \text{Carreau (D)} < \text{Cœur (H)} < \text{Pique (S)} < \text{Sans-Atout (SA)}
-\]
+\paragraph{Phase 1 -- Enchères :} Les joueurs enchérissent pour déterminer le \textbf{contrat} (niveau 1-7 + couleur d'atout). Ordre : $\clubsuit < \diamondsuit < \heartsuit < \spadesuit < \text{SA}$. Trois \texttt{Passe} consécutifs clôturent. \textbf{Contre} (X) double les points, \textbf{Surcontre} (XX) quadruple.
 
-Chaque enchère doit surpasser la précédente (niveau supérieur ou même niveau avec couleur supérieure). Annonces spéciales :
-\begin{itemize}
-    \item \textbf{Passe} : ne pas enchérir. Trois passes consécutifs clôturent les enchères.
-    \item \textbf{Contre (X)} : double les points si le contrat adverse chute.
-    \item \textbf{Surcontre (XX)} : quadruple les points après un Contre.
-\end{itemize}
-
-\subsection{Phase 2 : Le Jeu de la Carte}
-
-Le joueur à gauche du déclarant \textbf{entame} la première carte. Le partenaire du déclarant devient le \textbf{mort} : sa main est étalée face visible et jouée par le déclarant.
-
-\textbf{Règles fondamentales :}
-\begin{enumerate}
-    \item \textbf{Obligation de fournir} : jouer dans la couleur demandée si possible.
-    \item \textbf{Coupe} : si on ne peut fournir, on peut jouer un atout pour gagner le pli.
-    \item \textbf{Défausse} : si on ne peut ni fournir ni couper, on joue une carte quelconque.
+\paragraph{Phase 2 -- Jeu de la carte :} Le joueur à gauche du déclarant entame. Son partenaire (le \textbf{mort}) étale sa main. Règles :
+\begin{enumerate}[nosep]
+    \item \textbf{Obligation de fournir} dans la couleur demandée
+    \item \textbf{Coupe} à l'atout si impossible
+    \item \textbf{Défausse} sinon
 \end{enumerate}
+Hiérarchie : $2 < ... < 10 < V < D < R < A$. Le pli va au plus fort atout, sinon à la plus forte carte demandée.
 
-Hiérarchie des cartes : $2 < 3 < ... < 10 < \text{V} < \text{D} < \text{R} < \text{As}$. Le pli est remporté par le plus fort atout joué, sinon par la plus forte carte dans la couleur demandée.
+\paragraph{Fin :} Après 13 plis, on compte les levées. Le déclarant gagne si son équipe atteint le contrat.
+
+\subsection{Notation des coups}
+Les enchères se notent : niveau + couleur. Exemples : \texttt{1SA} (1 Sans-Atout), \texttt{4$\spadesuit$} (4 Piques). Les cartes : \texttt{$\spadesuit$A} (As de Pique), \texttt{$\heartsuit$R} (Roi de Cœur).
+
+\subsection{Exemple de donne}
+Nord détient : $\spadesuit$ARD $\heartsuit$2 $\diamondsuit$5432 $\clubsuit$9876. Après enchères \texttt{3SA} par Sud, Nord devient mort. Ouest entame $\heartsuit$R. Sud doit réaliser 9 levées sans atout.
+
+\subsection{Stratégies élémentaires}
+\begin{itemize}[nosep]
+    \item \textbf{Honneurs en séquence} : ARD garantit 3 levées dans la couleur
+    \item \textbf{Vider une couleur} : Permet de couper avec des atouts faibles
+    \item \textbf{Impasse} : Jouer vers un honneur en espérant qu'un adversaire n'a pas la carte supérieure
+\end{itemize}
 
 \subsection{Calcul des Scores}
-
-\textbf{Points de levée} (au-dessus de 6) : \textbf{20 pts} (Trèfle/Carreau), \textbf{30 pts} (Cœur/Pique/SA). 
-
-\textbf{Primes :}
-\begin{itemize}
-    \item \textbf{Manche} ($\geq$100 pts de contrat) : +300 (non VUL) / +500 (VUL)
-    \item \textbf{Petit Chelem} (12 levées) : +500 / +750
-    \item \textbf{Grand Chelem} (13 levées) : +1000 / +1500
-\end{itemize}
-
-\textbf{Pénalités de chute :} 50 pts/levée (non VUL) ou 100 pts/levée (VUL) si non contré. Pénalités progressives si contré (100→200→300 pts).
+Points de levée : \textbf{20} (mineures), \textbf{30} (majeures/SA). Primes : manche (+300/+500), petit chelem (+500/+750), grand chelem (+1000/+1500). Pénalités de chute : 50-100 pts/levée.
 
 \newpage
 
@@ -248,28 +241,63 @@ Pour l'annulation de coups, une structure de pile dynamique stocke les états su
 
 \section{Algorithmes Fondamentaux}
 
-\subsection{Mélange de Fisher-Yates}
+\subsection{Mélange des Cartes}
 
-Pour éviter le biais statistique de \texttt{rand() \% N}, nous utilisons l'algorithme de Fisher-Yates garantissant l'équiprobabilité des permutations ($P = 1/52!$).
+Deux implémentations seront comparées :
+\begin{itemize}[nosep]
+    \item \textbf{Fisher-Yates}~\cite{knuth1997} : Équiprobabilité garantie ($P = 1/52!$)
+    \item \textbf{Shuffle naïf} : Pour démontrer le biais statistique de \texttt{rand() \% N}
+\end{itemize}
 
-\subsection{Intelligence Artificielle : PIMC}
+\subsection{Intelligence Artificielle}
 
-L'IA utilise l'algorithme \textbf{PIMC (Perfect Information Monte Carlo)} :
-\begin{enumerate}
-    \item \textbf{Déterminisation :} Génération de $N$ distributions possibles cohérentes avec l'information connue.
-    \item \textbf{Résolution Double Dummy :} Algorithme Alpha-Beta pour chaque monde.
-    \item \textbf{Agrégation :} Vote majoritaire $\rightarrow$ $BestMove = \operatorname{argmax}_{m} \sum_{i=1}^{N} \mathbb{1}(Optimal(World_i) == m)$
-\end{enumerate}
+\paragraph{Algorithme de base : ExpectiMinimax.} Extension du Minimax gérant l'incertitude par espérance mathématique sur les distributions possibles.
 
-L'\textbf{Approfondissement Itératif} permet de respecter la contrainte de 5 secondes.
+\paragraph{Variantes obligatoires :}
+\begin{itemize}[nosep]
+    \item \textbf{PIMC} (Perfect Information Monte Carlo)~\cite{ginsberg1999} : Déterminisation + Alpha-Beta~\cite{hauk2004} + vote majoritaire
+    \item \textbf{ISMCTS} (Information Set MCTS) : Exploration adaptée aux jeux à information incomplète
+    \item \textbf{Approfondissement Itératif} : Respect de la contrainte de 5 secondes
+\end{itemize}
 
 \section{Architecture Logicielle}
 
-Architecture en couches : \textbf{Présentation} (GTK4, CLI) $\rightarrow$ \textbf{Contrôleur} $\rightarrow$ \textbf{Métier} (règles, IA) $\rightarrow$ \textbf{Infrastructure} (réseau, stockage INI).
+\textit{À MODIFIER PLUS TARD — Schéma détaillé des modules à ajouter.}
 
 \section{Communication Réseau}
 
 \textbf{Découverte UDP :} Beacon broadcast toutes les 2s. \textbf{Protocole TCP :} Commandes texte ASCII (\texttt{LOGIN}, \texttt{STATE}, \texttt{PLAY}, \texttt{BID}, \texttt{ERROR}).
+
+\section{Spécifications Étendues}
+
+\textit{(WIP — Fonctionnalité détaillée : Distribution des cartes)}
+
+\subsection{F1. Distribution équitable des cartes}
+
+\textbf{Prérequis :} Structures \texttt{card\_t}, \texttt{hand\_t}, \texttt{game\_state\_t} définies.
+
+\textbf{Sous-besoins :}
+\begin{enumerate}
+    \item Création d'un deck de 52 cartes
+    \item Mélange aléatoire non biaisé (Fisher-Yates)
+    \item Attribution de 13 cartes à chaque joueur
+\end{enumerate}
+
+\textbf{Fonctions et signatures :}
+\begin{itemize}
+    \item \texttt{void game\_deal(game\_state\_t *state)} — Distribue les 52 cartes
+    \item \texttt{void hand\_add\_card(hand\_t *hand, card\_t card)} — Ajoute une carte à une main
+    \item \texttt{int hand\_count(const hand\_t *hand)} — Compte les cartes d'une main
+\end{itemize}
+
+\textbf{Tests unitaires :}
+\begin{itemize}
+    \item Après \texttt{game\_deal()}, chaque joueur a exactement 13 cartes
+    \item Total des cartes = 52
+    \item Aucune carte en double (unicité)
+\end{itemize}
+
+\textbf{Validation :} Test statistique $\chi^2$ sur 1 million de distributions pour vérifier l'équiprobabilité.
 
 \newpage
 
@@ -306,7 +334,6 @@ Ce rapport préliminaire a permis de figer les choix techniques structurants du 
 % BIBLIOGRAPHIE
 %------------------------------------------------------------------------------
 
-\nocite{*} % Inclut toutes les références du .bib même si non citées
 \bibliographystyle{plain}
 \bibliography{bibliography}
 
