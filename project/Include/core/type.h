@@ -8,6 +8,13 @@
 
 #include <stdbool.h>
 
+/** @brief if the bid has been countered, overcountered or nothing */
+typedef enum countered_state {
+    UNCOUNTERED = 0,
+    COUNTERED = 2,
+    OVERCOUNTERED = 4
+} countered_state_t;
+
 /** @brief Card values from Two to Ace. */
 typedef enum value {
     TWO = 2,

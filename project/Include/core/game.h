@@ -31,6 +31,7 @@ typedef struct fold {
 typedef struct bid {
     int amount;    /** Number of tricks bid (1-7). */
     color_t color; /** Trump suit chosen for the bid. */
+    countered_state_t countered_state;
 } bid_t;
 
 /**
@@ -47,4 +48,54 @@ struct game {
     bid_t bidding_state;        /** Current highest bid in the auction. */
 };
 
-#endif /* GAME_H */
+// ============================================================================
+// Fonctions de gestion du jeu
+// ============================================================================
+
+/**
+ * @brief Initialise une nouvelle partie
+ */
+void game_init(game_t *state);
+
+/**
+ * @brief Distribue les 52 cartes aux 4 joueurs (Fisher-Yates)
+ */
+void game_deal(game_t *state);
+
+/**
+ * @brief Vérifie si un coup (carte) est légal
+ */
+bool game_is_legal_move(const game_t *state, direction_t player, card_t card);
+
+/**
+ * @brief Joue une carte
+ * @return true si le coup a été joué, false sinon
+ */
+bool game_play_card(game_t *state, direction_t player, card_t card);
+
+/**
+ * @brief Détermine le gagnant du pli courant
+ */
+direction_t game_trick_winner(const game_t *state);
+
+/**
+ * @brief Vérifie si la partie est terminée
+ */
+bool game_is_finished(const game_t *state);
+
+/**
+ * @brief Calcule le score final
+ */
+int game_calculate_score(const game_t *state);
+
+/**
+ * @brief Retourne le partenaire d'un joueur
+ */
+direction_t get_partner(direction_t player);
+
+/**
+ * @brief Retourne le joueur suivant
+ */
+direction_t get_next_player(direction_t player);
+
+#endif // GAME_H

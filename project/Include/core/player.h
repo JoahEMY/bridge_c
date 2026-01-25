@@ -21,4 +21,28 @@ typedef struct player {
     int score;             /** Current score or points won. */
 } player_t;
 
+// ============================================================================
+// Fonctions de manipulation des joueurs
+// ============================================================================
+
+/**
+ * @brief Ajoute une carte à un joueur (bitboard)
+ */
+void player_add_card(player_t *player, card_t card);
+
+/**
+ * @brief Retire une carte d'un joueur (bitboard)
+ */
+void player_remove_card(player_t *player, card_t card);
+
+/**
+ * @brief Vérifie si une main contient une carte
+ */
+bool player_has_card(const player_t *player, card_t card);
+
+/**
+ * @brief Vérifie si une main contient des cartes d'une couleur
+ */
+bool player_has_color(const player_t *player, color_t color);
+
 #endif /* PLAYER_H */
