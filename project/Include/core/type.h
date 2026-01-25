@@ -10,7 +10,7 @@
 
 /** @brief if the bid has been countered, overcountered or nothing */
 typedef enum countered_state {
-    UNCOUNTERED = 0,
+    UNCOUNTERED = 1,
     COUNTERED = 2,
     OVERCOUNTERED = 4
 } countered_state_t;
