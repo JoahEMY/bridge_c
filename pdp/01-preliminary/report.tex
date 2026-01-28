@@ -87,7 +87,7 @@ L'objectif est de marquer plus de points que l'équipe adverse. En \textbf{Chica
     \item \textbf{Contrer} (X) : doubler les points si l'adversaire chute
     \item \textbf{Surcontrer} (XX) : quadrupler après un contre adverse
 \end{itemize}
-Les enchères se terminent après 3 passes consécutifs. Le dernier enchérisseur devient le \textbf{déclarant}.
+Les enchères se terminent après 3 passes consécutifs. les contres comptent comme des passes et n'affectent que l'enchère dans laquelle ils sont déclarés. Le dernier enchérisseur devient le \textbf{déclarant}.
 
 \paragraph{Phase 2 -- Jeu de la carte :} Le joueur à gauche du déclarant \textbf{entame} (pose la première carte). Le partenaire du déclarant devient le \textbf{mort} : sa main est étalée face visible.
 
@@ -106,11 +106,11 @@ Les enchères se terminent après 3 passes consécutifs. Le dernier enchérisseu
 
 \subsection{Calcul des Scores et Victoire}
 
-\textbf{Points de levée} (au-dessus de 6) : 20 pts ($\clubsuit$/$\diamondsuit$), 30 pts ($\heartsuit$/$\spadesuit$/SA).
+\textbf{Points de levée} (au-dessus de 6) : 20 pts ($\clubsuit$/$\diamondsuit$), 30 pts ($\heartsuit$/$\spadesuit$/SA), 40 pts pour la première levé en sans atout et 30 pour les levés suivantes. doublé/quadruplé en contre/surcontre
 
-\textbf{Primes} : Manche ($\geq$100 pts contrat) +300/+500, Petit Chelem (12 levées) +500/+750, Grand Chelem (13 levées) +1000/+1500.
+\textbf{Primes} : Manche ($\geq$100 pts contrat) +50/+300/+500(+=100 pts contrats + vulnérable), Petit Chelem (12 levées) +500/+750, Grand Chelem (13 levées) +1000/+1500 (dépends de la vulnérabilité), Surlevés 20 pts ($\clubsuit$/$\diamondsuit$)/ 30 pts ($\heartsuit$/$\spadesuit$/SA)et sans atout sinon +100/+200 par levées en contre qui sont doublé si l'équipe est vulnérable, Contre +50/+100.
 
-\textbf{Pénalités de chute} : 50-100 pts par levée manquante (plus si contré).
+\textbf{Pénalités de chute} : +50 pts par levée manquante pour équipe en défense, si contré +100 pour 1ère levé, +200 pour 2ième/3ième levé, +300 pour supplémentaire. On double se système en cas de surcontre, si l'équipe adverse était vulnérable, tout les points gagnées sont doublés.
 
 \textbf{Victoire :} À la fin des 4 donnes, l'équipe avec le \textbf{total de points le plus élevé gagne la partie}.
 
@@ -352,14 +352,23 @@ bool must_follow = (hand.hearts != 0);
 
 \textbf{Signatures des fonctions :}
 \begin{itemize}[nosep]
-    \item \texttt{void shuffle\_fisher\_yates(card\_t deck[52])}
-    \item \texttt{void shuffle\_naive(card\_t deck[52])}
+    \item \texttt{int shuffle\_fisher\_yates(card\_t deck[52])}
+    \item \texttt{int shuffle\_naive(card\_t deck[52])}
     \item \texttt{void game\_deal(game\_state\_t *state, shuffle\_algo\_t algo)}
 \end{itemize}
 
+\textbf{Gestion des erreurs :}
+\begin{enumerate}[nosep]
+    \item Si l'entrée est NULL, -1 est renvoyer
+    \item  C'est la responsabilité de l'appelant de savoir si le deck contient 52 cartes strictement sans doublon et avec des données correspondant à un jeu de cartes. 
+    \item renvoyer 0 signfie que la fonction s'est déroulé sans incident
+    \item l'option "-x" doit être suivie d'une entrée valide "naif" ou "fisher_yates", si une entrée invalide est détecté, renvoyer l'aide
+\end{enumerate}
+
+
 \textbf{Stratégie de validation :}
 \begin{enumerate}[nosep]
-    \item Test unitaire : 13 cartes par joueur, 52 cartes total, aucun doublon
+    \item Test unitaire : 13 cartes par joueur, 52 cartes total, aucun doublon, cartes valides
     \item Test statistique : $\chi^2$ sur $10^6$ tirages, vérifier $p > 0.05$ pour Fisher-Yates
     \item Test comparatif : Démontrer le biais du mélange naïf ($p < 0.01$)
 \end{enumerate}
