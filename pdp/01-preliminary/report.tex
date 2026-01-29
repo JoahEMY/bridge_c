@@ -117,9 +117,9 @@ Les enchères se terminent après 3 passes consécutifs. Les contres/surcontre c
 
 \subsection{Calcul des Scores et Victoire}
 
-\textbf{Points de levée} (au-dessus de 6) : 20 pts ($\clubsuit$/$\diamondsuit$), 30 pts ($\heartsuit$/$\spadesuit$/SA), 40 pts pour la première levé en sans atout et 30 pour les levés suivantes. doublé/quadruplé en contre/surcontre
+\textbf{Points de levée} (au-dessus de 6) : 20 pts ($\clubsuit$/$\diamondsuit$), 30 pts ($\heartsuit$/$\spadesuit$), 40 pts pour la première levé en SA et 30 pour les levés suivantes. doublé/quadruplé en contre/surcontre
 
-\textbf{Primes} : Manche ($\geq$100 pts contrat) +50/+300/+500(+=100 pts contrats + vulnérable), Petit Chelem (12 levées) +500/+750, Grand Chelem (13 levées) +1000/+1500 (les Chelems dépends de la vulnérabilité de son équipe, être vulnérable donne accès à plus de points), Surlevés 20 pts ($\clubsuit$/$\diamondsuit$)/ 30 pts ($\heartsuit$/$\spadesuit$/SA)et sans atout sinon +100/+200 par levées en contre qui sont doublé si l'équipe est vulnérable, Contre +50/+100.
+\textbf{Primes} : Manche ($\geq$100 pts contrat) +50/+300/+500(50 si pts contrat < 100, sinon 300, qui passe à 500 si l'équipe était vulnérable ), Petit Chelem (12 levées) +500/+750, Grand Chelem (13 levées) +1000/+1500 (les Chelems dépendent de la vulnérabilité de son équipe, être vulnérable donne accès à plus de points), Surlevés 20 pts ($\clubsuit$/$\diamondsuit$)/ 30 pts ($\heartsuit$/$\spadesuit$/SA) sinon +100/+200 par levées en contre/surcontre qui sont doublés si l'équipe est vulnérable, Contre +50/+100.
 
 \textbf{Pénalités de chute} : +50 pts par levée manquante pour équipe en défense, si contré +100 pour 1ère levé, +200 pour 2ième/3ième levé, +300 pour supplémentaire. On double se système en cas de surcontre, si l'équipe adverse était vulnérable, tout les points gagnées sont doublés.
 
@@ -342,6 +342,7 @@ bool must_follow = (hand.hearts != 0);
 
 \textit{À MODIFIER PLUS TARD — Schéma détaillé des modules à ajouter.}
 
+Les besoins fonctionnel sont découper en 4 modules principaux: Core/IA/UI/Network. Ainsi, les programmes de l'executable (SRC) seront diviser dans 4 dossiers correspondant aux modules. Pour ajouter certaines fonctionnalitées ainsi que de la robustesss, 3 dossiers périphériques à SRC indépendantes devront être créer : Test/Data/Include. on peut diviser "Test" et "Include" de la même façon que SRC, car ils sont dépendant des fichiers de code de celui-ci. Data est un dossier de stockage pour stocker les assets de la GUI et des fichiers de sauvegarde plus consistant.   
 
 
 \section{Spécifications Étendues}
@@ -378,9 +379,9 @@ bool must_follow = (hand.hearts != 0);
 
 \textbf{Gestion des erreurs :}
 \begin{enumerate}[nosep]
-    \item Si l'entrée est NULL, -1 est renvoyer
+    \item Si l'entrée est NULL, -1 est renvoyée
     \item  C'est la responsabilité de l'appelant de savoir si le deck contient 52 cartes strictement sans doublon et avec des données correspondant à un jeu de cartes. 
-    \item renvoyer 0 signfie que la fonction s'est déroulé sans incident
+    \item renvoyer 0 signifie que la fonction s'est déroulé sans incident
     \item l'option \texttt{-x} doit être suivie d'une entrée valide \texttt{naif} ou \texttt{fisher\_yates}, si une entrée invalide est détectée, renvoyer l'aide
 \end{enumerate}
 
