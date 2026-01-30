@@ -149,7 +149,7 @@ Le Bridge se distingue par une complexité combinatoire massive, supérieure à 
 \text{Donnes} = \frac{52!}{(13!)^4} = \frac{52!}{13! \times 13! \times 13! \times 13!} \approx 5,36 \times 10^{28}
 \]
 
-\paragraph{Comparaison avec d'autres jeux :} Pour mettre en perspective cette complexité~\cite{frank1998} :
+\paragraph{Comparaison avec d'autres jeux :} Pour mettre en perspective cette complexité \cite{frank1998} :
 \begin{itemize}[nosep]
     \item \textbf{Échecs} : environ $10^{44}$ positions possibles
     \item \textbf{Go} : environ $10^{170}$ positions possibles
@@ -340,7 +340,19 @@ bool must_follow = (hand.hearts != 0);
 
 \section{Architecture Logicielle}
 
-\textit{À MODIFIER PLUS TARD — Schéma détaillé des modules à ajouter.}
+\begin{figure}[H] % [H] force l'image à rester pile ici
+    \centering
+    \includegraphics[width=0.8\textwidth]{bridge_architecture_star.drawio.pdf} 
+    \caption{Architecture en étoile centrée sur le Core}
+    \label{fig:arch_etoile}
+\end{figure}
+
+\begin{figure}[H] % [H] force l'image à rester pile ici
+    \centering
+    \includegraphics[width=0.8\textwidth]{bridge_core_structure.drawio.pdf} 
+    \caption{Architecture de core détaillée}
+    \label{fig:arch_core}
+\end{figure}
 
 Les besoins fonctionnel sont découper en 4 modules principaux: Core/IA/UI/Network. Ainsi, les programmes de l'executable (SRC) seront diviser dans 4 dossiers correspondant aux modules. Pour ajouter certaines fonctionnalitées ainsi que de la robustesss, 3 dossiers périphériques à SRC indépendantes devront être créer : Test/Data/Include. on peut diviser "Test" et "Include" de la même façon que SRC, car ils sont dépendant des fichiers de code de celui-ci. Data est un dossier de stockage pour stocker les assets de la GUI et des fichiers de sauvegarde plus consistant.   
 
