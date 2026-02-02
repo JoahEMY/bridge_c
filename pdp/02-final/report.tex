@@ -1,124 +1,435 @@
-\documentclass[a4paper]{article}
-
-\usepackage{pdp}
-
-%------------------------------------------------------------------------------
-%	REPORT INFORMATION
-%------------------------------------------------------------------------------
-
-\title{ProjectName -- C/Java/Python}
-\subtitle{Rapport final}
-\author{Étudiant1, Étudiant2, Étudiant3, Étudiant4, Étudiant5}
+% pdflatex -shell-escape report.tex 
+\documentclass[a4paper,11pt]{article}
 
 %------------------------------------------------------------------------------
+% PACKAGES ET CONFIGURATION
+%------------------------------------------------------------------------------
+\usepackage{pdp} 
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{minted}    % Pour le code source coloré
+\usepackage{geometry}  % Pour ajuster les marges si besoin
+\usepackage{amsmath}   % Pour les formules mathématiques
+\usepackage{amssymb}   % Pour les symboles mathématiques
+\usepackage{enumitem}  % Pour personnaliser les listes
+
+% Configuration des liens
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    filecolor=magenta,      
+    urlcolor=blue,
+    citecolor=black
+}
+
+% Ajuster les marges pour gagner de l'espace
+\geometry{top=2cm, bottom=2cm, left=2.5cm, right=2.5cm}
+
+%------------------------------------------------------------------------------
+% INFORMATIONS DU RAPPORT
+%------------------------------------------------------------------------------
+
+\title{Implémentation d'un Moteur de\\Bridge en C}
+\subtitle{Rapport préliminaire - Analyse et Conception}
+\author{Gregory Sola, Kyrian Balavoine, Mathieu Moschetto, Joah Emy}
 
 \begin{document}
 
 %------------------------------------------------------------------------------
-%	TITLE PAGE
+% PAGE DE TITRE
 %------------------------------------------------------------------------------
 
 \maketitle
 \thispagestyle{empty}
+\newpage
 
 %------------------------------------------------------------------------------
-%	MAIN MATTER
+% TABLE DES MATIÈRES
+%------------------------------------------------------------------------------
+\tableofcontents
+\newpage
+
+%------------------------------------------------------------------------------
+% CONTENU PRINCIPAL
 %------------------------------------------------------------------------------
 
-\section*{Introduction}
+\section{Introduction}
+Ce rapport présente l'analyse et la conception d'un logiciel de jeu de Bridge en C11. Le Bridge est un jeu de cartes alliant stratégie, communication et déduction, où l'incertitude partielle pose un défi majeur pour l'IA~\cite{frank1998}.
 
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
-incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis
-nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
-Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu
-fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in
-culpa qui officia deserunt mollit anim id est laborum.
+\section{Contexte et Existant}
 
-Pellentesque iaculis molestie euismod. In hac habitasse platea dictumst. Duis eu
-gravida sem. Vivamus pulvinar, tellus auctor sollicitudin iaculis, quam massa
-blandit ligula, in mollis est tellus et velit. Nulla gravida sapien nibh, nec
-faucibus lorem aliquam sed. Curabitur rutrum elit purus, et congue neque
-venenatis vitae. Sed non magna nisi. Pellentesque euismod non ipsum a hendrerit.
-Pellentesque vehicula tincidunt lacinia. Sed rhoncus porttitor facilisis.
+\subsection{Historique}
 
-Etiam sed molestie odio. Nunc cursus sollicitudin est vitae posuere. Nullam
-pellentesque metus eu dui porttitor bibendum. Morbi egestas arcu ut urna dictum
-placerat non non nisl. Quisque non ante in eros cursus pulvinar. Sed augue
-libero, eleifend a urna eget, pellentesque condimentum odio. Sed sed dui non
-diam mattis interdum eget sed urna. Integer consectetur, erat id rutrum posuere,
-dui velit dictum mi, quis tincidunt magna diam sit amet nunc. Etiam dui augue,
-sollicitudin rhoncus nisl a, rhoncus tempor purus.
+\paragraph{Origine :} Le Bridge est dérivé du \textbf{Whist}, un jeu de cartes anglais populaire au XIXe siècle. Le Whist a évolué progressivement pour intégrer des mécanismes d'enchères, donnant naissance au Bridge-Whist puis au Contract Bridge.
 
-Suspendisse cursus erat et metus fermentum ullamcorper. Etiam eros arcu, dapibus
-quis efficitur ut, congue id nunc. Pellentesque aliquam venenatis convallis.
-Nulla nisi justo, aliquet quis lacus eget, aliquet maximus velit. Maecenas ex
-turpis, iaculis eget dignissim non, efficitur vel mi. Maecenas pharetra elit
-ornare sem suscipit ornare id id sapien. Vivamus sem neque, consectetur vitae
-aliquet non, finibus eu lectus. Fusce aliquam ipsum ut viverra vehicula. Donec
-ultrices varius nulla vel finibus. Donec convallis fringilla ante id porta.
+\paragraph{1925 -- Naissance du Contract Bridge :} Le \textbf{Contract Bridge} moderne a été inventé par \textbf{Harold Vanderbilt} lors d'une croisière transatlantique. Cette innovation majeure a transformé le jeu en y introduisant la notion de \textbf{vulnérabilité} (modifiant les risques selon l'avancement) et un \textbf{système de marque stratégique} où seules les levées contractées comptent pour la manche.
 
-\section{Première section}
+\paragraph{Statut actuel :} Le Bridge est reconnu comme \textbf{``Sport de l'Esprit''} par le Comité International Olympique (CIO), au même titre que les échecs. La World Bridge Federation (WBF), fondée en 1958, organise des compétitions mondiales et compte aujourd'hui plus de 100 pays membres~\cite{francis1994}.
 
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
-incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis
-nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
-Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu
-fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in
-culpa qui officia deserunt mollit anim id est laborum.
+\subsection{Logiciels Existants}
 
-\section{Seconde section}
+Le développement d'intelligences artificielles pour le Bridge a une histoire riche. \textbf{GIB} (Ginsberg's Intelligent Bridgeplayer), créé en 1999 par Matthew Ginsberg, fut le premier programme à remporter un championnat du monde en battant des experts humains. Son approche novatrice utilisant la méthode PIMC (Perfect Information Monte Carlo) reste une référence dans le domaine~\cite{ginsberg1999}.
 
-Voici un exemple de code en Python :
+Aujourd'hui, \textbf{Bridge Base Online} (BBO) est la plateforme de référence pour le jeu en ligne, avec des millions de parties jouées quotidiennement~\cite{bbo}.
 
-{\large
-  \begin{minted}[frame=single]{python}
-def hello_world():
-    print("Hello, World!")
-hello_world()
-  \end{minted}
-}
+\section{Règles du Bridge}
 
-Un exemple d'image flottante (Fig.~\ref{fig:example}).
+Le Bridge se joue à \textbf{4 joueurs} en \textbf{2 équipes} (Nord-Sud vs Est-Ouest) avec 52 cartes (13 par joueur).
 
-\begin{figure}[!ht]
-  \centering
-  \frame{\includegraphics[width=.85\textwidth]{layered_architectures.png}}
-  \caption{Une architecture en couches}\label{fig:example}
+\subsection{But du jeu}
+
+L'objectif est de marquer plus de points que l'équipe adverse. En \textbf{Chicago Bridge}, une partie se joue en \textbf{4 donnes} avec vulnérabilité tournante. L'équipe avec le total de points le plus élevé gagne. En cas d'égalité, on rejoue une donne.
+
+\subsection{Déroulement d'une donne}
+
+\paragraph{Position initiale :} Le donneur mélange et distribue 13 cartes à chaque joueur dans le sens horaire. Le donneur change à chaque donne (rotation Nord→Est→Sud→Ouest).
+
+\paragraph{Phase 1 -- Enchères :} En commençant par le donneur, chaque joueur peut :
+\begin{itemize}[nosep]
+    \item \textbf{Enchérir} : niveau (1-7) + couleur. Ordre : $\clubsuit < \diamondsuit < \heartsuit < \spadesuit < \text{SA}$
+    \item \textbf{Passer} : ne pas enchérir
+    \item \textbf{Contrer} (X) : doubler les points si l'adversaire chute
+    \item \textbf{Surcontrer} (XX) : quadrupler après un contre adverse
+\end{itemize}
+Les enchères se terminent après 3 passes consécutives. Les contres/surcontres comptent comme des enchères et n'affectent que l'enchère dans laquelle ils sont déclarés. Le joueur de l'équipe gagnante de l'enchère qui a annoncé la couleur gagnante en premier devient le \textbf{déclarant}.
+
+\paragraph{Phase 2 -- Jeu de la carte :} Le joueur à gauche du déclarant \textbf{entame} (pose la première carte). Le partenaire du déclarant devient le \textbf{mort} : sa main est étalée face visible.
+
+\textbf{Règles d'un pli :}
+\begin{enumerate}[nosep]
+    \item \textbf{Obligation de fournir} : jouer dans la couleur demandée si possible
+    \item \textbf{Coupe} : si on ne peut fournir, on peut jouer un atout
+    \item \textbf{Défausse} : sinon, jouer n'importe quelle carte (elle ne peut pas gagner)
+\end{enumerate}
+
+\textbf{Qui gagne le pli ?} Le plus fort atout joué, sinon la plus forte carte dans la couleur d'entame. Hiérarchie : $2 < 3 < ... < 10 < J < Q < K < A$.
+
+\paragraph{Exemple de pli :} Contrat 4$\spadesuit$ (atout Pique). Ouest entame $\heartsuit$K. Nord (mort) joue $\heartsuit$3. Est joue $\heartsuit$A. Sud n'a plus de cœur et coupe avec $\spadesuit$2. \textbf{Sud gagne le pli} car l'atout bat toutes les autres cartes.
+
+\paragraph{Fin de la donne :} Après 13 plis, on compte les levées du déclarant. S'il atteint son contrat (ex: 4$\spadesuit$ = 10 levées), il marque des points. Sinon, l'adversaire marque les pénalités de chute.
+
+\subsection{Calcul des Scores et Victoire}
+
+
+\textbf{Points de levée} (au-dessus du seuil de 6 levées) :
+\begin{itemize}[nosep]
+    \item Mineures ($\clubsuit$/$\diamondsuit$) : 20 pts par levée
+    \item Majeures ($\heartsuit$/$\spadesuit$) : 30 pts par levée
+    \item Sans-Atout (SA) : 40 pts pour la 1ère levée, puis 30 pts par levée suivante
+    \item Multiplié par 2 si contré (X), par 4 si surcontré (XX)
+\end{itemize}
+
+\textbf{Primes de bonus} :
+\begin{itemize}[nosep]
+    \item \textbf{Manche} ($\geq$100 pts de contrat) : +300 pts (non vulnérable) ou +500 pts (vulnérable)
+    \item \textbf{Partie} (\textless 100 pts de contrat) : +50 pts
+    \item \textbf{Petit Chelem} (12 levées) : +500 pts (non vuln.) ou +750 pts (vuln.)
+    \item \textbf{Grand Chelem} (13 levées) : +1000 pts (non vuln.) ou +1500 pts (vuln.)
+    \item \textbf{Surlevées} : 20 pts ($\clubsuit$/$\diamondsuit$), 30 pts ($\heartsuit$/$\spadesuit$/SA), ou +100/+200 pts par levée si contré/surcontré (doublé si vulnérable)
+    \item \textbf{Réussite d'un contre} : +50 pts
+\end{itemize}
+
+\textbf{Pénalités de chute} (pour l'équipe en défense) :
+\begin{itemize}[nosep]
+    \item Non contré : +50 pts par levée manquante
+    \item Contré : +100 pts (1ère levée), +200 pts (2e/3e levée), +300 pts (suivantes)
+    \item Surcontré : double du système contré
+    \item Si l'équipe adverse est vulnérable : tous les points sont doublés
+\end{itemize}
+
+\textbf{Victoire :} À la fin des 4 donnes, l'équipe avec le \textbf{total de points le plus élevé gagne la partie}.
+
+\subsection{Notation des coups}
+Enchères : niveau + couleur (ex: \texttt{1SA}, \texttt{4$\spadesuit$}). Cartes : couleur + rang (ex: $\spadesuit$A, $\heartsuit$K).
+
+\subsection{Variantes}
+\textbf{Chicago} (ce projet) : 4 donnes, score total. \textbf{Rubber} : jouer jusqu'à 2 manches. \textbf{Duplicate} : tournoi, mêmes donnes pour tous.
+
+\subsection{Stratégies élémentaires}
+\textbf{Honneurs en séquence} (A-K-Q garantit 3 levées), \textbf{Vider une couleur} (permet de couper avec des atouts faibles), \textbf{Impasse} (jouer vers un honneur espérant que l'adversaire n'a pas la carte supérieure).
+
+\section{Analyse Détaillée du Sujet et des Besoins}
+
+\subsection{Complexité Combinatoire du Bridge}
+
+Le Bridge se distingue par une complexité combinatoire massive, supérieure à celle de nombreux jeux classiques.
+
+\paragraph{Espace des distributions :} Le nombre de distributions possibles (donnes) est donné par la formule multinomiale. Pour distribuer 52 cartes en 4 mains de 13 cartes :
+\[
+\text{Donnes} = \frac{52!}{(13!)^4} = \frac{52!}{13! \times 13! \times 13! \times 13!} \approx 5,36 \times 10^{28}
+\]
+
+\paragraph{Comparaison avec d'autres jeux~\cite{frank1998} :} \textbf{Échecs} ($\sim 10^{44}$ positions), \textbf{Go} ($\sim 10^{170}$ positions), \textbf{Bridge} ($\sim 10^{28}$ distributions, mais l'information incomplète multiplie la difficulté).
+
+\paragraph{Spécificité du Bridge :} Contrairement aux échecs ou au go (jeux à information parfaite), le Bridge est un jeu à \textbf{information incomplète}. Un joueur ne voit que 13 cartes sur 52 au début, ce qui rend les approches déterministes classiques (Minimax, Alpha-Beta) insuffisantes sans adaptation.
+
+\subsection{Besoins Fonctionnels (Services)}
+
+L'application doit fournir les services suivants, décomposés par module :
+
+\subsubsection{Moteur de Jeu (Core)}
+\begin{itemize}
+    \item \textbf{Distribution Stochastique :} Génération de mélanges de cartes aléatoires et équitables.
+    \item \textbf{Gestion des Enchères :} Implémentation de la séquence d'enchères (1C à 7SA, Contre, Surcontre) jusqu'à obtention de 3 "Passe".
+    \item \textbf{Arbitrage du Jeu de la Carte :} Vérification de la légalité des coups (obligation de fournir, coupe, défausse) et désignation du vainqueur du pli selon l'atout.
+    \item \textbf{Calcul des Scores :} Application stricte de la table de marque du Bridge (Points de levée, Bonus de manche/Chelem, Pénalités de chute, Vulnérabilité).
+\end{itemize}
+
+\subsubsection{Intelligence Artificielle}
+\begin{itemize}
+    \item \textbf{Mode Automatique :} Capacité à remplacer un joueur manquant.
+    \item \textbf{Mode Conseil (Hint) :} Capacité à suggérer le meilleur coup statistiquement à un joueur humain sur demande.
+\end{itemize}
+
+\subsubsection{Persistance et Réseau}
+\begin{itemize}
+    \item \textbf{Sauvegarde :} Sérialisation de l'état complet de la partie dans un format lisible et éditable.
+    \item \textbf{Jeu en Réseau :} Architecture Client-Serveur permettant à 4 instances du programme de communiquer sur un réseau local.
+\end{itemize}
+
+\subsection{Besoins Non-Fonctionnels (Contraintes)}
+
+L'analyse du cahier des charges met en évidence plusieurs contraintes critiques qui orientent nos choix techniques :
+
+\begin{enumerate}[nosep]
+    \item \textbf{Performance :} L'IA dispose de \textbf{5 secondes max} par coup, interdisant les simulations Monte Carlo naïves.
+    \item \textbf{Robustesse :} Le serveur ne doit jamais crasher. Toute entrée malformée doit être gérée.
+    \item \textbf{Portabilité :} Code C11 compilant sans avertissement sur GNU/Linux avec \texttt{gcc} et \texttt{Make/CMake}.
+    \item \textbf{Interface :} Utilisation de \textbf{LibGtk 4.x}, nécessitant la séparation thread d'affichage/calcul.
+\end{enumerate}
+
+\newpage
+
+
+\section{Spécifications Techniques et Structures de Données}
+
+Cette section détaille l'implémentation bas niveau choisie pour répondre aux contraintes de performance.
+
+\subsection{Représentation des Données : Approche par Bitboards}
+
+Pour manipuler les cartes efficacement, nous rejetons l'utilisation de tableaux d'objets (trop lents en accès mémoire et cache). Nous optons pour des \textbf{Bitboards} (tableaux de bits).
+
+\subsubsection{Structure de la Carte et de la Main}
+
+Chaque couleur (Pique, Cœur, Carreau, Trèfle) est représentée par un entier non signé de 16 bits (\texttt{uint16\_t}). Les 13 premiers bits correspondent aux rangs des cartes.
+
+\begin{minted}[frame=single,fontsize=\small]{c}
+#include <stdint.h>
+
+// Représentation d'une couleur (13 bits utiles)
+// Bit 0 = 2, Bit 1 = 3 ... Bit 12 = As
+typedef uint16_t Suit;
+
+// Une main est composée de 4 bitboards (un par couleur)
+typedef struct {
+    Suit spades;   // Piques
+    Suit hearts;   // Coeurs
+    Suit diamonds; // Carreaux
+    Suit clubs;    // Trèfles
+} Hand;
+\end{minted}
+
+\subsubsection{Justification Mathématique et Performance}
+
+Cette structure permet de réaliser des opérations complexes en temps constant $O(1)$ grâce à l'ALU (Arithmetic Logic Unit) du processeur :
+
+\begin{itemize}
+    \item \textbf{Ajouter une carte :} Opération \texttt{OR} binaire ($|$).
+    \item \textbf{Retirer une carte :} Opération \texttt{AND NOT} ($\&$ $\sim$).
+    \item \textbf{Tester la présence :} Opération \texttt{AND} ($\&$).
+    \item \textbf{Compter les cartes :} Instruction processeur \texttt{popcount} (population count).
+\end{itemize}
+
+Par exemple, pour vérifier si un joueur possède des cartes dans la couleur demandée (ex: Cœur), il suffit de tester :
+\begin{minted}{c}
+if (player_hand.hearts != 0) { /* Obligation de fournir */ }
+\end{minted}
+Comparé à une boucle sur un tableau (complexité $O(N)$), le gain est significatif pour les millions de simulations de l'IA.
+
+\subsubsection{Structure de l'État du Jeu (GameState)}
+
+L'état complet du jeu à un instant $t$ est encapsulé dans la structure suivante. C'est cette structure qui sera copiée et modifiée lors de l'exploration de l'arbre de jeu.
+
+\begin{minted}[frame=single,fontsize=\small]{c}
+typedef struct {
+    // Les mains des 4 joueurs (Nord, Est, Sud, Ouest)
+    Hand hands[4];
+    
+    // Joueur dont c'est le tour (0..3)
+    uint8_t current_player;
+    
+    // Contrat actuel
+    struct {
+        uint8_t level;    // 1 à 7
+        uint8_t suit;     // 0=C, 1=D, 2=H, 3=S, 4=NT
+        uint8_t doubled;  // 0=Non, 1=X, 2=XX
+        uint8_t declarer; // Joueur déclarant
+    } contract;
+    
+    // Suivi des levées
+    uint8_t tricks_ns; // Levées Nord-Sud
+    uint8_t tricks_ew; // Levées Est-Ouest
+    
+    // État du pli courant
+    struct {
+        uint8_t cards_played; // Nombre de cartes jouées (0..3)
+        uint8_t current_suit; // Couleur demandée
+        uint16_t cards[4];    // Cartes posées (format brut)
+    } current_trick;
+
+} GameState;
+\end{minted}
+
+\textbf{Optimisation Mémoire :} Nous utilisons des types \texttt{uint8\_t} pour les champs à faible cardinalité afin de garder la structure compacte (favorisant le cache L1 du CPU).
+
+\subsection{Gestion de l'Historique (Undo/Redo)}
+
+Pour l'annulation de coups, une structure de pile dynamique stocke les états successifs du jeu.
+
+\section{Algorithmes Fondamentaux}
+
+\subsection{Mélange de Fisher-Yates}
+
+L'algorithme de Fisher-Yates~\cite{knuth1997} garantit l'équiprobabilité de toutes les permutations.
+
+\textbf{Pseudo-code :}
+\begin{minted}[frame=single,fontsize=\small]{text}
+FISHER-YATES(deck[0..n-1]):
+    pour i de n-1 à 1:
+        j ← entier aléatoire dans [0, i]
+        échanger deck[i] et deck[j]
+\end{minted}
+
+\textbf{Exemple d'exécution} (deck simplifié de 4 cartes : [A, B, C, D]) :
+\begin{enumerate}[nosep]
+    \item $i=3$ : $j=1$ $\rightarrow$ échange D$\leftrightarrow$B $\rightarrow$ [A, D, C, B]
+    \item $i=2$ : $j=0$ $\rightarrow$ échange C$\leftrightarrow$A $\rightarrow$ [C, D, A, B]
+    \item $i=1$ : $j=1$ $\rightarrow$ échange D$\leftrightarrow$D $\rightarrow$ [C, D, A, B] (résultat final)
+\end{enumerate}
+
+\textbf{Complexité :} $O(n)$ avec une seule passe. Chaque permutation a probabilité exacte $1/n!$.
+
+\subsection{Opérations sur Bitboards}
+
+Les opérations les plus fréquentes sur les mains et leur complexité :
+
+\begin{minted}[frame=single,fontsize=\small]{c}
+// Ajouter carte (ex: As de Pique) - O(1)
+hand.spades |= (1 << 12);  // bit 12 = As
+
+// Retirer carte - O(1)
+hand.spades &= ~(1 << 12);
+
+// Tester présence - O(1)
+bool has_ace = (hand.spades & (1 << 12)) != 0;
+
+// Compter cartes dans une couleur - O(1) avec popcount
+int count = __builtin_popcount(hand.spades);
+
+// Tester obligation de fournir - O(1)
+bool must_follow = (hand.hearts != 0);
+\end{minted}
+
+\textbf{Justification :} L'IA PIMC simule des millions de parties. Avec des tableaux, tester l'obligation de fournir coûte $O(13)$. Avec les bitboards, c'est $O(1)$ — gain critique pour respecter les 5 secondes.
+
+\subsection{Intelligence Artificielle}
+
+\paragraph{ExpectiMinimax :} Algorithme de base, extension du Minimax gérant l'incertitude par espérance sur les distributions cachées.
+
+\paragraph{PIMC~\cite{ginsberg1999} :} Génère $N$ distributions possibles cohérentes, résout chaque monde avec Alpha-Beta~\cite{hauk2004}, puis agrège par vote majoritaire.
+
+\paragraph{$\alpha\mu$ Search~\cite{cazenave2019} :} Algorithme récent de recherche heuristique pour jeux à information incomplète, alternative moderne à PIMC.
+
+\paragraph{ISMCTS :} Monte Carlo Tree Search adapté aux jeux à information incomplète — explore les ensembles d'information plutôt que les états individuels.
+
+\paragraph{Approfondissement Itératif :} Lance des recherches à profondeur croissante jusqu'à épuisement du temps (5s).
+
+\section{Architecture Logicielle}
+
+\begin{figure}[H] % [H] force l'image à rester pile ici
+    \centering
+    \includegraphics[width=0.5\textwidth]{bridge_architecture_star.drawio.pdf} 
+    \caption{Architecture en étoile centrée sur le Core}
+    \label{fig:arch_etoile}
 \end{figure}
 
-\section*{Conclusion}
+\begin{figure}[H] % [H] force l'image à rester pile ici
+    \centering
+    \includegraphics[width=0.65\textwidth]{bridge_core_structure.drawio.pdf} 
+    \caption{Architecture de core détaillée}
+    \label{fig:arch_core}
+\end{figure}
 
-Suspendisse sit amet nisi placerat, vestibulum nisl vel, iaculis nunc.
-Suspendisse quis libero vel ipsum gravida congue nec id arcu. Donec vel mi
-viverra, commodo urna vitae, tincidunt lectus. Fusce pellentesque, lectus a
-placerat vestibulum, magna lectus placerat nibh, vehicula pellentesque lacus
-erat non nulla. Suspendisse maximus, turpis at suscipit egestas, libero massa
-ultrices libero, at tincidunt velit eros a eros. Maecenas id tempor nunc.
-Phasellus condimentum porttitor sapien in sagittis. Proin in metus diam. Mauris
-in turpis sed ex viverra iaculis. Sed lobortis, tellus vitae congue blandit, leo
-elit auctor libero, id tempor ante dolor quis quam. Donec eget ligula quam.
-Maecenas porttitor massa vel felis elementum tristique.
+\paragraph{Organisation modulaire :} Les besoins fonctionnels sont découpés en 4 modules principaux (Core, IA, UI, Network). Les programmes de l'exécutable (SRC) seront divisés en 4 dossiers correspondant aux modules.
+
+\paragraph{Dossiers périphériques :} Pour ajouter certaines fonctionnalités et de la robustesse, 3 dossiers périphériques indépendants de SRC devront être créés :
+\begin{itemize}[nosep]
+    \item \textbf{Test} : Tests unitaires et d'intégration, organisé comme SRC
+    \item \textbf{Include} : Fichiers d'en-tête, structuré de la même façon que SRC
+    \item \textbf{Data} : Stockage des assets de la GUI et des fichiers de sauvegarde
+\end{itemize}   
+
+\vspace{1.2cm}
+
+\section{Spécifications Étendues}
+
+\subsection{F7. Mélange des Cartes (Shuffling)}
+
+\textbf{Type :} Fonctionnel
+
+\textbf{Responsable :} Joah Emy 
+\textbf{Échéance :} Semaine 5
+
+\textbf{Description :} Le programme doit implémenter deux algorithmes de mélange : Fisher-Yates (défaut) et un mélange naïf pour comparaison statistique. Option \texttt{-x} pour choisir l'algorithme.
+
+\textbf{Dépendances :}
+\begin{itemize}[nosep]
+    \item \textbf{Prérequis :} F11 (Règles du jeu) — structures de données cartes/mains
+    \item \textbf{Utilisé par :} F30 (ExpectiMinimax), F35 (PIMC) — nécessitent distribution aléatoire
+\end{itemize}
+
+\textbf{Sous-besoins :}
+\begin{enumerate}[nosep]
+    \item Création d'un deck ordonné de 52 cartes
+    \item Implémentation Fisher-Yates~\cite{knuth1997} ($O(n)$, équiprobable)
+    \item Implémentation mélange naïf (pour démontrer le biais)
+    \item Attribution de 13 cartes à chaque joueur
+\end{enumerate}
+
+\textbf{Signatures des fonctions :}
+\begin{itemize}[nosep]
+    \item \texttt{int shuffle\_fisher\_yates(card\_t deck[52])}
+    \item \texttt{int shuffle\_naive(card\_t deck[52])}
+    \item \texttt{void game\_deal(game\_state\_t *state, shuffle\_algo\_t algo)}
+\end{itemize}
+
+\textbf{Gestion des erreurs :}
+\begin{enumerate}[nosep]
+    \item Si l'entrée est NULL, -1 est renvoyée
+    \item  C'est la responsabilité de l'appelant de savoir si le deck contient 52 cartes strictement sans doublon et avec des données correspondant à un jeu de cartes. 
+    \item renvoyer 0 signifie que la fonction s'est déroulée sans incident
+    \item l'option \texttt{-x} doit être suivie d'une entrée valide \texttt{naif} ou \texttt{fisher\_yates}, si une entrée invalide est détectée, renvoyer l'aide
+\end{enumerate}
+
+
+\textbf{Stratégie de validation :}
+\begin{enumerate}[nosep]
+    \item Test unitaire : 13 cartes par joueur, 52 cartes total, aucun doublon, cartes valides
+    \item Test statistique : $\chi^2$ sur $10^6$ tirages, vérifier $p > 0.05$ pour Fisher-Yates
+    \item Test comparatif : Démontrer le biais du mélange naïf ($p < 0.01$)
+\end{enumerate}
+
+
+\vspace{1cm}
 
 %------------------------------------------------------------------------------
-%	BIBLIOGRAPHY
+% BIBLIOGRAPHIE
 %------------------------------------------------------------------------------
 
-\nocite{*}
 \bibliographystyle{plain}
 \bibliography{bibliography}
-
-%------------------------------------------------------------------------------
-% BACK MATTER
-%------------------------------------------------------------------------------
-\appendix
-
-\section{Section en annexe}
-
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
-incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis
-nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
-Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu
-fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in
-culpa qui officia deserunt mollit anim id est laborum.
 
 \end{document}
