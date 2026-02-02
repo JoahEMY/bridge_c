@@ -58,4 +58,22 @@ const char* color_to_string(color_t color);
  */
 char value_to_char(value_t value);
 
+/**
+ * @brief Look at the value and the color of 2 card
+ */
+
+bool is_equal(card_t card1, card_t card2);
+
+/**
+ * @brief compare 2 card value, for hand sorting
+ */
+
+bool value_is_superior(card_t card1, card_t card2);
+
+/**
+ * @brief compare 2 card, for fold deciding
+ */
+
+bool best_card(card_t card1, card_t card2, color_t trump);
+
 #endif // CARD_H

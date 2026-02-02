@@ -23,6 +23,24 @@ suit_bitboard_t card_to_bit(value_t value) {
     return 0;
 }
 
+bool is_equal(card_t card1, card_t card2){
+    // TODO: À implémenter
+    (void)color; (void)value;
+    return (card_t){ 0 };
+}
+
+bool value_is_superior(card_t card1, card_t card2){
+    // TODO: À implémenter
+    (void)color; (void)value;
+    return (card_t){ 0 };
+}
+
+bool best_card(card_t card1, card_t card2, color_t trump){
+    // TODO: À implémenter
+    (void)color; (void)value;
+    return (card_t){ 0 };
+}
+
 // ============================================================================
 // Manipulation des mains (bitboards)
 // ============================================================================
