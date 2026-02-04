@@ -35,8 +35,11 @@ include_directories(${GTK4_INCLUDE_DIRS})
 add_subdirectory(src)
 add_subdirectory(tests) # [cite: 50]
 
-# --- Cible principale (Exécutable) ---
-add_executable(bridge src/main.c) # [cite: 72]
+# Récupère récursivement tous les .c dans src/
+file(GLOB_RECURSE BRIDGE_SOURCES src/*.c)
+
+# On crée l'exécutable avec cette liste
+add_executable(bridge ${BRIDGE_SOURCES})
 
 # On ne lie que ce qui est trouvé
 target_link_libraries(bridge ${GTK4_LIBRARIES})
