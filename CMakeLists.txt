@@ -15,7 +15,7 @@ find_package(PkgConfig REQUIRED)
 
 # 1. LibGtk 4.x pour l'interface graphique [Besoin 1.13]
 # note : pkg_check_module est là parce que gtk4 est un ÉNORME module
-pkg_check_modules(GTK4 REQUIRED importlib gtk4)
+pkg_check_modules(GTK4 REQUIRED gtk4)
 
 # 2. GNU Readline pour le shell interactif [Besoin 1.5]
 find_library(READLINE_LIB readline)
@@ -38,13 +38,18 @@ add_subdirectory(tests) # [cite: 50]
 # --- Cible principale (Exécutable) ---
 add_executable(bridge src/main.c) # [cite: 72]
 
-# Liens avec les bibliothèques
-target_link_libraries(bridge
-    bridge_core
-    ${GTK4_LIBRARIES}
-    ${READLINE_LIB}
-    ${TENSORFLOW_LIB}
-)
+# On ne lie que ce qui est trouvé
+target_link_libraries(bridge ${GTK4_LIBRARIES})
+
+if(READLINE_LIB)
+    target_link_libraries(bridge ${READLINE_LIB})
+    add_definitions(-DHAVE_READLINE)
+endif()
+
+if(TENSORFLOW_LIB)
+    target_link_libraries(bridge ${TENSORFLOW_LIB})
+    add_definitions(-DHAVE_TENSORFLOW)
+endif()
 
 # --- Intégration de clang-format ---
 file(GLOB_RECURSE ALL_SOURCE_FILES *.c *.h)
