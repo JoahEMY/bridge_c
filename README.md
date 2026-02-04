@@ -27,7 +27,10 @@ mkdir build && cd build
 # 2. Configuration (génère les Makefiles dans build/)
 cmake ..
 
-# 3. Compilation
+# 2.5 Formatage si il y a eu des modifications
+make format
+
+# 3. Compilation 
 make
 
 # 4. Lancement des tests (F6)

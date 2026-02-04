@@ -10,8 +10,15 @@ set(CMAKE_C_EXTENSIONS OFF)
 add_compile_options(-Wall -Wextra -Werror -g)
 
 # --- Inclusion des répertoires ---
-include_directories(Include)
+include_directories(include)
 
 # --- Sous-répertoires ---
 add_subdirectory(src)
 add_subdirectory(tests)
+
+# --- Intégration de clang-format ---
+file(GLOB_RECURSE ALL_SOURCE_FILES *.c *.h)
+add_custom_target(format
+    COMMAND clang-format -i ${ALL_SOURCE_FILES}
+    COMMENT "Formatting code with clang-format (GNU Style)"
+)
