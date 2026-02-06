@@ -21,7 +21,7 @@ typedef struct game game_t;
 typedef struct fold
 {
   card_t placed_card[4]; /** Cards played in the current trick. */
-  card_t best_card;      /** The card currently winning the trick. */
+  card_t best_card;      /** The card cutypedef structrrently winning the trick. */
   direction_t winner;    /** Direction of the player winning the trick. */
 } fold_t;
 

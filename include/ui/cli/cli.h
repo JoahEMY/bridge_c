@@ -7,7 +7,9 @@
 #ifndef CLI_H
 #define CLI_H
 
+#include "core/config.h"
+
 /* Lance l'interface en ligne de commande */
-int launch_cli (void);
+int launch_cli (config_info_t config);
 
 #endif // CLI_H

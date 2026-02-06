@@ -18,6 +18,8 @@ print_help ()
 int
 main (int argc, char *argv[])
 {
+  config_info_t config = {false, false, NULL};
+
   int opt;
   static struct option long_options[] = { { "help", no_argument, 0, 'h' },
                                           { "version", no_argument, 0, 'V' },
@@ -37,9 +39,11 @@ main (int argc, char *argv[])
           return EXIT_SUCCESS;
         case 'v':
           printf ("Verbose mode enabled\n");
+          config.verbose = true;
           break;
         case 'd':
-          printf ("Showing debug messages\n");
+          printf ("Showingvoid debug messages\n");
+          config.debug = true;
           break;
         default:
           print_help (argv[0]);
@@ -49,5 +53,5 @@ main (int argc, char *argv[])
 
   printf ("Welcome to Bridge. Use -h for help.\n");
 
-  return launch_cli ();
+  return launch_cli (config);
 }

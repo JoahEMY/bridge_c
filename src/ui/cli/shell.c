@@ -16,13 +16,19 @@ execute_command (char *line)
 }
 
 int
-launch_cli (void)
+launch_cli (config_info_t config)
 {
   printf ("--- Bridge CLI Mode ---\n");
   printf ("Type 'help' for commands or 'exit' to quit.\n");
 
   char *line;
   int stop = 0;
+
+  if (!config.game_name) {
+    // START NEW GAME
+  } else {
+    // LOAD GIVEN GAME
+  }
 
   while (!stop)
     {

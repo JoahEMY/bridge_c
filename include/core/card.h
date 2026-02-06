@@ -49,7 +49,7 @@ card_t card_create (color_t color, value_t value);
 //  * @brief Convertit une carte en représentation bitboard
 //  */
 // suit_bitboard_t card_to_bit(value_t value);
-
+typedef struct
 /**
  * @brief Retourne le nom de la couleur (pour affichage)
  */
