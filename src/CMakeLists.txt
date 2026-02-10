@@ -1,0 +1,9 @@
+# Core library for F11
+add_library(bridge_core STATIC
+    core/card.c
+    core/player.c
+)
+
+target_include_directories(bridge_core PUBLIC
+    ${CMAKE_SOURCE_DIR}/include
+)

@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.10)
-project(BridgeGame C)
+project(BridgeGame C CXX)  # C++ ajouté pour GoogleTest
 
 # --- Configuration du Standard C11 ---
-set(CMAKE_C_STANDARD 11) # [cite: 15]
+set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
@@ -31,9 +31,9 @@ include_directories(include)
 include_directories(${GTK4_INCLUDE_DIRS})
 
 # --- Sous-répertoires ---
-# On sépare la logique (librairie) de l'exécutable pour faciliter les tests [cite: 35]
+# On sépare la logique (librairie) de l'exécutable pour faciliter les tests
 add_subdirectory(src)
-add_subdirectory(tests) # [cite: 50]
+add_subdirectory(tests)
 
 # Récupère récursivement tous les .c dans src/
 file(GLOB_RECURSE BRIDGE_SOURCES src/*.c)
