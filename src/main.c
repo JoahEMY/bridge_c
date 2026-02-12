@@ -18,7 +18,7 @@ print_help ()
 int
 main (int argc, char *argv[])
 {
-  config_info_t config = {false, false, NULL};
+  config_info_t config = { false, false, NULL };
 
   int opt;
   static struct option long_options[] = { { "help", no_argument, 0, 'h' },
