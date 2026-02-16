@@ -28,7 +28,7 @@ direction_t get_next_player(direction_t player) {
 // Initialisation
 // ============================================================================
 
-void game_init(game_state_t *state) {
+void game_init(game_t *state) {
     // TODO: À implémenter
     (void)state;
 }
@@ -37,7 +37,7 @@ void game_init(game_state_t *state) {
 // Distribution (Fisher-Yates)
 // ============================================================================
 
-void game_deal(game_state_t *state) {
+void game_deal(game_t *state) {
     // TODO: À implémenter (Fisher-Yates)
     (void)state;
 }
@@ -46,7 +46,7 @@ void game_deal(game_state_t *state) {
 // Validation des coups
 // ============================================================================
 
-bool game_is_valid_play(const game_state_t *state, direction_t player, card_t card) {
+bool game_is_valid_play(const game_t *state, direction_t player, card_t card) {
     // TODO: À implémenter
     (void)state; (void)player; (void)card;
     return false;
@@ -56,7 +56,7 @@ bool game_is_valid_play(const game_state_t *state, direction_t player, card_t ca
 // Jouer une carte
 // ============================================================================
 
-bool game_play_card(game_state_t *state, direction_t player, card_t card) {
+bool game_play_card(game_t *state, direction_t player, card_t card) {
     // TODO: À implémenter
     (void)state; (void)player; (void)card;
     return false;
@@ -66,7 +66,7 @@ bool game_play_card(game_state_t *state, direction_t player, card_t card) {
 // Déterminer le gagnant du pli
 // ============================================================================
 
-direction_t game_trick_winner(const game_state_t *state) {
+direction_t game_trick_winner(const game_t *state) {
     // TODO: À implémenter
     (void)state;
     return NORTH;
@@ -76,13 +76,13 @@ direction_t game_trick_winner(const game_state_t *state) {
 // État de la partie
 // ============================================================================
 
-bool game_is_finished(const game_state_t *state) {
+bool game_is_finished(const game_t *state) {
     // TODO: À implémenter
     (void)state;
     return false;
 }
 
-int game_calculate_score(const game_state_t *state) {
+int game_calculate_score(const game_t *state) {
     // TODO: À implémenter
     (void)state;
     return 0;
