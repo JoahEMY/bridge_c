@@ -13,10 +13,12 @@
  * @struct card_t
  * @brief Representation of a single playing card.
  */
-typedef struct card {
-    color_t color;
-    value_t value;
-    int id; /** Unique identifier (0-51) for fast indexing (color * 13 + (value-2)). */
+typedef struct card
+{
+  color_t color;
+  value_t value;
+  int id; /** Unique identifier (0-51) for fast indexing (color * 13 +
+             (value-2)). */
 } card_t;
 
 /**
@@ -40,7 +42,7 @@ typedef struct hand {
 /**
  * @brief Crée une carte à partir de sa couleur et valeur
  */
-card_t card_create(color_t color, value_t value);
+card_t card_create (color_t color, value_t value);
 
 /**
  * @brief Convertit une valeur de carte en bit pour bitboard
@@ -88,29 +90,29 @@ int hand_count(const hand_t *hand);
 /**
  * @brief Return the name of the color (for display)
  */
-const char* color_to_string(color_t color);
+const char *color_to_string (color_t color);
 
 /**
  * @brief Retourne le caractère de la valeur (pour affichage)
  */
-char value_to_char(value_t value);
+char value_to_char (value_t value);
 
 /**
  * @brief Look at the value and the color of 2 card
  */
 
-bool is_equal(card_t card1, card_t card2);
+bool is_equal (card_t card1, card_t card2);
 
 /**
  * @brief compare 2 card value, for hand sorting
  */
 
-bool value_is_superior(card_t card1, card_t card2);
+bool value_is_superior (card_t card1, card_t card2);
 
 /**
  * @brief compare 2 card, for fold deciding
  */
 
-bool best_card(card_t card1, card_t card2, color_t trump);
+bool best_card (card_t card1, card_t card2, color_t trump);
 
 #endif // CARD_H

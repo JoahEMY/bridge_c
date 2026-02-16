@@ -6,8 +6,8 @@
 #ifndef PLAYER_H
 #define PLAYER_H
 
-#include "type.h"
 #include "card.h"
+#include "type.h"
 
 /**
  * @struct player_t
@@ -27,21 +27,21 @@ typedef struct player {
 /**
  * @brief Add a card to a player
  */
-void player_add_card(player_t *player, card_t card);
+void player_add_card (player_t *player, card_t card);
 
 /**
  * @brief Remove a card from a player
  */
-void player_remove_card(player_t *player, card_t card);
+void player_remove_card (player_t *player, card_t card);
 
 /**
  * @brief Check if a hand contains a card
  */
-bool player_has_card(const player_t *player, card_t card);
+bool player_has_card (const player_t *player, card_t card);
 
 /**
  * @brief Check if a hand contains cards of a color
  */
-bool player_has_color(const player_t *player, color_t color);
+bool player_has_color (const player_t *player, color_t color);
 
 #endif /* PLAYER_H */
