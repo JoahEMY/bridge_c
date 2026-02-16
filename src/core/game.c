@@ -75,18 +75,14 @@ game_init (game_t *state)
   // Empty current trick (mark cards as invalid)
   for (int i = 0; i < 4; i++)
     {
-      state->current_fold.placed_card[i].id = -1;
+      state->current_trick.cards[i].id = -1;
     }
-  state->current_fold.winner = NORTH;
-  state->current_fold.best_card.id = -1;
 
   // No history for F11 (undo/redo in F13)
   state->history = NULL;
 
-  // Bidding state (placeholder for F37)
-  state->bidding_state.amount = 0;
-  state->bidding_state.color = NO_TRUMP;
-  state->bidding_state.countered_state = UNCOUNTERED;
+  // Empty auction (F37)
+  state->bid_count = 0;
 }
 
 // ============================================================================
@@ -162,9 +158,9 @@ game_is_legal_move (const game_t *state, direction_t player, card_t card)
 
   for (int i = 0; i < 4; i++)
     {
-      if (state->current_fold.placed_card[i].id != -1)
+      if (state->current_trick.cards[i].id != -1)
         {
-          lead_card = state->current_fold.placed_card[i];
+          lead_card = state->current_trick.cards[i];
           break;
         }
     }
@@ -211,13 +207,13 @@ game_play_card (game_t *state, direction_t player, card_t card)
   player_remove_card (&state->player_list[player], card);
 
   // 3. Add to current trick
-  state->current_fold.placed_card[player] = card;
+  state->current_trick.cards[player] = card;
 
   // 4. Check if trick is complete (4 cards)
   int cards_in_trick = 0;
   for (int i = 0; i < 4; i++)
     {
-      if (state->current_fold.placed_card[i].id != -1)
+      if (state->current_trick.cards[i].id != -1)
         cards_in_trick++;
     }
 
@@ -230,9 +226,8 @@ game_play_card (game_t *state, direction_t player, card_t card)
       // Clear trick for next one
       for (int i = 0; i < 4; i++)
         {
-          state->current_fold.placed_card[i].id = -1;
+          state->current_trick.cards[i].id = -1;
         }
-      state->current_fold.best_card.id = -1;
 
       // Winner leads next trick
       state->current_player = winner;
@@ -266,14 +261,14 @@ game_trick_winner (const game_t *state)
   direction_t lead_player = NORTH;
   for (int i = 0; i < 4; i++)
     {
-      if (state->current_fold.placed_card[i].id != -1)
+      if (state->current_trick.cards[i].id != -1)
         {
           lead_player = (direction_t)i;
           break;
         }
     }
 
-  card_t winning_card = state->current_fold.placed_card[lead_player];
+  card_t winning_card = state->current_trick.cards[lead_player];
   direction_t winner = lead_player;
 
   // Compare with other cards
@@ -281,14 +276,14 @@ game_trick_winner (const game_t *state)
     {
       if ((direction_t)i == lead_player)
         continue;
-      if (state->current_fold.placed_card[i].id == -1)
+      if (state->current_trick.cards[i].id == -1)
         continue;
 
       // best_card returns true if first card wins
-      if (!best_card (winning_card, state->current_fold.placed_card[i],
+      if (!best_card (winning_card, state->current_trick.cards[i],
                       state->trump))
         {
-          winning_card = state->current_fold.placed_card[i];
+          winning_card = state->current_trick.cards[i];
           winner = (direction_t)i;
         }
     }
