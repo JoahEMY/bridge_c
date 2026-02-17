@@ -6,8 +6,8 @@
 
 #include "core/random.h"
 #include <stdio.h>
-#include <time.h>
 #include <stdlib.h>
+#include <time.h>
 
 // aléatoire avec 2 variables, dont le temps sytème, par défaut
 int

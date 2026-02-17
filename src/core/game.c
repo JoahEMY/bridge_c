@@ -4,9 +4,9 @@
  */
 
 #include "core/game.h"
-#include "core/sort.h"
 #include "core/card.h"
 #include "core/player.h"
+#include "core/sort.h"
 #include <stdlib.h>
 
 // ============================================================================
@@ -17,7 +17,7 @@
  * @brief Returns the partner of a given player
  * @param player The player's direction
  * @return The partner's direction (opposite player)
- * 
+ *
  * In Bridge, partners are across from each other:
  * NORTH ↔ SOUTH, EAST ↔ WEST
  */
@@ -31,7 +31,7 @@ get_partner (direction_t player)
  * @brief Returns the next player in clockwise rotation
  * @param player The current player's direction
  * @return The next player's direction
- * 
+ *
  * Rotation order: NORTH → EAST → SOUTH → WEST → NORTH
  */
 direction_t
@@ -47,7 +47,7 @@ get_next_player (direction_t player)
 /**
  * @brief Initializes a new Bridge game
  * @param state Pointer to the game state to initialize
- * 
+ *
  * Sets up a fresh game with:
  * - 4 players with empty hands
  * - NORTH as starting player
@@ -85,6 +85,43 @@ game_init (game_t *state)
   state->bid_count = 0;
 }
 
+/**
+ * @brief Create a new game on the heap
+ * @return Pointer to allocated game, or NULL on failure
+ */
+game_t *
+game_new (void)
+{
+  game_t *state = (game_t *)malloc (sizeof (game_t));
+  if (!state)
+    return NULL;
+
+  game_init (state);
+  return state;
+}
+
+/**
+ * @brief Free a heap-allocated game
+ * @param state Game to free (NULL-safe)
+ * @note Frees history chain recursively when F13 implemented
+ */
+void
+game_free (game_t *state)
+{
+  if (!state)
+    return;
+
+  // TODO F13: Free history chain
+  // game_t *current = state->history;
+  // while (current) {
+  //   game_t *next = current->history;
+  //   free(current);
+  //   current = next;
+  // }
+
+  free (state);
+}
+
 // ============================================================================
 // Distribution (Fisher-Yates)
 // ============================================================================
@@ -92,7 +129,7 @@ game_init (game_t *state)
 /**
  * @brief Distributes 52 cards to 4 players using Fisher-Yates shuffle
  * @param state Pointer to the game state
- * 
+ *
  * Creates a full deck, shuffles it using the Fisher-Yates algorithm (F7),
  * and distributes 13 cards to each player in rotation.
  * Players must already be initialized via game_init().
@@ -103,7 +140,7 @@ game_deal (game_t *state)
   // Create full deck (52 cards: 4 suits × 13 values)
   card_t deck[52];
   int idx = 0;
-  
+
   for (int c = CLUB; c <= SPADE; c++)
     {
       for (int v = TWO; v <= ACE; v++)
@@ -134,7 +171,7 @@ game_deal (game_t *state)
  * @param player Player attempting to play
  * @param card Card being played
  * @return true if the move is legal, false otherwise
- * 
+ *
  * Validation rules:
  * 1. Must be the player's turn
  * 2. Player must have the card in hand
@@ -189,7 +226,7 @@ game_is_legal_move (const game_t *state, direction_t player, card_t card)
  * @param player Player playing the card
  * @param card Card being played
  * @return true if card was played successfully, false if illegal move
- * 
+ *
  * Process:
  * 1. Validates move
  * 2. Removes card from player's hand
@@ -249,7 +286,7 @@ game_play_card (game_t *state, direction_t player, card_t card)
  * @brief Determines the winner of the current trick
  * @param state Current game state
  * @return Direction of the player who won the trick
- * 
+ *
  * Compares all 4 cards in the current trick using best_card()
  * from card.c, which implements Bridge rules (trump precedence,
  * higher value in same suit, lead card wins if different suits).
@@ -299,7 +336,7 @@ game_trick_winner (const game_t *state)
  * @brief Checks if the game is finished
  * @param state Current game state
  * @return true if all players have no cards left, false otherwise
- * 
+ *
  * A Bridge game ends when all 13 tricks have been played,
  * which means all players have empty hands.
  */
@@ -319,9 +356,9 @@ game_is_finished (const game_t *state)
  * @brief Calculates the score for a team
  * @param state Current game state
  * @return Score for North-South team (simplified for F11)
- * 
+ *
  * F11 simplified version: returns tricks won by NS team.
- * Full Bridge scoring (contract, vulnerability, bonuses) 
+ * Full Bridge scoring (contract, vulnerability, bonuses)
  * will be implemented later with bidding system (F37).
  */
 int
@@ -329,6 +366,6 @@ game_calculate_score (const game_t *state)
 {
   // Simplified for F11: return NS team tricks won
   // Full scoring requires contract, vulnerability, overtricks, etc.
-  return state->player_list[NORTH].tricks_won +
-         state->player_list[SOUTH].tricks_won;
+  return state->player_list[NORTH].tricks_won
+         + state->player_list[SOUTH].tricks_won;
 }

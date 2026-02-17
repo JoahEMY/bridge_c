@@ -29,7 +29,7 @@ naive_sort (card_t deck[52], int random_seed)
  * @param deck Array of 52 cards to shuffle
  * @param random_seed Seed for RNG (0 = use global state)
  * @return EXIT_SUCCESS on success, EXIT_FAILURE on error
- * 
+ *
  * Implements the Donald Knuth modern Fisher-Yates shuffle.
  * For F11, basic implementation using rand(). Full F7 will use
  * configurable RNG.
