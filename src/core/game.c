@@ -227,11 +227,6 @@ game_is_legal_move (const game_t *state, direction_t player, card_t card)
  * @param card Card being played
  * @return true if card was played successfully, false if illegal move
  *
- * Process:
- * 1. Validates move
- * 2. Removes card from player's hand
- * 3. Adds to current trick
- * 4. Advances to next player or completes trick
  */
 bool
 game_play_card (game_t *state, direction_t player, card_t card)
@@ -364,8 +359,149 @@ game_is_finished (const game_t *state)
 int
 game_calculate_score (const game_t *state)
 {
-  // Simplified for F11: return NS team tricks won
+  // TODO change this to the real scoring system but keep the tricks trakcer somewhere else
   // Full scoring requires contract, vulnerability, overtricks, etc.
   return state->player_list[NORTH].tricks_won
          + state->player_list[SOUTH].tricks_won;
+}
+
+// ============================================================================
+// Setters
+// ============================================================================
+
+/**
+ * @brief Set the trump suit for the current contract
+ * @param state Game state to update
+ * @param trump  Trump suit chosen during bidding
+ */
+void
+game_set_trump (game_t *state, color_t trump)
+{
+  state->trump = trump;
+}
+
+// ============================================================================
+// Getters
+// ============================================================================
+
+direction_t
+game_get_current_player (const game_t *state)
+{
+  return state->current_player;
+}
+
+color_t
+game_get_trump (const game_t *state)
+{
+  return state->trump;
+}
+
+const hand_t *
+game_get_hand (const game_t *state, direction_t player)
+{
+  return &state->player_list[player].hand;
+}
+
+const trick_t *
+game_get_current_trick (const game_t *state)
+{
+  return &state->current_trick;
+}
+
+int
+game_get_tricks_won (const game_t *state, direction_t player)
+{
+  return state->player_list[player].tricks_won;
+}
+
+
+
+// ============================================================================
+// Hand Helpers
+// ============================================================================
+
+/**
+ * @brief Call a function for each card in a hand
+ * @param hand     Hand to iterate over
+ * @param callback Function called with each card
+ * @note  No allocation — preferred for AI/performance paths and can be used for display with print function
+ */
+void
+hand_foreach (const hand_t *hand, void (*callback) (card_t))
+{
+  for (int c = CLUB; c <= SPADE; c++)
+    for (int v = TWO; v <= ACE; v++)
+      if (hand->suits[c] & (suit_bitboard_t)(1 << (v - 2)))
+        callback (card_create ((color_t)c, (value_t)v));
+}
+
+// ============================================================================
+// Undo / Redo (F13)
+// ============================================================================
+
+/**
+ * @brief Undo the last move
+ * @param state Double pointer to game (updated to previous state)
+ * @return true if undo was possible, false otherwise
+ * @todo F13: Implement full undo using history chain
+ */
+bool
+game_undo (game_t **state)
+{
+  if (!state || !*state || !(*state)->history)
+    return false;
+
+  // TODO F13: Restore previous state from history chain
+  // game_t *prev = (*state)->history;
+  // free(*state);
+  // *state = prev;
+  return false;
+}
+
+/**
+ * @brief Redo the last undone move
+ * @param state Double pointer to game (updated to next state)
+ * @return true if redo was possible, false otherwise
+ * @todo F13: Implement full redo using forward history chain
+ */
+bool
+game_redo (game_t **state)
+{
+  // TODO F13: Implement redo (requires forward history pointer)
+  (void)state;
+  return false;
+}
+
+// ============================================================================
+// Save / Load (F21)
+// ============================================================================
+
+/**
+ * @brief Load a game from a save file
+ * @param filename Path to the save file
+ * @return Pointer to loaded game_t, or NULL on failure
+ * @todo F21: Implement full save format parsing
+ */
+game_t *
+game_load (const char *filename)
+{
+  // TODO F21: Parse save file format (INI-like sections)
+  (void)filename;
+  return NULL;
+}
+
+/**
+ * @brief Save a game to a file
+ * @param state Game to save
+ * @param filename Path to the save file
+ * @return true on success, false on failure
+ * @todo F21: Implement full save format serialization
+ */
+bool
+game_save (const game_t *state, const char *filename)
+{
+  // TODO F21: Serialize game state to save file format
+  (void)state;
+  (void)filename;
+  return false;
 }

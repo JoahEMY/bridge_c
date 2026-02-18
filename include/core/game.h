@@ -132,4 +132,91 @@ direction_t get_partner (direction_t player);
  */
 direction_t get_next_player (direction_t player);
 
+// ============================================================================
+// Setters
+// ============================================================================
+
+/**
+ * @brief Set the trump suit (called after bidding phase)
+ * @param state Game state to update
+ * @param trump  Trump suit for this contract
+ */
+void game_set_trump (game_t *state, color_t trump);
+
+// ============================================================================
+// Getters
+// ============================================================================
+
+/**
+ * @brief Get the current player
+ */
+direction_t game_get_current_player (const game_t *state);
+
+/**
+ * @brief Get the trump suit
+ */
+color_t game_get_trump (const game_t *state);
+
+/**
+ * @brief Get a player's hand
+ */
+const hand_t *game_get_hand (const game_t *state, direction_t player);
+
+/**
+ * @brief Get the current trick
+ */
+const trick_t *game_get_current_trick (const game_t *state);
+
+/**
+ * @brief Get the number of tricks won by a player
+ */
+int game_get_tricks_won (const game_t *state, direction_t player);
+
+// ============================================================================
+// Hand Helpers
+// ============================================================================
+
+/**
+ * @brief Call a function for each card in a hand
+ * @param hand     Hand to iterate over
+ * @param callback Function called with each card
+ */
+void hand_foreach (const hand_t *hand, void (*callback) (card_t));
+
+// ============================================================================
+// Undo / Redo (F13)
+// ============================================================================
+
+/**
+ * @brief Undo the last move
+ * @return true if undo was possible, false otherwise
+ */
+bool game_undo (game_t **state);
+
+/**
+ * @brief Redo the last undone move
+ * @return true if redo was possible, false otherwise
+ */
+bool game_redo (game_t **state);
+
+// ============================================================================
+// Persistence (F21)
+// ============================================================================
+
+/**
+ * @brief Load a game from a save file
+ * @param filename Path to the save file
+ * @return Pointer to loaded game_t, or NULL on failure
+ * @note Caller must call game_free() when done
+ */
+game_t *game_load (const char *filename);
+
+/**
+ * @brief Save a game to a file
+ * @param state Game to save
+ * @param filename Path to the save file
+ * @return true on success, false on failure
+ */
+bool game_save (const game_t *state, const char *filename);
+
 #endif // GAME_H
