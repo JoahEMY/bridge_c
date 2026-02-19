@@ -7,6 +7,7 @@
 #define CARD_H
 
 #include "type.h"
+#include <stdint.h>
 
 /**
  * @struct card_t
@@ -20,21 +21,20 @@ typedef struct card
              (value-2)). */
 } card_t;
 
-// /**
-//  * @brief Représentation d'une couleur en bitboard (13 bits utiles)
-//  * Bit 0 = 2, Bit 1 = 3 ... Bit 12 = As
-//  */
-// typedef uint16_t suit_bitboard_t;
+/**
+ * @brief Bitboard representation of a suit (13 useful bits)
+ * Bit 0 = 2, Bit 1 = 3 ... Bit 12 = Ace
+ */
+typedef uint16_t suit_bitboard_t;
 
-// /**
-//  * @brief Main d'un joueur en bitboards (optimisé pour l'IA)
-//  */
-// typedef struct {
-//     suit_bitboard_t spades;
-//     suit_bitboard_t hearts;
-//     suit_bitboard_t diamonds;
-//     suit_bitboard_t clubs;
-// } player_t;
+/**
+ * @brief Hand of cards in bitboards (optimized for AI)
+ * Index: CLUB=0, DIAMOND=1, HEART=2, SPADE=3
+ */
+typedef struct hand
+{
+  suit_bitboard_t suits[4];
+} hand_t;
 
 // ============================================================================
 // Fonctions de manipulation de cartes
@@ -45,13 +45,51 @@ typedef struct card
  */
 card_t card_create (color_t color, value_t value);
 
-// /**
-//  * @brief Convertit une carte en représentation bitboard
-//  */
-// suit_bitboard_t card_to_bit(value_t value);
-typedef struct
 /**
- * @brief Retourne le nom de la couleur (pour affichage)
+ * @brief Convertit une valeur de carte en bit pour bitboard
+ */
+suit_bitboard_t card_to_bit (value_t value);
+
+// ============================================================================
+// Hand manipulation functions (bitboards)
+// ============================================================================
+
+/**
+ * @brief Initialize an empty hand
+ */
+void hand_init (hand_t *hand);
+
+/**
+ * @brief Add a card to a hand
+ */
+void hand_add_card (hand_t *hand, card_t card);
+
+/**
+ * @brief Remove a card from a hand
+ */
+void hand_remove_card (hand_t *hand, card_t card);
+
+/**
+ * @brief Check if a hand contains a specific card
+ */
+bool hand_has_card (const hand_t *hand, card_t card);
+
+/**
+ * @brief Check if a hand contains cards of a color
+ */
+bool hand_has_color (const hand_t *hand, color_t color);
+
+/**
+ * @brief Count the number of cards in a hand
+ */
+int hand_count (const hand_t *hand);
+
+// ============================================================================
+// Display
+// ============================================================================
+
+/**
+ * @brief Return the name of the color (for display)
  */
 const char *color_to_string (color_t color);
 
