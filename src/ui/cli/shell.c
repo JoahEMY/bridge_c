@@ -29,10 +29,12 @@ command_t command_table[] = {
   { NULL, NULL, NULL } // Sentinelle pour marquer la fin
 };
 
-int cmd_new (int argc, char **argv) {
+int
+cmd_new (int argc, char **argv)
+{
   // TODO
   (void)argc;
-  fprintf(stdout, "%s", argv[0]);
+  fprintf (stdout, "%s", argv[0]);
   return 0;
 }
 
@@ -41,9 +43,10 @@ cmd_help (int argc, char **argv)
 {
   (void)argc;
   (void)argv;
-  for (int i = 0; command_table[i].description != NULL; i++) {
-    fprintf(stdout, "%s\n", command_table[i].description);
-  }
+  for (int i = 0; command_table[i].description != NULL; i++)
+    {
+      fprintf (stdout, "%s\n", command_table[i].description);
+    }
   return 0;
 }
 
@@ -112,10 +115,11 @@ cmd_redo (int argc, char **argv)
 int
 cmd_show (int argc, char **argv)
 {
-  if (argc != 2) {
-    fprintf (stderr, "Usage : show [hand|score|history|configuration]\n");
-    return 0;
-  }
+  if (argc != 2)
+    {
+      fprintf (stderr, "Usage : show [hand|score|history|configuration]\n");
+      return 0;
+    }
   // TODO
   fprintf (stdout, "%s", argv[0]);
   return 0;
@@ -130,35 +134,46 @@ cmd_set (int argc, char **argv)
   return 0;
 }
 
-
-
-int execute_command (char* line) {
-  if (line == NULL) {
-    return 0;
-  }
-
-  char* argv[MAX_ARGS];
-  int argc = 0;
-
-  char* separators = " \n";
-  char* token = strtok(line, separators);
-  while (token != NULL) {
-    if (argc < MAX_ARGS - 1) {
-      argv[argc++] = token;
-    } else {
-      fprintf(stderr, "ERROR : Too many arguments (max is %d)\n", MAX_ARGS);
+int
+execute_command (char *line)
+{
+  if (line == NULL)
+    {
       return 0;
     }
-    token = strtok(NULL, " \n");
-  }
+
+  char *argv[MAX_ARGS];
+  int argc = 0;
+
+  char *separators = " \n";
+  char *token = strtok (line, separators);
+  while (token != NULL)
+    {
+      if (argc < MAX_ARGS - 1)
+        {
+          argv[argc++] = token;
+        }
+      else
+        {
+          fprintf (stderr, "ERROR : Too many arguments (max is %d)\n",
+                   MAX_ARGS);
+          return 0;
+        }
+      token = strtok (NULL, " \n");
+    }
   argv[argc] = NULL;
 
-  for (int i = 0; command_table[i].name != NULL; i++) {
-    if (strcmp(argv[0], command_table[i].name) == 0) {
-      return command_table[i].function(argc, argv);
+  for (int i = 0; command_table[i].name != NULL; i++)
+    {
+      if (strcmp (argv[0], command_table[i].name) == 0)
+        {
+          return command_table[i].function (argc, argv);
+        }
     }
-  }
-  fprintf(stderr, "ERROR : Unknown command %s. Type 'help' to see all suported command\n", argv[0]);
+  fprintf (
+      stderr,
+      "ERROR : Unknown command %s. Type 'help' to see all suported command\n",
+      argv[0]);
   return 0;
 }
 
@@ -171,16 +186,19 @@ launch_cli (config_info_t config)
   char *line;
   int stop = 0;
 
-  if (!config.game_name) {
-    // START NEW GAME
-  } else {
-    // LOAD GIVEN GAME
-  }
+  if (!config.game_name)
+    {
+      // START NEW GAME
+    }
+  else
+    {
+      // LOAD GIVEN GAME
+    }
 
   while (!stop)
     {
       line = readline ("bridge> ");
-      
+
       if (*line)
         {
           stop = execute_command (line);

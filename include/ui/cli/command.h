@@ -17,16 +17,16 @@ typedef struct
   const char *description; // Texte d'aide
 } command_t;
 
-int cmd_new(int argc, char* argv[]);
-int cmd_help(int argc, char* argv[]);
-int cmd_quit(int argc, char* argv[]);
-int cmd_load(int argc, char* argv[]);
-int cmd_save(int argc, char* argv[]);
-int cmd_shuffle(int argc, char* argv[]);
-int cmd_hint(int argc, char* argv[]);
-int cmd_undo(int argc, char* argv[]);
-int cmd_redo(int argc, char* argv[]);
-int cmd_show(int argc, char* argv[]);
-int cmd_set(int argc, char* argv[]);
+int cmd_new (int argc, char *argv[]);
+int cmd_help (int argc, char *argv[]);
+int cmd_quit (int argc, char *argv[]);
+int cmd_load (int argc, char *argv[]);
+int cmd_save (int argc, char *argv[]);
+int cmd_shuffle (int argc, char *argv[]);
+int cmd_hint (int argc, char *argv[]);
+int cmd_undo (int argc, char *argv[]);
+int cmd_redo (int argc, char *argv[]);
+int cmd_show (int argc, char *argv[]);
+int cmd_set (int argc, char *argv[]);
 
 #endif // COMMAND_H
