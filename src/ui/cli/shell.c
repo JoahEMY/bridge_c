@@ -1,5 +1,8 @@
+#include "core/game.h"
 #include "ui/cli/cli.h"
 #include "ui/cli/command.h"
+#include "ui/utils/utils.h"
+
 #include <readline/history.h>
 #include <readline/readline.h>
 #include <stdio.h>
@@ -30,112 +33,234 @@ command_t command_table[] = {
 };
 
 int
-cmd_new (int argc, char **argv)
+cmd_new (int argc, char **argv, game_t **game)
 {
-  // TODO
   (void)argc;
-  fprintf (stdout, "%s", argv[0]);
+  (void)argv;
+
+  fprintf (stdout, "new game started !\n");
+
+  if (*game != NULL)
+    {
+      game_free (*game);
+    }
+
+  *game = game_new ();
+
   return 0;
 }
 
 int
-cmd_help (int argc, char **argv)
+cmd_help (int argc, char **argv, game_t **game)
 {
   (void)argc;
   (void)argv;
+  (void)game;
+
   for (int i = 0; command_table[i].description != NULL; i++)
     {
       fprintf (stdout, "%s\n", command_table[i].description);
     }
+
   return 0;
 }
 
 int
-cmd_quit (int argc, char **argv)
+cmd_quit (int argc, char **argv, game_t **game)
 {
   (void)argc;
-  fprintf (stdout, "%s", argv[0]);
+
+  fprintf (stdout, "%s\n", argv[0]);
+
+  game_free (*game);
+
   return 1;
 }
 
 int
-cmd_load (int argc, char **argv)
-{
-  // TODO
-  (void)argc;
-  fprintf (stdout, "%s", argv[0]);
-  return 0;
-}
-
-int
-cmd_save (int argc, char **argv)
-{
-  // TODO
-  (void)argc;
-  fprintf (stdout, "%s", argv[0]);
-  return 0;
-}
-
-int
-cmd_shuffle (int argc, char **argv)
-{
-  // TODO
-  (void)argc;
-  fprintf (stdout, "%s", argv[0]);
-  return 0;
-}
-
-int
-cmd_hint (int argc, char **argv)
-{
-  // TODO
-  (void)argc;
-  fprintf (stdout, "%s", argv[0]);
-  return 0;
-}
-
-int
-cmd_undo (int argc, char **argv)
-{
-  // TODO
-  (void)argc;
-  fprintf (stdout, "%s", argv[0]);
-  return 0;
-}
-
-int
-cmd_redo (int argc, char **argv)
-{
-  // TODO
-  (void)argc;
-  fprintf (stdout, "%s", argv[0]);
-  return 0;
-}
-
-int
-cmd_show (int argc, char **argv)
+cmd_load (int argc, char **argv, game_t **game)
 {
   if (argc != 2)
     {
-      fprintf (stderr, "Usage : show [hand|score|history|configuration]\n");
+      fprintf (stderr, "ERROR : %d argument given (2 expected)\n", argc);
       return 0;
     }
-  // TODO
-  fprintf (stdout, "%s", argv[0]);
+
+  if (*game != NULL)
+    {
+      game_free (*game);
+    }
+
+  fprintf (stdout, "%s\n", argv[0]);
+  *game = game_load (argv[1]);
+
   return 0;
 }
 
 int
-cmd_set (int argc, char **argv)
+cmd_save (int argc, char **argv, game_t **game)
+{
+  if (argc != 2)
+    {
+      fprintf (stderr, "ERROR : %d argument given (2 expected)\n", argc);
+      return 0;
+    }
+
+  fprintf (stdout, "%s\n", argv[0]);
+
+  return game_save (*game, argv[1]);
+}
+
+int
+cmd_shuffle (int argc, char **argv, game_t **game)
 {
   // TODO
   (void)argc;
-  fprintf (stdout, "%s", argv[0]);
+  (void)game;
+  fprintf (stdout, "%s\n", argv[0]);
   return 0;
 }
 
 int
-execute_command (char *line)
+cmd_hint (int argc, char **argv, game_t **game)
+{
+  // TODO
+  (void)argc;
+  (void)game;
+  fprintf (stdout, "%s\n", argv[0]);
+  return 0;
+}
+
+int
+cmd_undo (int argc, char **argv, game_t **game)
+{
+  fprintf (stdout, "%s\n", argv[0]);
+
+  int undo_num;
+
+  if (argc == 1)
+    {
+      undo_num = 1;
+    }
+  else
+    {
+      undo_num = atoi (argv[1]);
+
+      if (undo_num <= 0)
+        {
+          fprintf (stderr, "ERROR : invalid number of undo\n");
+        }
+    }
+
+  game_t *game_copy = *game;
+
+  for (int i = 0; i < undo_num; i++)
+    {
+      if (game_undo (&game_copy) != 0)
+        {
+          fprintf (stderr, "ERROR : something went wrong in the undo\n");
+          break;
+        }
+    }
+  *game = game_copy;
+  return 0;
+}
+
+int
+cmd_redo (int argc, char **argv, game_t **game)
+{
+  fprintf (stdout, "%s\n", argv[0]);
+
+  int redo_num;
+
+  if (argc == 1)
+    {
+      redo_num = 1;
+    }
+  else
+    {
+      redo_num = atoi (argv[1]);
+
+      if (redo_num <= 0)
+        {
+          fprintf (stderr, "ERROR : invalid number of redo\n");
+        }
+    }
+
+  game_t *game_copy = *game;
+
+  for (int i = 0; i < redo_num; i++)
+    {
+      if (game_redo (&game_copy) != 0)
+        {
+          fprintf (stderr, "ERROR : something went wrong in the redo\n");
+          break;
+        }
+    }
+  *game = game_copy;
+  return 0;
+}
+
+sub_command_t sub_cmds[] = { { "hand", show_hand },
+                             { "score", show_score },
+                             // will add history and configuration later
+                             { NULL, NULL } };
+
+void
+show_hand (game_t *game)
+{
+  // pour l'instant affiche la main du joueur actuel
+  fprintf (
+      stdout, "current player hand : %s\n",
+      hand_to_string (*game_get_hand (game, game_get_current_player (game))));
+}
+
+void
+show_score (game_t *game)
+{
+  fprintf (stdout, "current scores are :\n");
+  fprintf (stdout, "NORTH : %d\n", game->player_list[NORTH].tricks_won);
+  fprintf (stdout, "EAST : %d\n", game->player_list[EAST].tricks_won);
+  fprintf (stdout, "SOUTH : %d\n", game->player_list[SOUTH].tricks_won);
+  fprintf (stdout, "WEST : %d\n", game->player_list[WEST].tricks_won);
+}
+
+int
+cmd_show (int argc, char **argv, game_t **game)
+{
+  if (argc != 2)
+    {
+      fprintf (stderr, "Usage: show [hand|score|history|configuration]\n");
+      return 0;
+    }
+
+  for (int i = 0; sub_cmds[i].name != NULL; i++)
+    {
+      if (strcmp (argv[1], sub_cmds[i].name) == 0)
+        {
+          sub_cmds[i].function (*game);
+          return 0;
+        }
+    }
+
+  fprintf (stderr, "Error: '%s' is not a valid show option.\n", argv[1]);
+  return 0;
+
+  return 0;
+}
+
+int
+cmd_set (int argc, char **argv, game_t **game)
+{
+  // TODO
+  (void)argc;
+  (void)game;
+  fprintf (stdout, "%s\n", argv[0]);
+  return 0;
+}
+
+int
+execute_command (char *line, game_t **game)
 {
   if (line == NULL)
     {
@@ -167,7 +292,7 @@ execute_command (char *line)
     {
       if (strcmp (argv[0], command_table[i].name) == 0)
         {
-          return command_table[i].function (argc, argv);
+          return command_table[i].function (argc, argv, game);
         }
     }
   fprintf (
@@ -186,13 +311,15 @@ launch_cli (config_info_t config)
   char *line;
   int stop = 0;
 
+  game_t *game;
+
   if (!config.game_name)
     {
-      // START NEW GAME
+      game = game_new ();
     }
   else
     {
-      // LOAD GIVEN GAME
+      game = game_load (config.game_name);
     }
 
   while (!stop)
@@ -201,11 +328,11 @@ launch_cli (config_info_t config)
 
       if (*line)
         {
-          stop = execute_command (line);
+          stop = execute_command (line, &game);
         }
 
       free (line);
     }
 
-  return EXIT_SUCCESS;
+  return 0;
 }

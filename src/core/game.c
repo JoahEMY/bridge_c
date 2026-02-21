@@ -423,8 +423,8 @@ game_get_tricks_won (const game_t *state, direction_t player)
  * @brief Call a function for each card in a hand
  * @param hand     Hand to iterate over
  * @param callback Function called with each card
- * @note  No allocation — preferred for AI/performance paths and can be used for
- * display with print function
+ * @note  No allocation — preferred for AI/performance paths and can be used
+ * for display with print function
  */
 void
 hand_foreach (const hand_t *hand, void (*callback) (card_t))
