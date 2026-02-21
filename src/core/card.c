@@ -17,27 +17,25 @@ card_t card_create(color_t color, value_t value) {
     return (card_t){ 0 };
 }
 
-suit_bitboard_t card_to_bit(value_t value) {
+/*suit_bitboard_t card_to_bit(value_t value) {
     // TODO: À implémenter
     (void)value;
     return 0;
-}
+}*/
 
 bool is_equal(card_t card1, card_t card2){
     // TODO: À implémenter
-    (void)color; (void)value;
-    return (card_t){ 0 };
+
+    return true;
 }
 
 bool value_is_superior(card_t card1, card_t card2){
     // TODO: À implémenter
-    (void)color; (void)value;
-    return (card_t){ 0 };
+    return true;
 }
 
-bool best_card(card_t card1, card_t card2, color_t trump){
+card_t best_card(card_t card1, card_t card2, color_t trump){
     // TODO: À implémenter
-    (void)color; (void)value;
     return (card_t){ 0 };
 }
 
@@ -45,7 +43,7 @@ bool best_card(card_t card1, card_t card2, color_t trump){
 // Manipulation des mains (bitboards)
 // ============================================================================
 
-void hand_init(hand_t *hand) {
+/*void hand_init(hand_t *hand) {
     // TODO: À implémenter
     (void)hand;
 }
@@ -77,7 +75,7 @@ int hand_count(const hand_t *hand) {
     (void)hand;
     return 0;
 }
-
+*/
 // ============================================================================
 // Affichage
 // ============================================================================

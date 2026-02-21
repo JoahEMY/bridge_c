@@ -74,6 +74,6 @@ bool value_is_superior(card_t card1, card_t card2);
  * @brief compare 2 card, for fold deciding
  */
 
-bool best_card(card_t card1, card_t card2, color_t trump);
+card_t best_card(card_t card1, card_t card2, color_t trump);
 
 #endif // CARD_H
