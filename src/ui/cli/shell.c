@@ -69,12 +69,53 @@ int
 cmd_quit (int argc, char **argv, game_t **game)
 {
   (void)argc;
+  (void)argv;
 
-  fprintf (stdout, "%s\n", argv[0]);
+  char input[32];
+  fprintf (stdout, "Save the game before quitting ? [y/N] ");
+  fflush (stdout);
 
-  game_free (*game);
+  if (fgets (input, sizeof (input), stdin) != NULL)
+    {
+      char choice = tolower (input[0]);
+      if (choice == 'y')
+        {
+          char filepath[256];
+          int success = 0;
 
-  return 1;
+          while (!success)
+            {
+              printf ("Enter save file path: ");
+              fflush (stdout);
+              if (fgets (filepath, sizeof (filepath), stdin) == NULL)
+                {
+                  break;
+                }
+              filepath[strcspn (filepath, "\n")] = '\0';
+              if (game_save (*game, filepath) == 0)
+                {
+                  success = 1;
+                }
+              else
+                {
+                  fprintf (stderr, "ERROR: could not save to %s\n", filepath);
+                  fprintf (stdout, "Do you want to try again ? [y/N] ");
+
+                  if (fgets (input, sizeof (input), stdin) != NULL)
+                    {
+                      char choice = tolower (input[0]);
+                      if (choice != 'y')
+                        {
+                          break;
+                        }
+                    }
+                }
+            }
+          game_free (*game);
+
+        }
+    }
+    exit(0);
 }
 
 int
@@ -295,10 +336,10 @@ execute_command (char *line, game_t **game)
           return command_table[i].function (argc, argv, game);
         }
     }
-  fprintf (
-      stderr,
-      "ERROR : Unknown command %s. Type 'help' to see all suported command\n",
-      argv[0]);
+  fprintf (stderr,
+           "ERROR : Unknown command %s. Type 'help' to see all suported "
+           "command\n",
+           argv[0]);
   return 0;
 }
 
