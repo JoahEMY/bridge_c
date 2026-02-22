@@ -1,6 +1,7 @@
 /**
  * @file random.c
  * @brief Random number generator with proper seeding (F6).
+ * @note F6 TODO par gregory
  */
 
 #include "core/random.h"
@@ -39,7 +40,7 @@ random_int (int min, int max)
       min = max;
       max = temp;
     }
-  
+
   /* Generate random number in range using modulo with proper distribution */
   return min + (rand () % (max - min + 1));
 }

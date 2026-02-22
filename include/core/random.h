@@ -1,6 +1,7 @@
 /**
  * @file random.h
  * @brief Random number generator with seed support (F6).
+ * @note F6 TODO par gregory
  */
 
 #ifndef RANDOM_H

@@ -6,8 +6,9 @@
 #ifndef SORT_H
 #define SORT_H
 
-#include "type.h"
 #include "card.h"
+#include "random.h"
+#include "type.h"
 
 /**
  * @brief Naive shuffle algorithm (for comparison).

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.10)
-project(BridgeGame C CXX)
+project(BridgeGame C CXX)  # C++ ajouté pour GoogleTest
 
 # --- Configuration du Standard C11 ---
 set(CMAKE_C_STANDARD 11)
@@ -13,6 +13,7 @@ add_compile_options(-Wall -Wextra -Werror -g)
 include_directories(include)
 
 # --- Sous-répertoires ---
+# On sépare la logique (librairie) de l'exécutable pour faciliter les tests
 add_subdirectory(src)
 add_subdirectory(tests)
 
