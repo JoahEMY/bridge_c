@@ -50,6 +50,39 @@ typedef struct bid
 } bid_t;
 
 /**
+ * @enum vulnerability_t
+ * @brief Vulnerability state for the current deal (F24).
+ */
+typedef enum vulnerability
+{
+  VULN_NONE, /** Neither side vulnerable. */
+  VULN_NS,   /** North-South vulnerable. */
+  VULN_EW,   /** East-West vulnerable. */
+  VULN_ALL   /** Both sides vulnerable. */
+} vulnerability_t;
+
+/**
+ * @enum game_phase_t
+ * @brief Current phase of the game (F24).
+ */
+typedef enum game_phase
+{
+  PHASE_BIDDING,  /** Auction phase. */
+  PHASE_PLAY,     /** Play phase: cards being played. */
+  PHASE_FINISHED  /** All 13 tricks played. */
+} game_phase_t;
+
+/**
+ * @struct played_trick_t
+ * @brief A completed trick stored for history output (F25).
+ */
+typedef struct played_trick
+{
+  card_t      cards[4]; /** Cards played, indexed by direction. */
+  direction_t winner;   /** Who won this trick. */
+} played_trick_t;
+
+/**
  * @struct game_t
  * @brief The global state of a Bridge game.
  */
@@ -57,11 +90,16 @@ struct game
 {
   player_t player_list[4];    /** The four players. */
   direction_t current_player; /** Whose turn it is to play or bid. */
-  direction_t dummy;          /** The dummy player whose cards are laid down. */
+  direction_t dealer;         /** Who dealt this hand. */
+  direction_t dummy;          /** The dummy player. */
   color_t trump;              /** The contract's trump suit. */
-  trick_t current_trick;      /** State of the trick currently on the table. */
-  game_t
-      *history; /** Pointer to the previous game state for Undo/Redo (F13). */
+  vulnerability_t vulnerability; /** Vulnerability state (F24). */
+  game_phase_t    phase;         /** Current game phase. */
+  int contract_level;            /** Contract level 1-7. */
+  trick_t current_trick;         /** Trick currently on the table. */
+  played_trick_t played_tricks[13]; /** Completed tricks for history (F25). */
+  int            played_trick_count; /** Number of completed tricks. */
+  game_t *history; /** Previous state for undo (F13). */
   bid_t bids[128]; /** All bids made during auction (F37). */
   int bid_count;   /** Number of bids in auction. */
 };

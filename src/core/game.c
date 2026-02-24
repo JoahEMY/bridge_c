@@ -69,16 +69,21 @@ game_init (game_t *state)
 
   // Game state defaults
   state->current_player = NORTH;
-  state->dummy = NORTH; // Will be set after bidding in full version
-  state->trump = NO_TRUMP;
+  state->dealer         = NORTH;
+  state->dummy          = NORTH;
+  state->trump          = NO_TRUMP;
+  state->vulnerability  = VULN_NONE;
+  state->phase          = PHASE_BIDDING;
+  state->contract_level = 0;
 
   // Empty current trick (mark cards as invalid)
   for (int i = 0; i < 4; i++)
-    {
-      state->current_trick.cards[i].id = -1;
-    }
+    state->current_trick.cards[i].id = -1;
 
-  // No history for F11 (undo/redo in F13)
+  // No completed tricks yet (F25)
+  state->played_trick_count = 0;
+
+  // No undo history
   state->history = NULL;
 
   // Empty auction (F37)
