@@ -3,6 +3,7 @@
 #include <stdlib.h>
 
 #include "ui/cli/cli.h"
+#include "ui/utils/utils.h"
 
 void
 print_help ()
@@ -19,6 +20,7 @@ int
 main (int argc, char *argv[])
 {
   config_info_t config = { false, false, NULL };
+  init_symbols ();
 
   int opt;
   static struct option long_options[] = { { "help", no_argument, 0, 'h' },

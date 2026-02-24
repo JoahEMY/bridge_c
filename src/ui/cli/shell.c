@@ -112,10 +112,9 @@ cmd_quit (int argc, char **argv, game_t **game)
                 }
             }
           game_free (*game);
-
         }
     }
-    exit(0);
+  exit (0);
 }
 
 int
@@ -251,9 +250,8 @@ void
 show_hand (game_t *game)
 {
   // pour l'instant affiche la main du joueur actuel
-  fprintf (
-      stdout, "current player hand : %s\n",
-      hand_to_string (*game_get_hand (game, game_get_current_player (game))));
+  fprintf (stdout, "current player hand :\n");
+  print_hand (*game_get_hand (game, game_get_current_player (game)));
 }
 
 void
@@ -334,6 +332,19 @@ execute_command (char *line, game_t **game)
       if (strcmp (argv[0], command_table[i].name) == 0)
         {
           return command_table[i].function (argc, argv, game);
+        }
+    }
+  card_t played_card;
+  if (parse_card (argv[0], &played_card))
+    {
+      if (game_play_card (*game, game_get_current_player (*game), played_card))
+        {
+          return 0;
+        }
+      else
+        {
+          fprintf (stderr, "ERROR : Invalid move\n");
+          return 0;
         }
     }
   fprintf (stderr,
