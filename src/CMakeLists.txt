@@ -1,4 +1,4 @@
-# Core library for F11
+# Core library for F11 + F7
 add_library(bridge_core STATIC
     core/card.c
     core/player.c

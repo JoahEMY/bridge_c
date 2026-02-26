@@ -151,7 +151,7 @@ game_deal (game_t *state)
 
   // Shuffle deck using Fisher-Yates (F7)
   // Note: Seed should be set by caller using seed_random()
-  fisher_yates_sort (deck, 0); // Seed 0 = use global RNG state
+  fisher_yates_shuffle (deck, 0); // Seed 0 = use global RNG state
 
   // Distribute cards to players (13 each, rotating)
   for (int i = 0; i < 52; i++)
