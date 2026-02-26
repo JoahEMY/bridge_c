@@ -1,5 +1,25 @@
 #include "ui/utils/utils.h"
 
+const char *S_CLUB = "C";
+const char *S_DIAMOND = "D";
+const char *S_HEART = "H";
+const char *S_SPADE = "S";
+
+int
+support_utf8 (void)
+{
+  const char *lang = getenv ("LANG");
+  const char *lc_all = getenv ("LC_ALL");
+  const char *lc_ctype = getenv ("LC_CTYPE");
+
+  if ((lang && strstr (lang, "UTF-8")) || (lc_all && strstr (lc_all, "UTF-8"))
+      || (lc_ctype && strstr (lc_ctype, "UTF-8")))
+    {
+      return 1;
+    }
+  return 0;
+}
+
 char *
 direction_to_string (direction_t direction)
 {
@@ -7,45 +27,52 @@ direction_to_string (direction_t direction)
     {
     case NORTH:
       return "NORTH";
-      break;
 
     case EAST:
       return "EAST";
-      break;
 
     case SOUTH:
       return "SOUTH";
-      break;
 
     case WEST:
       return "WEST";
-      break;
 
     default:
       return "NAN";
-      break;
     }
 }
 
-char *
+void
+init_symbols (void)
+{
+  if (support_utf8 ())
+    {
+      S_CLUB = "♣️";
+      S_DIAMOND = "♦️";
+      S_HEART = "♥️";
+      S_SPADE = "♠️";
+    }
+}
+
+const char *
 color_to_string (color_t color)
 {
   switch (color)
     {
     case CLUB:
-      return "CLUB";
+      return S_CLUB;
       break;
 
     case DIAMOND:
-      return "DIAMOND";
+      return S_DIAMOND;
       break;
 
     case HEART:
-      return "HEART";
+      return S_HEART;
       break;
 
     case SPADE:
-      return "SPADE";
+      return S_SPADE;
       break;
 
     default:
@@ -86,23 +113,89 @@ value_to_string (value_t value)
     }
 }
 
-char *
-hand_to_string (hand_t hand)
+void
+print_hand (hand_t hand)
 {
-  char hand_str[64];
   for (color_t color = CLUB; color <= SPADE; color++)
     {
-      for (value_t value = TWO; value <= ACE; value++)
+      if (hand.suits[color] != 0)
         {
-          if (hand.suits[color] |= value)
+          fprintf (stdout, "%s:", color_to_string (color));
+          for (value_t value = TWO; value <= ACE; value++)
             {
-              strcat (hand_str, color_to_string (color));
-              strcat (hand_str, "-");
-              strcat (hand_str, value_to_string (value));
-              strcat (hand_str, " ");
+
+              if (hand.suits[color] |= value)
+                {
+                  fprintf (stdout, " %s", value_to_string (value));
+                }
             }
+          fprintf (stdout, "\n");
         }
     }
-  char *str = hand_str;
-  return str;
+}
+
+void
+print_card (card_t card)
+{
+  fprintf (stdout, "%s %s\n", value_to_string (card.value),
+           color_to_string (card.color));
+}
+
+int
+parse_card (char *str, card_t *card)
+{
+  size_t len = strlen (str);
+  if (len < 2 || len > 3)
+    return 0;
+
+  char val_part[3] = { 0 };
+  char suit_char;
+
+  if (len == 3)
+    {
+      strncpy (val_part, str, 2);
+      suit_char = str[2];
+    }
+  else
+    {
+      val_part[0] = str[0];
+      suit_char = str[1];
+    }
+
+  if (strcmp (val_part, "J") == 0)
+    card->value = JACK;
+  else if (strcmp (val_part, "Q") == 0)
+    card->value = QUEEN;
+  else if (strcmp (val_part, "K") == 0)
+    card->value = KING;
+  else if (strcmp (val_part, "A") == 0)
+    card->value = ACE;
+  else
+    {
+      int v = atoi (val_part);
+      if (v >= 2 && v <= 10)
+        card->value = v;
+      else
+        return 0;
+    }
+
+  switch (toupper (suit_char))
+    {
+    case 'H':
+      card->color = HEART;
+      break;
+    case 'D':
+      card->color = DIAMOND;
+      break;
+    case 'C':
+      card->color = CLUB;
+      break;
+    case 'S':
+      card->color = SPADE;
+      break;
+    default:
+      return 0;
+    }
+
+  return 1;
 }
