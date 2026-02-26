@@ -155,13 +155,16 @@ cmd_save (int argc, char **argv, game_t **game)
 int
 cmd_shuffle (int argc, char **argv, game_t **game)
 {
-  // TODO
   (void)argc;
   (void)game;
   fprintf (stdout, "%s\n", argv[0]);
+
+  game_deal(*game);
+
   return 0;
 }
 
+// TODO
 int
 cmd_hint (int argc, char **argv, game_t **game)
 {
@@ -244,16 +247,17 @@ cmd_redo (int argc, char **argv, game_t **game)
 
 sub_command_t sub_cmds[] = { { "hand", show_hand },
                              { "score", show_score },
-                             // will add history and configuration later
+                             { "history", show_history },
+                             { "configuration", show_config},
                              { NULL, NULL } };
 
+// WIP
 void
 show_hand (game_t *game)
 {
   // pour l'instant affiche la main du joueur actuel
-  fprintf (
-      stdout, "current player hand : %s\n",
-      hand_to_string (*game_get_hand (game, game_get_current_player (game))));
+  fprintf (stdout, "current player hand : %s\n");
+  
 }
 
 void
@@ -264,6 +268,18 @@ show_score (game_t *game)
   fprintf (stdout, "EAST : %d\n", game->player_list[EAST].tricks_won);
   fprintf (stdout, "SOUTH : %d\n", game->player_list[SOUTH].tricks_won);
   fprintf (stdout, "WEST : %d\n", game->player_list[WEST].tricks_won);
+}
+
+// TODO
+void
+show_history (game_t *game) {
+  (void) game;
+}
+
+// TODO
+void
+show_config (game_t *game) {
+  (void) game;
 }
 
 int
@@ -290,10 +306,10 @@ cmd_show (int argc, char **argv, game_t **game)
   return 0;
 }
 
+// TODO
 int
 cmd_set (int argc, char **argv, game_t **game)
 {
-  // TODO
   (void)argc;
   (void)game;
   fprintf (stdout, "%s\n", argv[0]);
@@ -343,6 +359,7 @@ execute_command (char *line, game_t **game)
   return 0;
 }
 
+// WIP
 int
 launch_cli (config_info_t config)
 {

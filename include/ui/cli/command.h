@@ -39,5 +39,7 @@ typedef struct
 
 void show_hand (game_t *game);
 void show_score (game_t *game);
+void show_history (game_t *game);
+void show_config (game_t *game);
 
 #endif // COMMAND_H
