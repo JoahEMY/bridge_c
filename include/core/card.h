@@ -85,18 +85,8 @@ bool hand_has_color (const hand_t *hand, color_t color);
 int hand_count (const hand_t *hand);
 
 // ============================================================================
-// Display
+// Comparison
 // ============================================================================
-
-/**
- * @brief Return the name of the color (for display)
- */
-const char *color_to_string (color_t color);
-
-/**
- * @brief Retourne le caractère de la valeur (pour affichage)
- */
-char value_to_char (value_t value);
 
 /**
  * @brief Look at the value and the color of 2 card
