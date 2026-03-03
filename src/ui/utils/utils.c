@@ -120,11 +120,11 @@ print_hand (hand_t hand)
     {
       if (hand.suits[color] != 0)
         {
-          fprintf (stdout, "%s:", color_to_string (color));
+          fprintf (stdout, "%s :", color_to_string (color));
           for (value_t value = TWO; value <= ACE; value++)
             {
 
-              if (hand.suits[color] |= value)
+              if (hand.suits[color] & (1 << (value - 2)))
                 {
                   fprintf (stdout, " %s", value_to_string (value));
                 }
