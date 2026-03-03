@@ -118,7 +118,7 @@ dir_name (direction_t d)
 
 /** Build a compact card string "ValeurCouleur" (e.g. "AS", "10H"). */
 static char *
-card_compact (card_t card, char buf[4])
+card_compact (card_t card, char buf[5])
 {
   if (card.id < 0) { buf[0] = '?'; buf[1] = '\0'; return buf; }
   snprintf (buf, 5, "%s%c", val_str (card.value), color_char (card.color));
@@ -149,6 +149,7 @@ static void write_final_score   (FILE *f, const game_t *state);
 void
 history_write (FILE *f, const game_t *state, int deal_num)
 {
+  fprintf (f, "[history]\n");
   write_header (f, state, deal_num);
   write_initial_hands (f, state);
   write_bidding (f, state);
@@ -213,7 +214,7 @@ write_initial_hands (FILE *f, const game_t *state)
   for (int di = 0; di < 4; di++)
     {
       direction_t d = dirs[di];
-      const hand_t *hand = &state->player_list[d].hand;
+      const hand_t *hand = game_get_hand (state, d);
 
       fprintf (f, "%s\n", dir_name (d));
 
@@ -282,10 +283,18 @@ write_bidding (FILE *f, const game_t *state)
           break;
         }
 
-      fprintf (f, "; ");
+      fprintf (f, ";");
+
+      /* Newline after every complete round (4 bids = 1 tour de table) */
+      if ((i + 1) % 4 == 0)
+        fprintf (f, "\n");
+      else
+        fprintf (f, " ");
     }
 
-  fprintf (f, "\n");
+  /* Final newline if last round was incomplete */
+  if (state->bid_count % 4 != 0)
+    fprintf (f, "\n");
 }
 
 /**
@@ -341,10 +350,8 @@ write_play (FILE *f, const game_t *state)
 static void
 write_final_score (FILE *f, const game_t *state)
 {
-  int ns = state->player_list[NORTH].tricks_won
-           + state->player_list[SOUTH].tricks_won;
-  int ew = state->player_list[EAST].tricks_won
-           + state->player_list[WEST].tricks_won;
+  int ns = game_get_tricks_won (state, NORTH) + game_get_tricks_won (state, SOUTH);
+  int ew = game_get_tricks_won (state, EAST)  + game_get_tricks_won (state, WEST);
 
   fprintf (f, "Final score: North/South=%d East/West=%d\n", ns, ew);
 }

@@ -15,8 +15,9 @@
 #include <stdio.h>
 
 /**
- * @brief Write the full [history] section to an open file.
- * @param f          Open writable FILE (positioned after [history] header)
+ * @brief Write the full [history] section to an open file,
+ *        including the opening "[history]" tag.
+ * @param f          Open writable FILE
  * @param state      Current game state
  * @param deal_num   Deal number (0-based)
  */
