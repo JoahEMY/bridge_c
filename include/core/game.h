@@ -80,6 +80,7 @@ typedef struct played_trick
 {
   card_t      cards[4]; /** Cards played, indexed by direction. */
   direction_t winner;   /** Who won this trick. */
+  direction_t leader;   /** Who led (played first) in this trick (F25). */
 } played_trick_t;
 
 /**

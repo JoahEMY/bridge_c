@@ -243,10 +243,25 @@ game_play_card (game_t *state, direction_t player, card_t card)
   // 2. Remove card from hand
   player_remove_card (&state->player_list[player], card);
 
-  // 3. Add to current trick
+  // 3. Detect if this is the first card of a new trick (leader tracking F25)
+  bool first_card = true;
+  for (int i = 0; i < 4; i++)
+    {
+      if (state->current_trick.cards[i].id != -1)
+        {
+          first_card = false;
+          break;
+        }
+    }
+
+  // 4. Add to current trick
   state->current_trick.cards[player] = card;
 
-  // 4. Check if trick is complete (4 cards)
+  // 5. Record leader for the current trick slot (F25)
+  if (first_card && state->played_trick_count < 13)
+    state->played_tricks[state->played_trick_count].leader = player;
+
+  // 6. Check if trick is complete (4 cards)
   int cards_in_trick = 0;
   for (int i = 0; i < 4; i++)
     {
@@ -260,14 +275,26 @@ game_play_card (game_t *state, direction_t player, card_t card)
       direction_t winner = game_trick_winner (state);
       state->player_list[winner].tricks_won++;
 
+      // Store completed trick in history (F25)
+      if (state->played_trick_count < 13)
+        {
+          played_trick_t *pt = &state->played_tricks[state->played_trick_count];
+          for (int i = 0; i < 4; i++)
+            pt->cards[i] = state->current_trick.cards[i];
+          pt->winner = winner;
+          state->played_trick_count++;
+        }
+
       // Clear trick for next one
       for (int i = 0; i < 4; i++)
-        {
-          state->current_trick.cards[i].id = -1;
-        }
+        state->current_trick.cards[i].id = -1;
 
       // Winner leads next trick
       state->current_player = winner;
+
+      // Check if game is finished (F25)
+      if (state->played_trick_count == 13)
+        state->phase = PHASE_FINISHED;
     }
   else
     {
