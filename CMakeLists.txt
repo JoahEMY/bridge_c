@@ -1,14 +1,26 @@
 cmake_minimum_required(VERSION 3.10)
-project(BridgeGame C CXX)  # C++ ajouté pour GoogleTest
+project(BridgeGame C CXX)  # C++ added for GoogleTest
 
 # --- Configuration du Standard C11 ---
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
+# --- C++17 Standard Configuration (required for GoogleTest) ---
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# --- Default Build Type ---
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE "Debug" CACHE STRING "Build type (Debug/Release/Coverage)" FORCE)
+endif()
+
+# --- Place executables at the build root ---
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
+
 # --- Options de compilation ---
 # On active les warnings pour garantir un code sans crash [Besoin 1.1]
-add_compile_options(-Wall -Wextra -Werror -g)
+add_compile_options(-Wall -Wextra -Werror)
 
 # --- Recherche des dépendances ---
 find_package(PkgConfig REQUIRED)
@@ -30,28 +42,43 @@ find_library(TENSORFLOW_LIB tensorflow)
 include_directories(include)
 include_directories(${GTK4_INCLUDE_DIRS})
 
+# --- GoogleTest 1.15.2 via FetchContent ---
+include(FetchContent)
+FetchContent_Declare(
+  googletest
+  URL https://github.com/google/googletest/releases/download/v1.15.2/googletest-1.15.2.tar.gz
+  PREFIX ${CMAKE_CURRENT_BINARY_DIR}/gtest
+  DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+  DOWNLOAD_NO_PROGRESS TRUE
+)
+set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(googletest)
+
+# --- Coverage flags (GCC/Clang), centralized here ---
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+  set(CMAKE_C_FLAGS_COVERAGE "${CMAKE_C_FLAGS_DEBUG} --coverage")
+  set(CMAKE_EXE_LINKER_FLAGS_COVERAGE "${CMAKE_EXE_LINKER_FLAGS_DEBUG} --coverage")
+  set(CMAKE_SHARED_LINKER_FLAGS_COVERAGE "${CMAKE_SHARED_LINKER_FLAGS_DEBUG} --coverage")
+  set(CMAKE_MODULE_LINKER_FLAGS_COVERAGE "${CMAKE_MODULE_LINKER_FLAGS_DEBUG} --coverage")
+endif()
+
 # --- Sous-répertoires ---
 # On sépare la logique (librairie) de l'exécutable pour faciliter les tests
+include(CTest)
+include(GoogleTest)
+enable_testing()
 add_subdirectory(src)
 add_subdirectory(tests)
 
-# Récupère récursivement tous les .c dans src/
-file(GLOB_RECURSE BRIDGE_SOURCES src/*.c)
-
-# On crée l'exécutable avec cette liste
-add_executable(bridge ${BRIDGE_SOURCES})
-
-# On ne lie que ce qui est trouvé
-target_link_libraries(bridge ${GTK4_LIBRARIES})
-
-if(READLINE_LIB)
-    target_link_libraries(bridge ${READLINE_LIB})
-    add_definitions(-DHAVE_READLINE)
-endif()
-
-if(TENSORFLOW_LIB)
-    target_link_libraries(bridge ${TENSORFLOW_LIB})
-    add_definitions(-DHAVE_TENSORFLOW)
+# --- Code Coverage (gcovr) ---
+if ("${CMAKE_BUILD_TYPE}" STREQUAL "Coverage")
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  add_custom_target(coverage
+    COMMAND ${CMAKE_COMMAND} -E make_directory coverage
+    COMMAND ${Python3_EXECUTABLE} -m gcovr -r ${CMAKE_SOURCE_DIR} --html --html-nested -o coverage/index.html
+    WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
+    COMMENT "Generating HTML coverage report..."
+  )
 endif()
 
 # --- Intégration de clang-format ---
