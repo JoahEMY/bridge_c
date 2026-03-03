@@ -79,6 +79,8 @@ game_init (game_t *state)
   // Empty current trick (mark cards as invalid)
   for (int i = 0; i < 4; i++)
     state->current_trick.cards[i].id = -1;
+  state->current_trick.leader = NORTH; /* overwritten on first card */
+  state->current_trick.winner = NORTH; /* overwritten when trick completes */
 
   // No completed tricks yet (F25)
   state->played_trick_count = 0;
@@ -243,45 +245,30 @@ game_play_card (game_t *state, direction_t player, card_t card)
   // 2. Remove card from hand
   player_remove_card (&state->player_list[player], card);
 
-  // 3. Detect if this is the first card of a new trick (leader tracking F25)
-  bool first_card = true;
-  for (int i = 0; i < 4; i++)
-    {
-      if (state->current_trick.cards[i].id != -1)
-        {
-          first_card = false;
-          break;
-        }
-    }
-
-  // 4. Add to current trick
-  state->current_trick.cards[player] = card;
-
-  // 5. Record leader for the current trick slot (F25)
-  if (first_card && state->played_trick_count < 13)
-    state->played_tricks[state->played_trick_count].leader = player;
-
-  // 6. Check if trick is complete (4 cards)
+  // 3. Count cards already in the trick (one loop does two jobs)
   int cards_in_trick = 0;
   for (int i = 0; i < 4; i++)
-    {
-      if (state->current_trick.cards[i].id != -1)
-        cards_in_trick++;
-    }
+    if (state->current_trick.cards[i].id != -1)
+      cards_in_trick++;
 
-  if (cards_in_trick == 4)
+  // 4. First card of trick → record leader directly on current_trick (F25)
+  if (cards_in_trick == 0)
+    state->current_trick.leader = player;
+
+  // 5. Add card to trick
+  state->current_trick.cards[player] = card;
+
+  // 6. Trick complete when 4th card is played
+  if (cards_in_trick == 3)
     {
-      // Trick complete! Determine winner
       direction_t winner = game_trick_winner (state);
       state->player_list[winner].tricks_won++;
 
-      // Store completed trick in history (F25)
+      // Copy whole struct then set winner (F25) — no manual card loop
       if (state->played_trick_count < 13)
         {
-          played_trick_t *pt = &state->played_tricks[state->played_trick_count];
-          for (int i = 0; i < 4; i++)
-            pt->cards[i] = state->current_trick.cards[i];
-          pt->winner = winner;
+          state->played_tricks[state->played_trick_count] = state->current_trick;
+          state->played_tricks[state->played_trick_count].winner = winner;
           state->played_trick_count++;
         }
 
@@ -289,16 +276,13 @@ game_play_card (game_t *state, direction_t player, card_t card)
       for (int i = 0; i < 4; i++)
         state->current_trick.cards[i].id = -1;
 
-      // Winner leads next trick
       state->current_player = winner;
 
-      // Check if game is finished (F25)
       if (state->played_trick_count == 13)
         state->phase = PHASE_FINISHED;
     }
   else
     {
-      // Advance to next player
       state->current_player = get_next_player (player);
     }
 
@@ -321,31 +305,19 @@ game_play_card (game_t *state, direction_t player, card_t card)
 direction_t
 game_trick_winner (const game_t *state)
 {
-  // Find first card played (lead player)
-  direction_t lead_player = NORTH;
-  for (int i = 0; i < 4; i++)
-    {
-      if (state->current_trick.cards[i].id != -1)
-        {
-          lead_player = (direction_t)i;
-          break;
-        }
-    }
+  // Leader already recorded in current_trick — no scan needed
+  direction_t lead_player = state->current_trick.leader;
 
   card_t winning_card = state->current_trick.cards[lead_player];
   direction_t winner = lead_player;
 
-  // Compare with other cards
   for (int i = 0; i < 4; i++)
     {
       if ((direction_t)i == lead_player)
         continue;
       if (state->current_trick.cards[i].id == -1)
         continue;
-
-      // best_card returns true if first card wins
-      if (!best_card (winning_card, state->current_trick.cards[i],
-                      state->trump))
+      if (!best_card (winning_card, state->current_trick.cards[i], state->trump))
         {
           winning_card = state->current_trick.cards[i];
           winner = (direction_t)i;
@@ -370,13 +342,7 @@ game_trick_winner (const game_t *state)
 bool
 game_is_finished (const game_t *state)
 {
-  // Game over when all players have 0 cards
-  for (int i = 0; i < 4; i++)
-    {
-      if (hand_count (&state->player_list[i].hand) > 0)
-        return false;
-    }
-  return true;
+  return state->phase == PHASE_FINISHED;
 }
 
 /**
@@ -444,6 +410,14 @@ int
 game_get_tricks_won (const game_t *state, direction_t player)
 {
   return state->player_list[player].tricks_won;
+}
+
+const played_trick_t *
+game_get_played_tricks (const game_t *state, int *count)
+{
+  if (count)
+    *count = state->played_trick_count;
+  return state->played_tricks;
 }
 
 

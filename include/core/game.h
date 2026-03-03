@@ -14,15 +14,7 @@
 /* Forward declaration for the recursive history pointer */
 typedef struct game game_t;
 
-/**
- * @struct trick_t
- * @brief Represents a single trick (pli) being played.
- */
-typedef struct trick
-{
-  card_t cards[4]; /** Cards played indexed by direction (NORTH=0, EAST=1,
-                      SOUTH=2, WEST=3). */
-} trick_t;
+
 
 /**
  * @enum bid_type_t
@@ -82,6 +74,9 @@ typedef struct played_trick
   direction_t winner;   /** Who won this trick. */
   direction_t leader;   /** Who led (played first) in this trick (F25). */
 } played_trick_t;
+
+/** Alias for the current (in-progress) trick — same layout as a completed trick. */
+typedef played_trick_t trick_t;
 
 /**
  * @struct game_t
@@ -210,6 +205,14 @@ const trick_t *game_get_current_trick (const game_t *state);
  * @brief Get the number of tricks won by a player
  */
 int game_get_tricks_won (const game_t *state, direction_t player);
+
+/**
+ * @brief Get the array of completed tricks (for AI and history)
+ * @param state  Game state
+ * @param count  Output: number of completed tricks (can be NULL)
+ * @return       Pointer to the played_tricks array (read-only)
+ */
+const played_trick_t *game_get_played_tricks (const game_t *state, int *count);
 
 // ============================================================================
 // Hand Helpers
