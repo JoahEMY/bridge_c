@@ -158,7 +158,7 @@ game_deal (game_t *state)
 
   // Shuffle deck using Fisher-Yates (F7)
   // Note: Seed should be set by caller using seed_random()
-  fisher_yates_sort (deck, 0); // Seed 0 = use global RNG state
+  fisher_yates_shuffle (deck, 0); // Seed 0 = use global RNG state
 
   // Distribute cards to players (13 each, rotating)
   for (int i = 0; i < 52; i++)
@@ -357,8 +357,9 @@ game_is_finished (const game_t *state)
 int
 game_calculate_score (const game_t *state)
 {
-  // TODO change this to the real scoring system but keep the tricks trakcer somewhere else
-  // Full scoring requires contract, vulnerability, overtricks, etc.
+  // TODO change this to the real scoring system but keep the tricks trakcer
+  // somewhere else Full scoring requires contract, vulnerability, overtricks,
+  // etc.
   return state->player_list[NORTH].tricks_won
          + state->player_list[SOUTH].tricks_won;
 }
@@ -421,7 +422,6 @@ game_get_played_tricks (const game_t *state, int *count)
 }
 
 
-
 // ============================================================================
 // Hand Helpers
 // ============================================================================
@@ -430,7 +430,8 @@ game_get_played_tricks (const game_t *state, int *count)
  * @brief Call a function for each card in a hand
  * @param hand     Hand to iterate over
  * @param callback Function called with each card
- * @note  No allocation — preferred for AI/performance paths and can be used for display with print function
+ * @note  No allocation — preferred for AI/performance paths and can be used
+ * for display with print function
  */
 void
 hand_foreach (const hand_t *hand, void (*callback) (card_t))

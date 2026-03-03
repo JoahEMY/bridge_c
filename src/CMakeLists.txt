@@ -1,4 +1,4 @@
-# Core library (moteur de jeu, sans main)
+# Core library (moteur de jeu, sans main) — F11 + F7
 add_library(bridge_core STATIC
     core/card.c
     core/player.c
@@ -15,6 +15,8 @@ target_include_directories(bridge_core PUBLIC
 # Exécutable principal (CLI)
 add_executable(bridge
     main.c
+    ui/cli/shell.c
+    ui/utils/utils.c
 )
 
 target_include_directories(bridge PRIVATE

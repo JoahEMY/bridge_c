@@ -1,13 +1,24 @@
 /**
  * @file random.h
- * @brief generate seed for random number generator.
+ * @brief Random number generator with seed support (F6).
+ * @note F6 TODO par gregory
  */
 
 #ifndef RANDOM_H
 #define RANDOM_H
 
-// Fonction qui renvoie un nombre aléatoire selon la seed, le seed détermine la
-// fonction utilisé
-int rand_number (int seed);
+/**
+ * @brief Initialize random number generator with seed.
+ * @param seed Seed value (0 = use default/time-based).
+ */
+void random_init (unsigned int seed);
+
+/**
+ * @brief Generate random integer in range [min, max] inclusive.
+ * @param min Minimum value.
+ * @param max Maximum value.
+ * @return Random integer in [min, max].
+ */
+int random_int (int min, int max);
 
 #endif // RANDOM_H
