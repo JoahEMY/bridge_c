@@ -38,11 +38,11 @@
 #include <stdbool.h>
 
 /* =========================================================================
- * Local helpers (used once write_ stubs are implemented)
+ * Local helpers
  * ========================================================================= */
 
 /** Value → short string: "A","K","Q","J","10","9",...,"2" */
-__attribute__((unused)) static const char *
+static const char *
 val_str (value_t v)
 {
   switch (v)
@@ -58,7 +58,7 @@ val_str (value_t v)
 }
 
 /** Color → single char: 'S','H','D','C' */
-__attribute__((unused)) static char
+static char
 color_char (color_t c)
 {
   switch (c)
@@ -70,7 +70,7 @@ color_char (color_t c)
 }
 
 /** Vulnerability → "None Vuln" / "NS Vuln" / "EW Vuln" / "All Vuln" */
-__attribute__((unused)) static const char *
+static const char *
 vuln_str (vulnerability_t v)
 {
   switch (v)
@@ -81,7 +81,7 @@ vuln_str (vulnerability_t v)
 }
 
 /** Trump color → "NT","S","H","D","C" */
-__attribute__((unused)) static const char *
+static const char *
 trump_str (color_t trump)
 {
   switch (trump)
@@ -93,7 +93,7 @@ trump_str (color_t trump)
 }
 
 /** Direction → first letter: 'N','E','S','W' */
-__attribute__((unused)) static char
+static char
 dir_char (direction_t d)
 {
   switch (d)
@@ -105,7 +105,7 @@ dir_char (direction_t d)
 }
 
 /** Direction → full name */
-__attribute__((unused)) static const char *
+static const char *
 dir_name (direction_t d)
 {
   switch (d)
@@ -117,16 +117,16 @@ dir_name (direction_t d)
 }
 
 /** Build a compact card string "ValeurCouleur" (e.g. "AS", "10H"). */
-__attribute__((unused)) static char *
+static char *
 card_compact (card_t card, char buf[4])
 {
   if (card.id < 0) { buf[0] = '?'; buf[1] = '\0'; return buf; }
-  snprintf (buf, 4, "%s%c", val_str (card.value), color_char (card.color));
+  snprintf (buf, 5, "%s%c", val_str (card.value), color_char (card.color));
   return buf;
 }
 
 /* =========================================================================
- * Forward declarations (implemented in later commits)
+ * Forward declarations
  * ========================================================================= */
 
 static void write_header        (FILE *f, const game_t *state, int deal_num);
@@ -158,40 +158,193 @@ history_write (FILE *f, const game_t *state, int deal_num)
 }
 
 /* =========================================================================
- * Stubs 
+ * Implementations
  * ========================================================================= */
 
+/**
+ * Write the contract header line:
+ *   0. 4H N: 0 0 NS Vuln
+ * Format: <deal_num>. <level><trump> <dealer_char>: 0 0 <vuln>
+ */
 static void
 write_header (FILE *f, const game_t *state, int deal_num)
 {
-  /* TODO: F25 — contract header line */
-  (void)f; (void)state; (void)deal_num;
+  fprintf (f, "%d. %d%s %c: 0 0 %s\n",
+           deal_num,
+           state->contract_level,
+           trump_str (state->trump),
+           dir_char (state->dealer),
+           vuln_str (state->vulnerability));
 }
 
+/**
+ * Write:
+ *   Vulnerability: NS Vuln
+ *   Dealer: North
+ *   # Initial Hands (Snapshot)
+ *   North
+ *    S: A K Q J
+ *    H: 10 9 8
+ *    D: ___
+ *    C: 7 6 5
+ *   East
+ *    ...
+ *   South
+ *    ...
+ *   West
+ *    ...
+ *
+ * Values descending (Ace down to Two), space-separated.
+ * Empty suit → "___".
+ * Suit order: S, H, D, C (displayed).
+ */
 static void
 write_initial_hands (FILE *f, const game_t *state)
 {
-  /* TODO: F25 — Vulnerability, Dealer, and 4 × hand snapshot */
-  (void)f; (void)state;
+  fprintf (f, "Vulnerability: %s\n", vuln_str (state->vulnerability));
+  fprintf (f, "Dealer: %s\n", dir_name (state->dealer));
+  fprintf (f, "# Initial Hands (Snapshot)\n");
+
+  /* Directions in standard order */
+  static const direction_t dirs[4] = { NORTH, EAST, SOUTH, WEST };
+  /* Display suits in S, H, D, C order */
+  static const color_t display_suits[4] = { SPADE, HEART, DIAMOND, CLUB };
+
+  for (int di = 0; di < 4; di++)
+    {
+      direction_t d = dirs[di];
+      const hand_t *hand = &state->player_list[d].hand;
+
+      fprintf (f, "%s\n", dir_name (d));
+
+      for (int si = 0; si < 4; si++)
+        {
+          color_t suit = display_suits[si];
+          suit_bitboard_t bb = hand->suits[suit];
+
+          fprintf (f, " %c:", color_char (suit));
+
+          if (bb == 0)
+            {
+              fprintf (f, " ___");
+            }
+          else
+            {
+              /* Iterate values descending: Ace=bit12 ... Two=bit0 */
+              for (int bit = 12; bit >= 0; bit--)
+                {
+                  if (bb & (1u << bit))
+                    {
+                      value_t v = (value_t)(bit + 2); /* bit 0 = TWO=2 */
+                      fprintf (f, " %s", val_str (v));
+                    }
+                }
+            }
+          fprintf (f, "\n");
+        }
+    }
 }
 
+/**
+ * Write the bidding sequence:
+ *   # Bidding sequence
+ *   North: 1H; East: Pass; South: 2H; West: Pass;
+ *
+ * If no bids, nothing is written.
+ */
 static void
 write_bidding (FILE *f, const game_t *state)
 {
-  /* TODO: F25 — bidding sequence (North: 1H; East: Pass; ...) */
-  (void)f; (void)state;
+  if (state->bid_count == 0)
+    return;
+
+  fprintf (f, "# Bidding sequence\n");
+
+  for (int i = 0; i < state->bid_count; i++)
+    {
+      const bid_t *b = &state->bids[i];
+
+      fprintf (f, "%s: ", dir_name (b->bidder));
+
+      switch (b->type)
+        {
+        case BID_PASS:
+          fprintf (f, "Pass");
+          break;
+        case BID_DOUBLE:
+          fprintf (f, "X");
+          break;
+        case BID_REDOUBLE:
+          fprintf (f, "XX");
+          break;
+        case BID_CALL:
+          fprintf (f, "%d%s", b->level, trump_str (b->strain));
+          break;
+        }
+
+      fprintf (f, "; ");
+    }
+
+  fprintf (f, "\n");
 }
 
+/**
+ * Write the play section:
+ *   # Play
+ *   Lead: N:KS
+ *   Trick 1: N:KS E:2S S:3S W:4S
+ *   Trick 2: ...
+ *
+ * If no tricks played, nothing is written.
+ * Each trick line lists all 4 cards in the order: leader, then clockwise.
+ */
 static void
 write_play (FILE *f, const game_t *state)
 {
-  /* TODO: F25 — Lead: N:KS + Trick N: N:KS E:2S S:3S W:4S */
-  (void)f; (void)state;
+  if (state->played_trick_count == 0)
+    return;
+
+  fprintf (f, "# Play\n");
+
+  /* Lead = first card of trick 0 */
+  const played_trick_t *first = &state->played_tricks[0];
+  direction_t lead = first->leader;
+  char buf[5];
+  fprintf (f, "Lead: %c:%s\n",
+           dir_char (lead),
+           card_compact (first->cards[lead], buf));
+
+  for (int t = 0; t < state->played_trick_count; t++)
+    {
+      const played_trick_t *pt = &state->played_tricks[t];
+      direction_t leader = pt->leader;
+
+      fprintf (f, "Trick %d:", t + 1);
+
+      /* Emit cards starting from leader, clockwise */
+      for (int i = 0; i < 4; i++)
+        {
+          direction_t d = (direction_t)((leader + i) % 4);
+          fprintf (f, " %c:%s",
+                   dir_char (d),
+                   card_compact (pt->cards[d], buf));
+        }
+
+      fprintf (f, "\n");
+    }
 }
 
+/**
+ * Write:
+ *   Final score: North/South=10 East/West=3
+ */
 static void
 write_final_score (FILE *f, const game_t *state)
 {
-  /* TODO: F25 — Final score: North/South=X East/West=Y */
-  (void)f; (void)state;
+  int ns = state->player_list[NORTH].tricks_won
+           + state->player_list[SOUTH].tricks_won;
+  int ew = state->player_list[EAST].tricks_won
+           + state->player_list[WEST].tricks_won;
+
+  fprintf (f, "Final score: North/South=%d East/West=%d\n", ns, ew);
 }
