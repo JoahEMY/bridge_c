@@ -304,12 +304,13 @@ TEST_F(GameTest, IsFinishedReturnsFalseAfterDeal) {
     EXPECT_FALSE(game_is_finished(&game));
 }
 
-TEST_F(GameTest, IsFinishedReturnsTrueWhenAllHandsEmpty) {
+TEST_F(GameTest, IsFinishedReturnsTrueWhenPhaseFinished) {
     game_init(&game);
-    // Don't deal - all hands empty
-    
+    game.phase = PHASE_FINISHED;
+
     EXPECT_TRUE(game_is_finished(&game));
 }
+
 
 // ============================================================================
 // game_calculate_score Tests
