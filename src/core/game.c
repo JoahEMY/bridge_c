@@ -4,6 +4,7 @@
  */
 
 #include "core/game.h"
+#include "core/bidding.h"
 #include "core/card.h"
 #include "core/player.h"
 #include "core/sort.h"
@@ -421,6 +422,67 @@ game_get_played_tricks (const game_t *state, int *count)
   return state->played_tricks;
 }
 
+// ============================================================================
+// Bidding Orchestration (F37)
+// ============================================================================
+
+/**
+ * @brief Submit a bid during the auction phase.
+ *
+ * Validates the bid, records it, advances current_player. When
+ * bidding_is_over() triggers, extracts the contract and updates
+ * phase / trump / contract_level / declarer / dummy / current_player.
+ *
+ * Passed-out convention: declarer = dealer (meaningful sentinel for F25).
+ */
+bool
+game_add_bid (game_t *state, bid_t bid)
+{
+  if (state->phase != PHASE_BIDDING)
+    return false;
+
+  if (state->bid_count >= BRIDGE_MAX_BIDS)
+    return false;
+
+  bid.bidder = state->current_player;
+  if (!bidding_is_valid (state->bids, state->bid_count, bid))
+    return false;
+
+  state->bids[state->bid_count++] = bid;
+  state->current_player = get_next_player (state->current_player);
+
+  if (bidding_is_over (state->bids, state->bid_count))
+    {
+      contract_t c = bidding_get_contract (state->bids, state->bid_count);
+
+      if (c.passed_out)
+        {
+          /* 4 passes: no contract. Use dealer as sentinel for history (F25). */
+          state->declarer = state->dealer;
+          state->phase    = PHASE_FINISHED;
+        }
+      else
+        {
+          state->trump          = c.strain;
+          state->contract_level = c.level;
+          state->declarer       = c.declarer;
+          state->dummy          = get_partner (c.declarer);
+          /* First lead = player left of declarer (clockwise) */
+          state->current_player = get_next_player (c.declarer);
+          state->phase          = PHASE_PLAY;
+        }
+    }
+
+  return true;
+}
+
+const bid_t *
+game_get_bids (const game_t *state, int *count)
+{
+  if (count)
+    *count = state->bid_count;
+  return state->bids;
+}
 
 // ============================================================================
 // Hand Helpers

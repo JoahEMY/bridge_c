@@ -59,10 +59,9 @@ value_to_string (value_t value)
 {
   if (value < JACK)
     {
-      char str[12];
+      static char str[12];
       snprintf (str, sizeof (str), "%d", value);
-      char *value = str;
-      return value;
+      return str;
     }
   else if (value == JACK)
     {
@@ -89,7 +88,8 @@ value_to_string (value_t value)
 char *
 hand_to_string (hand_t hand)
 {
-  char hand_str[64];
+  static char hand_str[64];
+  hand_str[0] = '\0';
   for (color_t color = CLUB; color <= SPADE; color++)
     {
       for (value_t value = TWO; value <= ACE; value++)
@@ -103,6 +103,5 @@ hand_to_string (hand_t hand)
             }
         }
     }
-  char *str = hand_str;
-  return str;
+  return hand_str;
 }
