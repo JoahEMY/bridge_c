@@ -10,20 +10,73 @@
 #include "core/player.h"
 #include "core/type.h"
 
+/** * @brief Global pointers for card suit symbols.
+ * These are initialized as ASCII strings ("C", "D", "H", "S") 
+ * and can be upgraded to UTF-8 symbols by init_symbols().
+ */
 extern const char *S_CLUB;
 extern const char *S_DIAMOND;
 extern const char *S_HEART;
 extern const char *S_SPADE;
 
+/**
+ * @brief Checks if the current terminal environment supports UTF-8 encoding.
+ * @return 1 if UTF-8 is supported via environment variables (LANG/LC_ALL), 0 otherwise.
+ */
 int support_utf8 (void);
+
+/**
+ * @brief Detects terminal capabilities and sets global suit symbols accordingly.
+ * Must be called once at the start of the program.
+ */
 void init_symbols (void);
 
+/* --- String Conversion Utilities --- */
+
+/**
+ * @brief Converts a player's direction enum to a human-readable string.
+ * @param direction The direction (NORTH, SOUTH, etc.)
+ * @return A string representation (e.g., "North").
+ */
 char *direction_to_string (direction_t direction);
+
+/**
+ * @brief Returns the symbol associated with a card suit.
+ * @param color The suit enum (CLUB, DIAMOND, etc.)
+ * @return A pointer to the global suit string (ASCII or UTF-8).
+ */
 const char *color_to_string (color_t color);
+
+/**
+ * @brief Converts a card value enum to its face value string.
+ * @param value The value enum (TWO, JACK, ACE, etc.)
+ * @return A string representation (e.g., "10", "J", "A").
+ */
 char *value_to_string (value_t value);
+
+/* --- Display Utilities --- */
+
+/**
+ * @brief Prints a full hand of cards to stdout, grouped by suit.
+ * @param hand The bitfield-based hand structure to display.
+ */
 void print_hand (hand_t hand);
+
+/**
+ * @brief Prints a single card (value + suit symbol) to stdout.
+ * @param card The card structure to display.
+ */
 void print_card (card_t card);
 
+/* --- Input Parsing --- */
+
+/**
+ * @brief Parses a user input string into a card structure.
+ * Expected format: [Value][Suit] (e.g., "10H", "AS", "2C").
+ * * @param play The raw input string from the shell.
+ * @param played_card Pointer to the card structure where the result will be stored.
+ * @return 1 if parsing succeeded, 0 if the format is invalid.
+ */
 int parse_card (char *play, card_t *played_card);
 
 #endif // UTILS_H

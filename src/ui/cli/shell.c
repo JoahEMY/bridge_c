@@ -29,7 +29,7 @@ command_t command_table[] = {
   { "set", cmd_set,
     "set PARAM=VALUE : Change la configuration courante, par exemple : ’set "
     "debug = true’." },
-  { NULL, NULL, NULL } // Sentinelle pour marquer la fin
+  { NULL, NULL, NULL } // Marquage de fin
 };
 
 int
@@ -155,11 +155,8 @@ int
 cmd_shuffle (int argc, char **argv, game_t **game)
 {
   (void)argc;
-  (void)game;
   fprintf (stdout, "%s\n", argv[0]);
-
   game_deal(*game);
-
   return 0;
 }
 
@@ -167,7 +164,6 @@ cmd_shuffle (int argc, char **argv, game_t **game)
 int
 cmd_hint (int argc, char **argv, game_t **game)
 {
-  // TODO
   (void)argc;
   (void)game;
   fprintf (stdout, "%s\n", argv[0]);
@@ -244,29 +240,55 @@ cmd_redo (int argc, char **argv, game_t **game)
   return 0;
 }
 
-sub_command_t sub_cmds[] = { { "hand", show_hand },
-                             { "score", show_score },
-                             { "history", show_history },
-                             { "configuration", show_config},
-                             { NULL, NULL } };
+command_t sub_cmds[] = { { "hand", show_hand, NULL },
+                             { "score", show_score, NULL },
+                             { "history", show_history, NULL},
+                             { "config", show_config, NULL},
+                             { NULL, NULL, NULL } };
 
 // WIP
-void
-show_hand (game_t *game)
+int
+show_hand (int argc, char **argv, game_t **game)
 {
   // pour l'instant affiche la main du joueur actuel
+  (void) argc;
+  (void) argv;
   fprintf (stdout, "current player hand :\n");
-  print_hand (*game_get_hand (game, game_get_current_player (game)));
+  print_hand (*game_get_hand (*game, game_get_current_player (*game)));
+  return 0;
 }
 
-void
-show_score (game_t *game)
+int
+show_score (int argc, char **argv, game_t **game)
 {
+  (void) argc;
+  (void) argv;
   fprintf (stdout, "current scores are :\n");
-  fprintf (stdout, "NORTH : %d\n", game->player_list[NORTH].tricks_won);
-  fprintf (stdout, "EAST : %d\n", game->player_list[EAST].tricks_won);
-  fprintf (stdout, "SOUTH : %d\n", game->player_list[SOUTH].tricks_won);
-  fprintf (stdout, "WEST : %d\n", game->player_list[WEST].tricks_won);
+  fprintf (stdout, "NORTH : %d\n", (*game)->player_list[NORTH].tricks_won);
+  fprintf (stdout, "EAST : %d\n", (*game)->player_list[EAST].tricks_won);
+  fprintf (stdout, "SOUTH : %d\n", (*game)->player_list[SOUTH].tricks_won);
+  fprintf (stdout, "WEST : %d\n", (*game)->player_list[WEST].tricks_won);
+  return 0;
+}
+
+// TODO
+int
+show_history (int argc, char **argv, game_t **game)
+{
+  (void) argc;
+  (void) argv;
+  (void) game;
+  return 0;
+}
+
+// TODO
+int
+show_config (int argc, char **argv, game_t **game)
+{
+  (void) argc;
+  (void) argv;
+  (void) game;
+  return 0;
 }
 
 // TODO
@@ -294,7 +316,7 @@ cmd_show (int argc, char **argv, game_t **game)
     {
       if (strcmp (argv[1], sub_cmds[i].name) == 0)
         {
-          sub_cmds[i].function (*game);
+          sub_cmds[i].function (argc, argv, game);
           return 0;
         }
     }
@@ -318,6 +340,7 @@ cmd_set (int argc, char **argv, game_t **game)
 int
 execute_command (char *line, game_t **game)
 {
+  /* Early exit if the input line is empty or NULL */
   if (line == NULL)
     {
       return 0;
@@ -326,8 +349,10 @@ execute_command (char *line, game_t **game)
   char *argv[MAX_ARGS];
   int argc = 0;
 
+  /* Tokenize the input string using spaces and newlines as delimiters */
   char *separators = " \n";
   char *token = strtok (line, separators);
+  
   while (token != NULL)
     {
       if (argc < MAX_ARGS - 1)
@@ -336,38 +361,48 @@ execute_command (char *line, game_t **game)
         }
       else
         {
-          fprintf (stderr, "ERROR : Too many arguments (max is %d)\n",
+          fprintf (stderr, "ERROR: Too many arguments (max is %d)\n",
                    MAX_ARGS);
           return 0;
         }
-      token = strtok (NULL, " \n");
+      token = strtok (NULL, separators);
     }
+  
+  /* Null-terminate the argument vector for safety */
   argv[argc] = NULL;
 
+  /* 1. Check if the first argument matches a known command in the command table */
   for (int i = 0; command_table[i].name != NULL; i++)
     {
       if (strcmp (argv[0], command_table[i].name) == 0)
         {
+          /* Execute the command's associated function */
           return command_table[i].function (argc, argv, game);
         }
     }
+
+  /* 2. If it's not a command, try to parse it as a card play (e.g., "10H", "AS") */
   card_t played_card;
   if (parse_card (argv[0], &played_card))
     {
+      /* Attempt to play the card for the current player */
       if (game_play_card (*game, game_get_current_player (*game), played_card))
         {
-          return 0;
+          return 0; /* Move successful, continue shell loop */
         }
       else
         {
-          fprintf (stderr, "ERROR : Invalid move\n");
+          fprintf (stderr, "ERROR: Invalid move\n");
           return 0;
         }
     }
+
+  /* 3. If neither a command nor a valid card format was found */
   fprintf (stderr,
-           "ERROR : Unknown command %s. Type 'help' to see all suported "
-           "command\n",
+           "ERROR: Unknown command '%s'. Type 'help' to see all supported "
+           "commands.\n",
            argv[0]);
+           
   return 0;
 }
 

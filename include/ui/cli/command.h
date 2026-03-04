@@ -1,45 +1,45 @@
 #ifndef COMMAND_H
 #define COMMAND_H
 
-#define MAX_ARGS 32 // max argument for the shell
+/** @brief Maximum number of arguments allowed for a single shell command. */
+#define MAX_ARGS 32
 
 /**
  * @brief Prototype for shell command handler functions.
- * This function pointer type defines the standard interface for all
- * commands executed by the interactive shell.
+ * * Each command function returns an integer status code:
+ * 0 to continue, 2 to quit, etc.
  */
 typedef int (*command_func_t) (int argc, char **argv, game_t **game);
 
+/**
+ * @brief Structure representing a top-level shell command.
+ */
 typedef struct
 {
-  const char *name;        /** Nom de la commande (ex: "new") */
-  command_func_t function; /** La fonction à appeler */
-  const char *description; // Texte d'aide
+  const char *name;        /**< Command string (e.g., "new", "quit") */
+  command_func_t function; /**< Pointer to the associated handler function */
+  const char *description; /**< Brief help text explaining the command's usage */
 } command_t;
 
-int cmd_new (int argc, char *argv[], game_t **game);
-int cmd_help (int argc, char *argv[], game_t **game);
-int cmd_quit (int argc, char *argv[], game_t **game);
-int cmd_load (int argc, char *argv[], game_t **game);
-int cmd_save (int argc, char *argv[], game_t **game);
+/* --- Main Command Handlers --- */
+
+int cmd_new     (int argc, char *argv[], game_t **game);
+int cmd_help    (int argc, char *argv[], game_t **game);
+int cmd_quit    (int argc, char *argv[], game_t **game);
+int cmd_load    (int argc, char *argv[], game_t **game);
+int cmd_save    (int argc, char *argv[], game_t **game);
 int cmd_shuffle (int argc, char *argv[], game_t **game);
-int cmd_hint (int argc, char *argv[], game_t **game);
-int cmd_undo (int argc, char *argv[], game_t **game);
-int cmd_redo (int argc, char *argv[], game_t **game);
-int cmd_show (int argc, char *argv[], game_t **game);
-int cmd_set (int argc, char *argv[], game_t **game);
+int cmd_hint    (int argc, char *argv[], game_t **game);
+int cmd_undo    (int argc, char *argv[], game_t **game);
+int cmd_redo    (int argc, char *argv[], game_t **game);
+int cmd_show    (int argc, char *argv[], game_t **game);
+int cmd_set     (int argc, char *argv[], game_t **game);
 
-typedef void (*sub_command_func_t) (game_t *game);
+/* --- Sub-command Handlers (e.g., for 'show') --- */
 
-typedef struct
-{
-  const char *name;
-  sub_command_func_t function;
-} sub_command_t;
-
-void show_hand (game_t *game);
-void show_score (game_t *game);
-void show_history (game_t *game);
-void show_config (game_t *game);
+int show_hand    (int argc, char **argv, game_t **game);
+int show_score   (int argc, char **argv, game_t **game);
+int show_history (int argc, char **argv, game_t **game);
+int show_config  (int argc, char **argv, game_t **game);
 
 #endif // COMMAND_H
