@@ -6,6 +6,7 @@ add_library(bridge_core STATIC
     core/sort.c
     core/game.c
     core/history.c
+    core/bidding.c
 )
 
 target_include_directories(bridge_core PUBLIC
@@ -23,15 +24,13 @@ target_include_directories(bridge PRIVATE
     ${CMAKE_SOURCE_DIR}/include
 )
 
+# On force le linkage de readline (shell.c l'utilise inconditionnellement)
 target_link_libraries(bridge
     bridge_core
     ${GTK4_LIBRARIES}
+    readline
 )
-
-if(READLINE_LIB)
-    target_link_libraries(bridge ${READLINE_LIB})
-    add_definitions(-DHAVE_READLINE)
-endif()
+target_compile_definitions(bridge PRIVATE HAVE_READLINE)
 
 if(TENSORFLOW_LIB)
     target_link_libraries(bridge ${TENSORFLOW_LIB})
