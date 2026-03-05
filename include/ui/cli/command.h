@@ -18,28 +18,29 @@ typedef struct
 {
   const char *name;        /**< Command string (e.g., "new", "quit") */
   command_func_t function; /**< Pointer to the associated handler function */
-  const char *description; /**< Brief help text explaining the command's usage */
+  const char
+      *description; /**< Brief help text explaining the command's usage */
 } command_t;
 
 /* --- Main Command Handlers --- */
 
-int cmd_new     (int argc, char *argv[], game_t **game);
-int cmd_help    (int argc, char *argv[], game_t **game);
-int cmd_quit    (int argc, char *argv[], game_t **game);
-int cmd_load    (int argc, char *argv[], game_t **game);
-int cmd_save    (int argc, char *argv[], game_t **game);
+int cmd_new (int argc, char *argv[], game_t **game);
+int cmd_help (int argc, char *argv[], game_t **game);
+int cmd_quit (int argc, char *argv[], game_t **game);
+int cmd_load (int argc, char *argv[], game_t **game);
+int cmd_save (int argc, char *argv[], game_t **game);
 int cmd_shuffle (int argc, char *argv[], game_t **game);
-int cmd_hint    (int argc, char *argv[], game_t **game);
-int cmd_undo    (int argc, char *argv[], game_t **game);
-int cmd_redo    (int argc, char *argv[], game_t **game);
-int cmd_show    (int argc, char *argv[], game_t **game);
-int cmd_set     (int argc, char *argv[], game_t **game);
+int cmd_hint (int argc, char *argv[], game_t **game);
+int cmd_undo (int argc, char *argv[], game_t **game);
+int cmd_redo (int argc, char *argv[], game_t **game);
+int cmd_show (int argc, char *argv[], game_t **game);
+int cmd_set (int argc, char *argv[], game_t **game);
 
 /* --- Sub-command Handlers (e.g., for 'show') --- */
 
-int show_hand    (int argc, char **argv, game_t **game);
-int show_score   (int argc, char **argv, game_t **game);
+int show_hand (int argc, char **argv, game_t **game);
+int show_score (int argc, char **argv, game_t **game);
 int show_history (int argc, char **argv, game_t **game);
-int show_config  (int argc, char **argv, game_t **game);
+int show_config (int argc, char **argv, game_t **game);
 
 #endif // COMMAND_H

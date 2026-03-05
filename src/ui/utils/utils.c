@@ -4,6 +4,7 @@ const char *S_CLUB = "C";
 const char *S_DIAMOND = "D";
 const char *S_HEART = "H";
 const char *S_SPADE = "S";
+const char *S_NO_TRUMP = "NT";
 
 int
 support_utf8 (void)
@@ -73,6 +74,10 @@ color_to_string (color_t color)
 
     case SPADE:
       return S_SPADE;
+      break;
+
+    case NO_TRUMP:
+      return S_NO_TRUMP;
       break;
 
     default:
@@ -197,4 +202,47 @@ parse_card (char *str, card_t *card)
     }
 
   return 1;
+}
+
+int
+parse_bid (char *str, int *level, color_t *strain)
+{
+  if (strlen (str) < 2)
+    return 0;
+
+  /* Level is the first char: '1' to '7' */
+  int l = str[0] - '0';
+  if (l < 1 || l > 7)
+    return 0;
+  *level = l;
+
+  /* Strain (Suit) is the rest of the string */
+  char *suit_part = str + 1;
+  if (strcmp (suit_part, "H") == 0)
+    {
+      *strain = HEART;
+      return 1;
+    }
+  else if (strcmp (suit_part, "D") == 0)
+    {
+      *strain = DIAMOND;
+      return 1;
+    }
+  else if (strcmp (suit_part, "C") == 0)
+    {
+      *strain = CLUB;
+      return 1;
+    }
+  else if (strcmp (suit_part, "S") == 0)
+    {
+      *strain = SPADE;
+      return 1;
+    }
+  else if (strcmp (suit_part, "NT") == 0)
+    {
+      *strain = NO_TRUMP;
+      return 1;
+    }
+
+  return 0;
 }

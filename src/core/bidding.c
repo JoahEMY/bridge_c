@@ -29,7 +29,7 @@ bidding_is_valid (const bid_t *history, int count, bid_t new_bid)
    *  - BID_REDOUBLE: last non-pass bid after the last BID_CALL must be a
    *                  BID_DOUBLE by the opposing team, not already redoubled.
    */
-  return false;
+  return true;
 }
 
 bool

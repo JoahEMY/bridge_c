@@ -19,11 +19,11 @@
  */
 typedef struct
 {
-  int         level;      /**< Contract level 1-7 (0 if passed out). */
-  color_t     strain;     /**< Trump suit or NO_TRUMP. */
-  direction_t declarer;   /**< First player on the winning team to name strain. */
-  int         doubled;    /**< 0=Normal, 1=Doubled (X), 2=Redoubled (XX). */
-  bool        passed_out; /**< True if all 4 initial bids were PASS. */
+  int level;            /**< Contract level 1-7 (0 if passed out). */
+  color_t strain;       /**< Trump suit or NO_TRUMP. */
+  direction_t declarer; /**< First player on the winning team to name strain. */
+  int doubled;          /**< 0=Normal, 1=Doubled (X), 2=Redoubled (XX). */
+  bool passed_out;      /**< True if all 4 initial bids were PASS. */
 } contract_t;
 
 /**
@@ -61,7 +61,8 @@ bool bidding_is_over (const bid_t *history, int count);
  * @brief Extract the final contract from a completed auction.
  *
  * Finds the last BID_CALL, determines if it was doubled/redoubled, and
- * identifies the declarer (first player on the winning team to name the strain).
+ * identifies the declarer (first player on the winning team to name the
+ * strain).
  *
  * @param history  Array of bids (auction must be over).
  * @param count    Number of bids in history.

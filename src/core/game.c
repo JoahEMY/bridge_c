@@ -9,6 +9,7 @@
 #include "core/player.h"
 #include "core/sort.h"
 #include <stdlib.h>
+#include <stdio.h>
 
 // ============================================================================
 // Utilitaires
@@ -70,11 +71,11 @@ game_init (game_t *state)
 
   // Game state defaults
   state->current_player = NORTH;
-  state->dealer         = NORTH;
-  state->dummy          = NORTH;
-  state->trump          = NO_TRUMP;
-  state->vulnerability  = VULN_NONE;
-  state->phase          = PHASE_BIDDING;
+  state->dealer = NORTH;
+  state->dummy = NORTH;
+  state->trump = 0;
+  state->vulnerability = VULN_NONE;
+  state->phase = PHASE_BIDDING;
   state->contract_level = 0;
 
   // Empty current trick (mark cards as invalid)
@@ -268,7 +269,8 @@ game_play_card (game_t *state, direction_t player, card_t card)
       // Copy whole struct then set winner (F25) — no manual card loop
       if (state->played_trick_count < 13)
         {
-          state->played_tricks[state->played_trick_count] = state->current_trick;
+          state->played_tricks[state->played_trick_count]
+              = state->current_trick;
           state->played_tricks[state->played_trick_count].winner = winner;
           state->played_trick_count++;
         }
@@ -318,7 +320,8 @@ game_trick_winner (const game_t *state)
         continue;
       if (state->current_trick.cards[i].id == -1)
         continue;
-      if (!best_card (winning_card, state->current_trick.cards[i], state->trump))
+      if (!best_card (winning_card, state->current_trick.cards[i],
+                      state->trump))
         {
           winning_card = state->current_trick.cards[i];
           winner = (direction_t)i;
@@ -438,15 +441,22 @@ game_get_played_tricks (const game_t *state, int *count)
 bool
 game_add_bid (game_t *state, bid_t bid)
 {
-  if (state->phase != PHASE_BIDDING)
+  if (state->phase != PHASE_BIDDING) {
+    fprintf(stderr,"ERROR : not bidding phase\n");
     return false;
+  }
 
-  if (state->bid_count >= BRIDGE_MAX_BIDS)
+  if (state->bid_count >= BRIDGE_MAX_BIDS) {
+    fprintf(stderr,"ERROR : max bid exceded\n");
     return false;
+  }
+
 
   bid.bidder = state->current_player;
-  if (!bidding_is_valid (state->bids, state->bid_count, bid))
+  if (!bidding_is_valid (state->bids, state->bid_count, bid)) {
+    fprintf(stderr,"ERROR : bid invalid\n");
     return false;
+  }
 
   state->bids[state->bid_count++] = bid;
   state->current_player = get_next_player (state->current_player);
@@ -459,17 +469,17 @@ game_add_bid (game_t *state, bid_t bid)
         {
           /* 4 passes: no contract. Use dealer as sentinel for history (F25). */
           state->declarer = state->dealer;
-          state->phase    = PHASE_FINISHED;
+          state->phase = PHASE_FINISHED;
         }
       else
         {
-          state->trump          = c.strain;
+          state->trump = c.strain;
           state->contract_level = c.level;
-          state->declarer       = c.declarer;
-          state->dummy          = get_partner (c.declarer);
+          state->declarer = c.declarer;
+          state->dummy = get_partner (c.declarer);
           /* First lead = player left of declarer (clockwise) */
           state->current_player = get_next_player (c.declarer);
-          state->phase          = PHASE_PLAY;
+          state->phase = PHASE_PLAY;
         }
     }
 

@@ -32,10 +32,10 @@
  */
 
 #include "core/history.h"
-#include "core/game.h"
 #include "core/card.h"
-#include <stdio.h>
+#include "core/game.h"
 #include <stdbool.h>
+#include <stdio.h>
 
 /* =========================================================================
  * Local helpers
@@ -47,13 +47,34 @@ val_str (value_t v)
 {
   switch (v)
     {
-    case ACE:   return "A";  case KING:  return "K";
-    case QUEEN: return "Q";  case JACK:  return "J";
-    case TEN:   return "10"; case NINE:  return "9";
-    case EIGHT: return "8";  case SEVEN: return "7";
-    case SIX:   return "6";  case FIVE:  return "5";
-    case FOUR:  return "4";  case THREE: return "3";
-    case TWO:   return "2";  default:    return "?";
+    case ACE:
+      return "A";
+    case KING:
+      return "K";
+    case QUEEN:
+      return "Q";
+    case JACK:
+      return "J";
+    case TEN:
+      return "10";
+    case NINE:
+      return "9";
+    case EIGHT:
+      return "8";
+    case SEVEN:
+      return "7";
+    case SIX:
+      return "6";
+    case FIVE:
+      return "5";
+    case FOUR:
+      return "4";
+    case THREE:
+      return "3";
+    case TWO:
+      return "2";
+    default:
+      return "?";
     }
 }
 
@@ -63,9 +84,16 @@ color_char (color_t c)
 {
   switch (c)
     {
-    case SPADE:   return 'S';  case HEART:   return 'H';
-    case DIAMOND: return 'D';  case CLUB:    return 'C';
-    default:      return '?';
+    case SPADE:
+      return 'S';
+    case HEART:
+      return 'H';
+    case DIAMOND:
+      return 'D';
+    case CLUB:
+      return 'C';
+    default:
+      return '?';
     }
 }
 
@@ -75,8 +103,14 @@ vuln_str (vulnerability_t v)
 {
   switch (v)
     {
-    case VULN_NS:  return "NS Vuln";  case VULN_EW: return "EW Vuln";
-    case VULN_ALL: return "All Vuln"; default:      return "None Vuln";
+    case VULN_NS:
+      return "NS Vuln";
+    case VULN_EW:
+      return "EW Vuln";
+    case VULN_ALL:
+      return "All Vuln";
+    default:
+      return "None Vuln";
     }
 }
 
@@ -86,9 +120,16 @@ trump_str (color_t trump)
 {
   switch (trump)
     {
-    case SPADE:   return "S";  case HEART:   return "H";
-    case DIAMOND: return "D";  case CLUB:    return "C";
-    default:      return "NT";
+    case SPADE:
+      return "S";
+    case HEART:
+      return "H";
+    case DIAMOND:
+      return "D";
+    case CLUB:
+      return "C";
+    default:
+      return "NT";
     }
 }
 
@@ -98,9 +139,16 @@ dir_char (direction_t d)
 {
   switch (d)
     {
-    case NORTH: return 'N';  case EAST: return 'E';
-    case SOUTH: return 'S';  case WEST: return 'W';
-    default:    return '?';
+    case NORTH:
+      return 'N';
+    case EAST:
+      return 'E';
+    case SOUTH:
+      return 'S';
+    case WEST:
+      return 'W';
+    default:
+      return '?';
     }
 }
 
@@ -110,9 +158,16 @@ dir_name (direction_t d)
 {
   switch (d)
     {
-    case NORTH: return "North";  case EAST: return "East";
-    case SOUTH: return "South";  case WEST: return "West";
-    default:    return "?";
+    case NORTH:
+      return "North";
+    case EAST:
+      return "East";
+    case SOUTH:
+      return "South";
+    case WEST:
+      return "West";
+    default:
+      return "?";
     }
 }
 
@@ -120,7 +175,12 @@ dir_name (direction_t d)
 static char *
 card_compact (card_t card, char buf[5])
 {
-  if (card.id < 0) { buf[0] = '?'; buf[1] = '\0'; return buf; }
+  if (card.id < 0)
+    {
+      buf[0] = '?';
+      buf[1] = '\0';
+      return buf;
+    }
   snprintf (buf, 5, "%s%c", val_str (card.value), color_char (card.color));
   return buf;
 }
@@ -129,12 +189,11 @@ card_compact (card_t card, char buf[5])
  * Forward declarations
  * ========================================================================= */
 
-static void write_header        (FILE *f, const game_t *state, int deal_num);
+static void write_header (FILE *f, const game_t *state, int deal_num);
 static void write_initial_hands (FILE *f, const game_t *state);
-static void write_bidding       (FILE *f, const game_t *state);
-static void write_play          (FILE *f, const game_t *state);
-static void write_final_score   (FILE *f, const game_t *state);
-
+static void write_bidding (FILE *f, const game_t *state);
+static void write_play (FILE *f, const game_t *state);
+static void write_final_score (FILE *f, const game_t *state);
 
 /**
  * @brief Write the full [history] section to an open file (F25).
@@ -170,11 +229,8 @@ history_write (FILE *f, const game_t *state, int deal_num)
 static void
 write_header (FILE *f, const game_t *state, int deal_num)
 {
-  fprintf (f, "%d. %d%s %c: 0 0 %s\n",
-           deal_num,
-           state->contract_level,
-           trump_str (state->trump),
-           dir_char (state->dealer),
+  fprintf (f, "%d. %d%s %c: 0 0 %s\n", deal_num, state->contract_level,
+           trump_str (state->trump), dir_char (state->dealer),
            vuln_str (state->vulnerability));
 }
 
@@ -319,8 +375,7 @@ write_play (FILE *f, const game_t *state)
   const played_trick_t *first = &state->played_tricks[0];
   direction_t lead = first->leader;
   char buf[5];
-  fprintf (f, "Lead: %c:%s\n",
-           dir_char (lead),
+  fprintf (f, "Lead: %c:%s\n", dir_char (lead),
            card_compact (first->cards[lead], buf));
 
   for (int t = 0; t < state->played_trick_count; t++)
@@ -334,9 +389,7 @@ write_play (FILE *f, const game_t *state)
       for (int i = 0; i < 4; i++)
         {
           direction_t d = (direction_t)((leader + i) % 4);
-          fprintf (f, " %c:%s",
-                   dir_char (d),
-                   card_compact (pt->cards[d], buf));
+          fprintf (f, " %c:%s", dir_char (d), card_compact (pt->cards[d], buf));
         }
 
       fprintf (f, "\n");
@@ -350,8 +403,10 @@ write_play (FILE *f, const game_t *state)
 static void
 write_final_score (FILE *f, const game_t *state)
 {
-  int ns = game_get_tricks_won (state, NORTH) + game_get_tricks_won (state, SOUTH);
-  int ew = game_get_tricks_won (state, EAST)  + game_get_tricks_won (state, WEST);
+  int ns
+      = game_get_tricks_won (state, NORTH) + game_get_tricks_won (state, SOUTH);
+  int ew
+      = game_get_tricks_won (state, EAST) + game_get_tricks_won (state, WEST);
 
   fprintf (f, "Final score: North/South=%d East/West=%d\n", ns, ew);
 }

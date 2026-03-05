@@ -14,8 +14,6 @@
 /* Forward declaration for the recursive history pointer */
 typedef struct game game_t;
 
-
-
 /**
  * @enum bid_type_t
  * @brief Type of bid action.
@@ -59,9 +57,9 @@ typedef enum vulnerability
  */
 typedef enum game_phase
 {
-  PHASE_BIDDING,  /** Auction phase. */
-  PHASE_PLAY,     /** Play phase: cards being played. */
-  PHASE_FINISHED  /** All 13 tricks played. */
+  PHASE_BIDDING, /** Auction phase. */
+  PHASE_PLAY,    /** Play phase: cards being played. */
+  PHASE_FINISHED /** All 13 tricks played. */
 } game_phase_t;
 
 /**
@@ -70,17 +68,18 @@ typedef enum game_phase
  */
 typedef struct played_trick
 {
-  card_t      cards[4]; /** Cards played, indexed by direction. */
-  direction_t winner;   /** Who won this trick. */
-  direction_t leader;   /** Who led (played first) in this trick (F25). */
+  card_t cards[4];    /** Cards played, indexed by direction. */
+  direction_t winner; /** Who won this trick. */
+  direction_t leader; /** Who led (played first) in this trick (F25). */
 } played_trick_t;
 
-/** Alias for the current (in-progress) trick — same layout as a completed trick. */
+/** Alias for the current (in-progress) trick — same layout as a completed
+ * trick. */
 typedef played_trick_t trick_t;
 
 /** Maximum number of bids in a Bridge auction.
- * Worst case: 3 initial passes + 35 calls + 34*(3 passes + X + 3 + XX + 3) + 3 final
- * = ~415. 420 covers the theoretical maximum safely. */
+ * Worst case: 3 initial passes + 35 calls + 34*(3 passes + X + 3 + XX + 3) + 3
+ * final = ~415. 420 covers the theoretical maximum safely. */
 #define BRIDGE_MAX_BIDS 420
 
 /**
@@ -92,18 +91,18 @@ struct game
   player_t player_list[4];    /** The four players. */
   direction_t current_player; /** Whose turn it is to play or bid. */
   direction_t dealer;         /** Who dealt this hand. */
-  direction_t declarer;       /** Declarer of the contract (set after auction). */
-  direction_t dummy;          /** The dummy player (partner of declarer). */
-  color_t trump;              /** The contract's trump suit. */
-  vulnerability_t vulnerability; /** Vulnerability state (F24). */
-  game_phase_t    phase;         /** Current game phase. */
-  int contract_level;            /** Contract level 1-7. */
-  trick_t current_trick;         /** Trick currently on the table. */
+  direction_t declarer; /** Declarer of the contract (set after auction). */
+  direction_t dummy;    /** The dummy player (partner of declarer). */
+  color_t trump;        /** The contract's trump suit. */
+  vulnerability_t vulnerability;    /** Vulnerability state (F24). */
+  game_phase_t phase;               /** Current game phase. */
+  int contract_level;               /** Contract level 1-7. */
+  trick_t current_trick;            /** Trick currently on the table. */
   played_trick_t played_tricks[13]; /** Completed tricks for history (F25). */
-  int            played_trick_count; /** Number of completed tricks. */
-  game_t *history; /** Previous state for undo (F13). */
-  bid_t bids[BRIDGE_MAX_BIDS]; /** All bids made during auction (F37). */
-  int bid_count;   /** Number of bids in auction. */
+  int played_trick_count;           /** Number of completed tricks. */
+  game_t *history;                  /** Previous state for undo (F13). */
+  bid_t bids[BRIDGE_MAX_BIDS];      /** All bids made during auction (F37). */
+  int bid_count;                    /** Number of bids in auction. */
 };
 
 // ============================================================================

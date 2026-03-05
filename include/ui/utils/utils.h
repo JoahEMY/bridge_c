@@ -1,17 +1,17 @@
 #ifndef UTILS_H
 #define UTILS_H
 
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <ctype.h>
 
 #include "core/card.h"
 #include "core/player.h"
 #include "core/type.h"
 
 /** * @brief Global pointers for card suit symbols.
- * These are initialized as ASCII strings ("C", "D", "H", "S") 
+ * These are initialized as ASCII strings ("C", "D", "H", "S")
  * and can be upgraded to UTF-8 symbols by init_symbols().
  */
 extern const char *S_CLUB;
@@ -21,13 +21,14 @@ extern const char *S_SPADE;
 
 /**
  * @brief Checks if the current terminal environment supports UTF-8 encoding.
- * @return 1 if UTF-8 is supported via environment variables (LANG/LC_ALL), 0 otherwise.
+ * @return 1 if UTF-8 is supported via environment variables (LANG/LC_ALL), 0
+ * otherwise.
  */
 int support_utf8 (void);
 
 /**
- * @brief Detects terminal capabilities and sets global suit symbols accordingly.
- * Must be called once at the start of the program.
+ * @brief Detects terminal capabilities and sets global suit symbols
+ * accordingly. Must be called once at the start of the program.
  */
 void init_symbols (void);
 
@@ -74,9 +75,16 @@ void print_card (card_t card);
  * @brief Parses a user input string into a card structure.
  * Expected format: [Value][Suit] (e.g., "10H", "AS", "2C").
  * * @param play The raw input string from the shell.
- * @param played_card Pointer to the card structure where the result will be stored.
+ * @param played_card Pointer to the card structure where the result will be
+ * stored.
  * @return 1 if parsing succeeded, 0 if the format is invalid.
  */
 int parse_card (char *play, card_t *played_card);
+
+/**
+ * @brief Parses a bid string like "1H", "7NT", "3D".
+ * @return 1 if valid, 0 otherwise.
+ */
+int parse_bid (char *str, int *level, color_t *strain);
 
 #endif // UTILS_H

@@ -255,6 +255,7 @@ show_hand (int argc, char **argv, game_t **game)
   (void) argv;
   fprintf (stdout, "current player hand :\n");
   print_hand (*game_get_hand (*game, game_get_current_player (*game)));
+  printf("trump is %s \n", color_to_string((*game)->trump));
   return 0;
 }
 
@@ -289,18 +290,6 @@ show_config (int argc, char **argv, game_t **game)
   (void) argv;
   (void) game;
   return 0;
-}
-
-// TODO
-void
-show_history (game_t *game) {
-  (void) game;
-}
-
-// TODO
-void
-show_config (game_t *game) {
-  (void) game;
 }
 
 int
@@ -381,22 +370,50 @@ execute_command (char *line, game_t **game)
         }
     }
 
-  /* 2. If it's not a command, try to parse it as a card play (e.g., "10H", "AS") */
-  card_t played_card;
-  if (parse_card (argv[0], &played_card))
+  /* 2. If it's not a command, try to parse it as a card play (e.g., "10H", "AS") or a bid*/
+
+  if ((*game)->phase == PHASE_BIDDING) 
+  {
+    /* Case 1: The user wants to Pass */
+    int bid_level;
+    color_t bid_suit;
+    if (strcmp(argv[0], "P") == 0 || strcmp(argv[0], "PASS") == 0) 
     {
-      /* Attempt to play the card for the current player */
-      if (game_play_card (*game, game_get_current_player (*game), played_card))
-        {
-          return 0; /* Move successful, continue shell loop */
+      bid_t bid = { game_get_current_player(*game), BID_PASS, 0, 0 };
+      game_add_bid(*game, bid);
+      return 0;
+    }
+    /* Case 2: The user wants to call a contract (e.g., "1H") */
+    
+    else if (parse_bid(argv[0], &bid_level, &bid_suit)) 
+    {
+      bid_t bid = { game_get_current_player(*game), BID_CALL, bid_level, bid_suit };
+      if (!game_add_bid(*game, bid)) {
+        fprintf(stderr, "ERROR: invalid bid\n");
+      } else if ((bid_level >= (*game)->contract_level && bid_suit > (*game)->trump)||bid_level > (*game)->contract_level) {
+        (*game)->contract_level = bid_level;
+        (*game)->trump = bid_suit;
+      }
+      return 0;
+    }
+  }
+  else if ((*game)->phase == PHASE_PLAY) {
+    card_t played_card;
+    if (parse_card (argv[0], &played_card))
+     {
+       /* Attempt to play the card for the current player */
+       if (game_play_card (*game, game_get_current_player (*game), played_card))
+       {
+         return 0; /* Move successful, continue shell loop */
         }
-      else
+        else
         {
           fprintf (stderr, "ERROR: Invalid move\n");
           return 0;
         }
+      }
     }
-
+      
   /* 3. If neither a command nor a valid card format was found */
   fprintf (stderr,
            "ERROR: Unknown command '%s'. Type 'help' to see all supported "
