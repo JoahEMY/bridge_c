@@ -14,15 +14,7 @@
 /* Forward declaration for the recursive history pointer */
 typedef struct game game_t;
 
-/**
- * @struct trick_t
- * @brief Represents a single trick (pli) being played.
- */
-typedef struct trick
-{
-  card_t cards[4]; /** Cards played indexed by direction (NORTH=0, EAST=1,
-                      SOUTH=2, WEST=3). */
-} trick_t;
+
 
 /**
  * @enum bid_type_t
@@ -50,6 +42,48 @@ typedef struct bid
 } bid_t;
 
 /**
+ * @enum vulnerability_t
+ * @brief Vulnerability state for the current deal (F24).
+ */
+typedef enum vulnerability
+{
+  VULN_NONE, /** Neither side vulnerable. */
+  VULN_NS,   /** North-South vulnerable. */
+  VULN_EW,   /** East-West vulnerable. */
+  VULN_ALL   /** Both sides vulnerable. */
+} vulnerability_t;
+
+/**
+ * @enum game_phase_t
+ * @brief Current phase of the game (F24).
+ */
+typedef enum game_phase
+{
+  PHASE_BIDDING,  /** Auction phase. */
+  PHASE_PLAY,     /** Play phase: cards being played. */
+  PHASE_FINISHED  /** All 13 tricks played. */
+} game_phase_t;
+
+/**
+ * @struct played_trick_t
+ * @brief A completed trick stored for history output (F25).
+ */
+typedef struct played_trick
+{
+  card_t      cards[4]; /** Cards played, indexed by direction. */
+  direction_t winner;   /** Who won this trick. */
+  direction_t leader;   /** Who led (played first) in this trick (F25). */
+} played_trick_t;
+
+/** Alias for the current (in-progress) trick — same layout as a completed trick. */
+typedef played_trick_t trick_t;
+
+/** Maximum number of bids in a Bridge auction.
+ * Worst case: 3 initial passes + 35 calls + 34*(3 passes + X + 3 + XX + 3) + 3 final
+ * = ~415. 420 covers the theoretical maximum safely. */
+#define BRIDGE_MAX_BIDS 420
+
+/**
  * @struct game_t
  * @brief The global state of a Bridge game.
  */
@@ -57,12 +91,18 @@ struct game
 {
   player_t player_list[4];    /** The four players. */
   direction_t current_player; /** Whose turn it is to play or bid. */
-  direction_t dummy;          /** The dummy player whose cards are laid down. */
+  direction_t dealer;         /** Who dealt this hand. */
+  direction_t declarer;       /** Declarer of the contract (set after auction). */
+  direction_t dummy;          /** The dummy player (partner of declarer). */
   color_t trump;              /** The contract's trump suit. */
-  trick_t current_trick;      /** State of the trick currently on the table. */
-  game_t
-      *history; /** Pointer to the previous game state for Undo/Redo (F13). */
-  bid_t bids[128]; /** All bids made during auction (F37). */
+  vulnerability_t vulnerability; /** Vulnerability state (F24). */
+  game_phase_t    phase;         /** Current game phase. */
+  int contract_level;            /** Contract level 1-7. */
+  trick_t current_trick;         /** Trick currently on the table. */
+  played_trick_t played_tricks[13]; /** Completed tricks for history (F25). */
+  int            played_trick_count; /** Number of completed tricks. */
+  game_t *history; /** Previous state for undo (F13). */
+  bid_t bids[BRIDGE_MAX_BIDS]; /** All bids made during auction (F37). */
   int bid_count;   /** Number of bids in auction. */
 };
 
@@ -143,6 +183,19 @@ direction_t get_next_player (direction_t player);
  */
 void game_set_trump (game_t *state, color_t trump);
 
+/**
+ * @brief Submit a bid during the auction phase (F37).
+ *
+ * Validates the bid, records it, advances current_player. When the auction
+ * ends, sets phase / trump / contract_level / declarer / dummy. In the
+ * passed-out case, declarer is set to state->dealer as a sentinel.
+ *
+ * @param state Game state (must be in PHASE_BIDDING).
+ * @param bid   Bid to submit (bidder field overwritten with current_player).
+ * @return true if accepted, false if the bid is illegal or phase is wrong.
+ */
+bool game_add_bid (game_t *state, bid_t bid);
+
 // ============================================================================
 // Getters
 // ============================================================================
@@ -171,6 +224,22 @@ const trick_t *game_get_current_trick (const game_t *state);
  * @brief Get the number of tricks won by a player
  */
 int game_get_tricks_won (const game_t *state, direction_t player);
+
+/**
+ * @brief Get the array of completed tricks (for AI and history)
+ * @param state  Game state
+ * @param count  Output: number of completed tricks (can be NULL)
+ * @return       Pointer to the played_tricks array (read-only)
+ */
+const played_trick_t *game_get_played_tricks (const game_t *state, int *count);
+
+/**
+ * @brief Get the full bid history (read-only).
+ * @param state  Game state.
+ * @param count  Output: number of bids made so far (can be NULL).
+ * @return       Pointer to the internal bids array.
+ */
+const bid_t *game_get_bids (const game_t *state, int *count);
 
 // ============================================================================
 // Hand Helpers

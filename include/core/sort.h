@@ -1,6 +1,6 @@
 /**
  * @file sort.h
- * @brief sort function.
+ * @brief Shuffle algorithms for card deck (F7).
  */
 
 #ifndef SORT_H
@@ -11,14 +11,23 @@
 #include "type.h"
 
 /**
- * @brief sort using random on every card
+ * @brief Naive shuffle algorithm (for comparison).
+ * @details Swaps each card with a random card in the entire deck.
+ *          NOT uniformly distributed - included for educational comparison.
+ *          Time complexity: O(n).
+ * @param deck Array of 52 cards to shuffle.
+ * @param seed Seed for random number generator.
  */
-
-int naive_sort (card_t deck[52], int random_seed);
+void naive_shuffle (card_t deck[52], unsigned int seed);
 
 /**
- * @brief sort using random follow fisher-yates algorithm
+ * @brief Fisher-Yates shuffle algorithm (Knuth shuffle).
+ * @details Modern Fisher-Yates with backward iteration.
+ *          Guarantees uniform distribution of all permutations.
+ *          Time complexity: O(n), Space complexity: O(1).
+ * @param deck Array of 52 cards to shuffle.
+ * @param seed Seed for random number generator.
  */
-int fisher_yates_sort (card_t deck[52], int random_seed);
+void fisher_yates_shuffle (card_t deck[52], unsigned int seed);
 
 #endif // SORT_H

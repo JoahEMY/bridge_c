@@ -1,23 +1,39 @@
-# GoogleTest setup
-find_package(GTest REQUIRED)
+# BINDIR permet aux tests CLI de trouver l'exécutable bridge au runtime
+add_compile_definitions(BINDIR="${CMAKE_BINARY_DIR}")
 
-# Enable testing
-enable_testing()
 
-# Test for card functions (F11)
-add_executable(test_card test_card.cpp)
-target_link_libraries(test_card 
-    bridge_core 
-    GTest::gtest 
-    GTest::gtest_main
-)
-
-# Test for game engine
-add_executable(test_game test_game.cpp)
-target_link_libraries(test_game
+# Test for shuffle algorithms (F7)
+add_executable(test_shuffle test_shuffle.cpp)
+target_link_libraries(test_shuffle
     bridge_core
     GTest::gtest
     GTest::gtest_main
     pthread
 )
-add_test(NAME CardTests COMMAND test_card)
+add_test(NAME ShuffleTests COMMAND test_shuffle)
+
+# Test for card functions (F11)
+add_executable(test_card test_card.cpp)
+target_link_libraries(test_card
+    bridge_core
+    GTest::gtest
+    GTest::gtest_main
+    pthread
+)
+add_test(NAME test_card COMMAND test_card)
+
+# Test for game engine (F11)
+add_executable(test_game test_game.cpp)
+target_link_libraries(test_game
+    bridge_core
+    GTest::gtest_main
+)
+add_test(NAME test_game COMMAND test_game)
+
+# Tests for history section (F25)
+add_executable(test_history test_history.cpp)
+target_link_libraries(test_history
+    bridge_core
+    GTest::gtest_main
+)
+add_test(NAME test_history COMMAND test_history)

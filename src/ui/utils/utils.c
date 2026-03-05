@@ -86,10 +86,9 @@ value_to_string (value_t value)
 {
   if (value < JACK)
     {
-      char str[12];
+      static char str[12];
       snprintf (str, sizeof (str), "%d", value);
-      char *value = str;
-      return value;
+      return str;
     }
   else if (value == JACK)
     {

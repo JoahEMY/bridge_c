@@ -1,40 +1,46 @@
 /**
  * @file random.c
- * @brief Génére des nombres pseudo-aléatoire (F6)
- * @todo Implémenter les fonctions
+ * @brief Random number generator with proper seeding (F6).
+ * @note F6 TODO par gregory
  */
 
 #include "core/random.h"
-#include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+#include <unistd.h>
 
-// aléatoire avec 2 variables, dont le temps sytème, par défaut
-int
-random_default ()
+/**
+ * @brief Initialize random number generator.
+ * @param seed Seed value. If 0, uses time(NULL) ^ getpid() for variety.
+ */
+void
+random_init (unsigned int seed)
 {
-  return rand ();
-}
-
-// aléatoire qu'avec le temps système
-int
-random_time_sys ()
-{
-  return (int)time (NULL);
-}
-
-int
-rand_number (int seed)
-{
-  switch (seed)
+  if (seed == 0)
     {
-    case 0:
-      return random_default ();
-    case 1:
-      return random_time_sys ();
-    // TODO les autres case si nécessaire
-    default:
-      // ajouter message de warning en sortie standard et d'erreur
-      return random_default ();
+      /* Default: combine time and process ID for better randomness */
+      seed = (unsigned int)(time (NULL) ^ getpid ());
     }
+  srand (seed);
+}
+
+/**
+ * @brief Generate random integer in range [min, max] inclusive.
+ * @param min Minimum value.
+ * @param max Maximum value.
+ * @return Random integer in [min, max].
+ */
+int
+random_int (int min, int max)
+{
+  if (min > max)
+    {
+      /* Swap if arguments are reversed */
+      int temp = min;
+      min = max;
+      max = temp;
+    }
+
+  /* Generate random number in range using modulo with proper distribution */
+  return min + (rand () % (max - min + 1));
 }
