@@ -17,6 +17,7 @@ target_include_directories(bridge_core PUBLIC
 add_executable(bridge
     main.c
     ui/cli/shell.c
+    ui/cli/command.c
     ui/utils/utils.c
 )
 

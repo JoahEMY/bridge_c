@@ -1,6 +1,8 @@
 #ifndef COMMAND_H
 #define COMMAND_H
 
+#include "core/game.h"
+
 /** @brief Maximum number of arguments allowed for a single shell command. */
 #define MAX_ARGS 32
 
@@ -21,6 +23,8 @@ typedef struct
   const char
       *description; /**< Brief help text explaining the command's usage */
 } command_t;
+
+extern command_t command_table[];
 
 /* --- Main Command Handlers --- */
 
