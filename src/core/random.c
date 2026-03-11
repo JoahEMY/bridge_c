@@ -4,7 +4,7 @@
  * @todo Implémenter les fonctions
  */
 
-#include "core/random.h"
+#include "../../include/core/random.h"
 #include <time.h>
 #include <stdio.h>
 #include <unistd.h>

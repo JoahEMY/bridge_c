@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-int main(int argc, char* argv[]) {
+int main() {
     
     /* pour random: appeler set_random_default pour seed par défaut, le lancer au début est une solution
     appeler set_seed_rand(int seed) en cas d'argument -s , mettez l'argument suivant en entré puis sautez le
