@@ -18,7 +18,7 @@
 
 
 
-int server_start(uint16_t port)
+int net_server_start(uint16_t port)
 {
     int s, connec, ret, yes = 1;
     socklen_t len;
@@ -47,47 +47,49 @@ int server_start(uint16_t port)
 } 
 
 
-int server_stop(void)
-{
-    return 0;
-} 
-int server_game_start(struct sockaddr_in client_ip[4])
+int net_server_stop(void)
 {
     return 0;
 } 
 
+
 //F39
-int players_list(struct sockaddr_in client_ip)
+int net_server_game_start(struct sockaddr_in client_ip[4])
 {
     return 0;
 } 
-int scoreboard(struct sockaddr_in client_ip)
+
+int net_players_list(struct sockaddr_in client_ip)
 {
     return 0;
 } 
-int server_status(struct sockaddr_in client_ip)
+int net_scoreboard(struct sockaddr_in client_ip)
+{
+    return 0;
+} 
+int net_server_status(struct sockaddr_in client_ip)
 {
     return 0;
 } 
 
 //F40
-int transmit_invitation(struct sockaddr_in client_ip)
+int net_transmit_invitation(struct sockaddr_in client_ip)
 {
     return 0;
 } 
-int send_player_history(struct sockaddr_in client_ip)
+int net_send_player_history(struct sockaddr_in client_ip)
 {
     return 0;
 } 
-int transmit_invit_answer(struct sockaddr_in client_ip)
+int net_transmit_invit_answer(struct sockaddr_in client_ip)
 {
     return 0;
 } 
-int set_status(struct sockaddr_in client_ip)
+int net_set_status(int ID)
 {
     return 0;
 } 
-void update_player_history(struct sockaddr_in client_ip)
+void net_update_player_history(struct sockaddr_in client_ip, char *arg, int value, bool incremente)
 {
 
 } 

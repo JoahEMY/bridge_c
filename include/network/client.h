@@ -20,25 +20,25 @@
 //Not definitive network function
 
 //F38
-int join_server(char *host_ip, uint16_t port);
-int server_list();
-int quit_server(void);
-int ping_server(void);
+int net_join_server(char *host_ip, uint16_t port);
+int net_server_list();
+int net_quit(void);
+int net_ping(void);
 
 //F39
-int ask_player_list();
-int ask_scoreboard();
-int ask_server_status();
-int ask_new_game_with(int ID[3]);
+int net_ask_player_list();
+int net_ask_scoreboard();
+int net_ask_server_status();
+int net_ask_new_game_with(int ID[3]);
 
 //F40
-int game_invite(int ID);
-int ask_player_history(int ID);
-int accept_game(int ID);
-int decline_game(int ID);
-int cancel_game(int ID);
-int away_status(void);
-int back_status(void);
+int net_invite(int ID);
+int net_ask_player_history(int ID);
+int net_accept(int ID);
+int net_decline(int ID);
+int net_cancel(int ID);
+int net_away(void);
+int net_back(void);
 
 
 /*TODO in main and others :

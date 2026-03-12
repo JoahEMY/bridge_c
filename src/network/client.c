@@ -1,6 +1,6 @@
 /**
  * @file client.h
- * @brief function relative to client in a hosting a game
+ * @brief function relative to client in a hosting game
  */
 
 #include <arpa/inet.h>
@@ -16,7 +16,7 @@
 
 
 //F38
-int join_server(char *host_ip, uint16_t port)
+int net_join_server(char *host_ip, uint16_t port)
 {
     int s, ret;
     struct sockaddr_in server_addr;
@@ -32,63 +32,63 @@ int join_server(char *host_ip, uint16_t port)
     server_addr.sin_port = htons(port);
     server_addr.sin_addr.s_addr = inet_addr(host_ip);
 } 
-int server_list()
+int net_server_list()
 {
     return 0;
 } 
-int quit_server(void)
+int net_quit(void)
 {
     return 0;
 } 
-int ping_server(void)
+int net_ping(void)
 {
     return 0;
 } 
 
 //F39
-int ask_player_list()
+int net_ask_player_list()
 {
     return 0;
 } 
-int ask_scoreboard()
+int net_ask_scoreboard()
 {
     return 0;
 } 
-int ask_server_status()
+int net_ask_server_status()
 {
     return 0;
 } 
-int ask_new_game_with(int ID[3])
+int net_ask_new_game_with(int ID[3])
 {
     return 0;
 } 
 
 //F40
-int game_invite(int ID)
+int net_game_invite(int ID)
 {
     return 0;
 } 
-int ask_player_history(int ID)
+int net_ask_player_history(int ID)
 {
     return 0;
 } 
-int accept_game(int ID)
+int net_accept(int ID)
 {
     return 0;
 } 
-int decline_game(int ID)
+int net_decline(int ID)
 {
     return 0;
 } 
-int cancel_game(int ID)
+int net_cancel(int ID)
 {
     return 0;
 } 
-int away_status(void)
+int net_away(void)
 {
     return 0;
 } 
-int back_status(void)
+int net_back(void)
 {
     return 0;
 } 

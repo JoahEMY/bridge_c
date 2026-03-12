@@ -18,21 +18,81 @@
 //Not definitive network function
 
 //F38
-int server_start(uint16_t port);
-int server_stop(void);
-int server_game_start(sockaddr_in client_ip[4]);
+/**
+ * @brief launch a server with a user defined TCP port.
+ * @param port the TCP port the server will use
+ * @return a control integer for socket or binding error, 
+ */
+int net_server_start(uint16_t port);
+
+/**
+ * @brief close the server, notify all user and close their connection
+ * @return a control integer for error, 
+ */
+int net_server_stop(void);
+
+
 
 //F39
-int players_list(sockaddr_in client_ip);
-int scoreboard(sockaddr_in client_ip);
-int server_status(sockaddr_in client_ip);
+/**
+ * @brief start a game with specified players in the server
+ * @param client_ip Address of all player possible, NULL means IA (or local if not implemented)
+ * @return a control integer for error, 
+ */
+int net_server_game_start(sockaddr_in client_ip[4]);
+/**
+ * @brief send the player list to a client who asked
+ * @param client_ip address of the asking client
+ * @return a control integer for error, 
+ */
+int net_players_list(sockaddr_in client_ip);
+/**
+ * @brief send scoreboard to asking client
+ * @param client_ip address of the asking client
+ * @return a control integer for error, 
+ */
+int net_scoreboard(sockaddr_in client_ip);
+/**
+ * @brief send server status to asking client
+ * @param client_ip address of the asking client
+ * @return a control integer for error, 
+ */
+int net_server_status(sockaddr_in client_ip);
 
 //F40
-int transmit_invitation(sockaddr_in client_ip);
-int send_player_history(sockaddr_in client_ip);
-int transmit_invit_answer(sockaddr_in client_ip);
-int set_status(sockaddr_in client_ip);
-void update_player_history(sockaddr_in client_ip);
+/**
+ * @brief send invitation to client to another client
+ * @param client_ip address of the receiver client
+ * @return a control integer for error, 
+ */
+int net_transmit_invitation(sockaddr_in client_ip);
+/**
+ * @brief send player record to asking client
+ * @param client_ip address of the asking client
+ * @return a control integer for error, 
+ */
+int net_send_player_history(sockaddr_in client_ip);
+/**
+ * @brief send scoreboard to asking client
+ * @param client_ip address of the asking client
+ * @return a control integer for error, 
+ */
+int net_transmit_invit_answer(sockaddr_in client_ip);
+/**
+ * @brief change the status of a client
+ * @param ID Id of the client
+ * @return a control integer for error, 
+ */
+int net_set_status(int ID);
+/**
+ * @brief write in a file record for the player
+ * @param client_ip address of the client
+ * @param arg argument to change
+ * @param value new value
+ * @param incremente true if it's an operation to the current value, false if it's a total new value
+ * @return a control integer for file error, 
+ */
+void net_update_player_history(sockaddr_in client_ip, char *arg, int value, bool incremente);
 
 
 /*TODO in main and others :
