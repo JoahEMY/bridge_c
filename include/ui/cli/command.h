@@ -25,6 +25,7 @@ typedef struct
 } command_t;
 
 extern command_t command_table[];
+extern command_t sub_cmds[];
 
 /* --- Main Command Handlers --- */
 

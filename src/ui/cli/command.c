@@ -253,7 +253,8 @@ show_hand (int argc, char **argv, game_t **game)
   // pour l'instant affiche la main du joueur actuel
   (void)argc;
   (void)argv;
-  fprintf (stdout, "current player hand (%s):\n", direction_to_string(game_get_current_player(*game)));
+  fprintf (stdout, "current player hand (%s):\n",
+           direction_to_string (game_get_current_player (*game)));
   print_hand (*game_get_hand (*game, game_get_current_player (*game)));
   printf ("trump is %s \n", color_to_string ((*game)->trump));
   return 0;

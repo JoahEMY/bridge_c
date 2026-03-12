@@ -1,3 +1,4 @@
+#define _GNU_SOURCE
 #include "core/game.h"
 #include "ui/cli/cli.h"
 #include "ui/cli/command.h"
@@ -59,10 +60,10 @@ handle_game_action (game_t *g, char *arg)
       card_t card;
       if (parse_card (arg, &card))
         {
-          if (game_play_card (g, game_get_current_player (g), card)) 
-          {
-            return 1;
-          }
+          if (game_play_card (g, game_get_current_player (g), card))
+            {
+              return 1;
+            }
           fprintf (stderr, "ERROR: Invalid move\n");
         }
     }
@@ -113,19 +114,89 @@ execute_command (char *line, game_t **game)
   return 0;
 }
 
-char* search_in_history(const char* search) {
-  if (!search) {
-    return NULL;
-  }
-
-  HIST_ENTRY **hist_list = history_list();
-  if (hist_list) {
-    for (int i = history_length -1; i >= 0; i--) {
-      if (strncmp(hist_list[i]->line, search, strlen(search)) == 0) {
-        return hist_list[i]->line;
-      }
+char *
+search_in_history (const char *search)
+{
+  if (!search)
+    {
+      return NULL;
     }
-  }
+
+  HIST_ENTRY **hist_list = history_list ();
+  if (hist_list)
+    {
+      for (int i = history_length - 1; i >= 0; i--)
+        {
+          if (strncmp (hist_list[i]->line, search, strlen (search)) == 0)
+            {
+              return hist_list[i]->line;
+            }
+        }
+    }
+  return NULL;
+}
+
+char *
+command_generator (const char *text, int state)
+{
+  int list_index, len;
+  const char *name;
+
+  if (!state)
+    {
+      list_index = 0;
+      len = strlen (text);
+    }
+
+  while ((name = command_table[list_index].name))
+    {
+      list_index++;
+      if (strncmp (name, text, len) == 0)
+        {
+          return strdup (name);
+        }
+    }
+  return NULL;
+}
+
+char *
+sub_command_generator (const char *text, int state)
+{
+  int list_index, len;
+  const char *name;
+
+  if (!state)
+    {
+      list_index = 0;
+      len = strlen (text);
+    }
+
+  while ((name = sub_cmds[list_index].name))
+    {
+      list_index++;
+      if (strncmp (name, text, len) == 0)
+        {
+          return strdup (name);
+        }
+    }
+  return NULL;
+}
+
+char **
+command_completion (const char *text, int start, int end)
+{
+  (void)end;
+  rl_attempted_completion_over = 1;
+
+  if (start == 0)
+    {
+      return rl_completion_matches (text, command_generator);
+    }
+
+  if (start > 0 && strncmp (rl_line_buffer, "show", 4) == 0)
+    {
+      return rl_completion_matches (text, sub_command_generator);
+    }
   return NULL;
 }
 
@@ -150,25 +221,33 @@ launch_cli (config_info_t config)
       game = game_load (config.game_name);
     }
 
+  rl_attempted_completion_function = command_completion;
   while (!stop)
     {
       line = readline ("bridge> ");
 
       if (*line)
         {
-          if (line[0] == '+') {
-            char *search = line + 1; // pour sauter le +
-            char *found = search_in_history(search);
+          if (line[0] == '+')
+            {
+              char *search = line + 1; // pour sauter le +
+              char *found = search_in_history (search);
 
-            if (found) {
-              fprintf(stdout, "found in history : %s\n", found);
-            } else {
-              fprintf(stdout,"no command in history started with %s\n", search);
+              if (found)
+                {
+                  fprintf (stdout, "found in history : %s\n", found);
+                }
+              else
+                {
+                  fprintf (stdout, "no command in history started with %s\n",
+                           search);
+                }
             }
-          } else {
-            add_history(line); 
-            stop = execute_command (line, &game);
-          }
+          else
+            {
+              add_history (line);
+              stop = execute_command (line, &game);
+            }
         }
 
       free (line);
