@@ -87,4 +87,6 @@ int parse_card (char *play, card_t *played_card);
  */
 int parse_bid (char *str, int *level, color_t *strain);
 
+int tokenize (char *line, char **argv);
+
 #endif // UTILS_H

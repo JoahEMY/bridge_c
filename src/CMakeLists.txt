@@ -9,8 +9,25 @@ add_library(bridge_core STATIC
     core/bidding.c
 )
 
+add_library(bridge_ui_utils STATIC
+    ui/utils/utils.c
+)
+
+add_library(bridge_ui_cli STATIC
+    ui/cli/command.c
+    ui/cli/shell.c
+)
+
 target_include_directories(bridge_core PUBLIC
     ${CMAKE_SOURCE_DIR}/include
+)
+
+target_include_directories(bridge_ui_utils PUBLIC
+    ${CMAKE_SOURCE_DIR}/include/cli
+)
+
+target_include_directories(bridge_ui_cli PUBLIC
+    ${CMAKE_SOURCE_DIR}/include/cli
 )
 
 # Exécutable principal (CLI)
@@ -28,6 +45,7 @@ target_include_directories(bridge PRIVATE
 # On force le linkage de readline (shell.c l'utilise inconditionnellement)
 target_link_libraries(bridge
     bridge_core
+    bridge_ui_cli
     ${GTK4_LIBRARIES}
     readline
 )

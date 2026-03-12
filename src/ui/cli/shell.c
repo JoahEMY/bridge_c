@@ -11,20 +11,6 @@
 #include <string.h>
 
 static int
-tokenize (char *line, char **argv)
-{
-  int argc = 0;
-  char *token = strtok (line, " \n");
-  while (token && argc < MAX_ARGS - 1)
-    {
-      argv[argc++] = token;
-      token = strtok (NULL, " \n");
-    }
-  argv[argc] = NULL;
-  return argc;
-}
-
-static int
 handle_game_action (game_t *g, char *arg)
 {
   if (g->phase == PHASE_BIDDING)
