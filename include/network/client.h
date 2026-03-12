@@ -20,10 +20,10 @@
 //Not definitive network function
 
 //F38
-int join(sockaddr_in host_ip, uint16_t port);
+int join_server(char *host_ip, uint16_t port);
 int server_list();
-int quit(void);
-int ping(void);
+int quit_server(void);
+int ping_server(void);
 
 //F39
 int ask_player_list();
@@ -32,13 +32,13 @@ int ask_server_status();
 int ask_new_game_with(int ID[3]);
 
 //F40
-int invite(int ID);
+int game_invite(int ID);
 int ask_player_history(int ID);
-int accept(int ID);
-int decline(int ID);
-int cancel(int ID);
-int away(void);
-int back(void);
+int accept_game(int ID);
+int decline_game(int ID);
+int cancel_game(int ID);
+int away_status(void);
+int back_status(void);
 
 
 /*TODO in main and others :

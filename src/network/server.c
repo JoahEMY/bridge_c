@@ -15,10 +15,38 @@
 #include <unistd.h>
 
 //F38
+
+
+
 int server_start(uint16_t port)
 {
+    int s, connec, ret, yes = 1;
+    socklen_t len;
+    struct sockaddr_in server_addr, client_addr;
+
+
+    //create a tcp socket
+    s = socket(AF_INET, SOCK_STREAM, 0);
+    if(s == -1) return -1;
+
+    //bind it to my server address
+    ret = setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
+    if(ret == -1) return -1;
+    memset(&server_addr, 0, sizeof(server_addr));
+    server_addr.sin_family = AF_INET;
+    server_addr.sin_port = htons(port);
+    server_addr.sin_addr.s_addr = INADDR_ANY;
+    ret = bind(s, (struct sockaddr *)&server_addr, sizeof(server_addr));
+    if(ret == -1) return -1;
+
+    ret = listen(s, 10);
+    if(ret == -1) return -1;
+
     return 0;
+
 } 
+
+
 int server_stop(void)
 {
     return 0;
@@ -61,5 +89,5 @@ int set_status(struct sockaddr_in client_ip)
 } 
 void update_player_history(struct sockaddr_in client_ip)
 {
-    return 0;
+
 } 
