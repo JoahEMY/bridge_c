@@ -1,27 +1,29 @@
-# Documentation — Bridge en C
+# Documentation — Bridge in C
 
-Ce répertoire contient la configuration Doxygen pour générer la documentation
-de l'API du projet.
+This directory contains the Doxygen configuration to generate the project's API documentation.
 
-## Générer la documentation
+## Generating Documentation
+
+The documentation is integrated with the CMake build system.
 
 ```bash
-# Depuis la racine du projet
-doxygen docs/Doxyfile
+cd build
+cmake ..
+make docs
 ```
 
-La documentation HTML est générée dans `docs/generated/html/`.
-Ouvrir `docs/generated/html/index.html` dans un navigateur.
+The HTML documentation is generated in `build/docs/html/`.
+Open `build/docs/html/index.html` in a web browser.
 
-## Structure des modules
+## Module Structure
 
-| Module | Fichier | Description |
+| Module | File | Description |
 |---|---|---|
-| Types de base | `include/core/type.h` | Couleurs, directions, valeurs |
-| Cartes | `include/core/card.h` | Représentation d'une carte |
-| Joueur | `include/core/player.h` | Main et état d'un joueur |
-| Moteur de jeu | `include/core/game.h` | État global, pli, tour |
-| Enchères | `include/core/bidding.h` | Validation et contrat (F37) |
-| Historique | `include/core/history.h` | Écriture F25 |
-| Config | `include/core/config.h` | Fichier `.bridgerc` |
-| CLI | `include/ui/cli/cli.h` | Interface ligne de commande |
+| Basic Types | `include/core/type.h` | Colors, directions, values |
+| Cards | `include/core/card.h` | Card representation |
+| Player | `include/core/player.h` | Hand and player state |
+| Game Engine | `include/core/game.h` | Global state, tricks, turns |
+| Bidding | `include/core/bidding.h` | Validation and contract |
+| History | `include/core/history.h` | History writing |
+| Configuration | `include/core/config.h` | `.bridgerc` file |
+| CLI | `include/ui/cli/cli.h` | Command line interface |

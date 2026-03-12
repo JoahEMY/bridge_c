@@ -1,4 +1,4 @@
-# BINDIR permet aux tests CLI de trouver l'exécutable bridge au runtime
+# BINDIR allows CLI tests to find the bridge executable at runtime
 add_compile_definitions(BINDIR="${CMAKE_BINARY_DIR}")
 
 
@@ -37,3 +37,11 @@ target_link_libraries(test_history
     GTest::gtest_main
 )
 add_test(NAME test_history COMMAND test_history)
+
+# Tests for bidding logic (F37)
+add_executable(test_bidding test_bidding.cpp)
+target_link_libraries(test_bidding
+    bridge_core
+    GTest::gtest_main
+)
+add_test(NAME test_bidding COMMAND test_bidding)

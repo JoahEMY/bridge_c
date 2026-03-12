@@ -1,4 +1,4 @@
-# Core library (moteur de jeu, sans main) — F11 + F7
+# Core library (game engine, without main) — F11 + F7
 add_library(bridge_core STATIC
     core/card.c
     core/player.c
@@ -13,7 +13,7 @@ target_include_directories(bridge_core PUBLIC
     ${CMAKE_SOURCE_DIR}/include
 )
 
-# Exécutable principal (CLI)
+# Main executable (CLI)
 add_executable(bridge
     main.c
     ui/cli/shell.c
@@ -24,7 +24,7 @@ target_include_directories(bridge PRIVATE
     ${CMAKE_SOURCE_DIR}/include
 )
 
-# On force le linkage de readline (shell.c l'utilise inconditionnellement)
+# Force readline linkage (shell.c uses it unconditionally)
 target_link_libraries(bridge
     bridge_core
     ${GTK4_LIBRARIES}

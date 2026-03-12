@@ -94,7 +94,7 @@ hand_to_string (hand_t hand)
     {
       for (value_t value = TWO; value <= ACE; value++)
         {
-          if (hand.suits[color] |= value)
+          if (hand.suits[color] & card_to_bit (value))
             {
               strcat (hand_str, color_to_string (color));
               strcat (hand_str, "-");

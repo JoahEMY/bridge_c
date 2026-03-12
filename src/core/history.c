@@ -285,7 +285,7 @@ write_bidding (FILE *f, const game_t *state)
 
       fprintf (f, ";");
 
-      /* Newline after every complete round (4 bids = 1 tour de table) */
+      /* Newline after every complete round (4 bids) */
       if ((i + 1) % 4 == 0)
         fprintf (f, "\n");
       else

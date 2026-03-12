@@ -12,9 +12,9 @@ typedef int (*command_func_t) (int argc, char **argv, game_t **game);
 
 typedef struct
 {
-  const char *name;        /** Nom de la commande (ex: "new") */
-  command_func_t function; /** La fonction à appeler */
-  const char *description; // Texte d'aide
+  const char *name;        /** Command name (e.g., "new") */
+  command_func_t function; /** The function to call */
+  const char *description; // Help text
 } command_t;
 
 int cmd_new (int argc, char *argv[], game_t **game);

@@ -9,7 +9,7 @@
 
 #include "core/config.h"
 
-/* Lance l'interface en ligne de commande */
+/* Launches the command line interface */
 int launch_cli (config_info_t config);
 
 #endif // CLI_H

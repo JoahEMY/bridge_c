@@ -11,25 +11,25 @@
 
 command_t command_table[] = {
   { "new", cmd_new,
-    "new [ARGS] : Lance une nouvelle partie, si des arguments sont ajoutés il "
-    "est possible de jouer contre une IA, de choisir sa couleur, etc." },
-  { "help", cmd_help, "help [CMD] : Affiche l’aide du shell ou de ’CMD’." },
-  { "quit", cmd_quit, "quit : Quitte le programme." },
-  { "load", cmd_load, "load FILE : Charge une partie depuis un fichier." },
-  { "save", cmd_save, "save FILE : Sauvegarde la partie en cours." },
-  { "shuffle", cmd_shuffle, "shuffle : Mélange les cartes du jeu." },
-  { "hint", cmd_hint, "hint : Affiche un conseil pour le coup à jouer." },
-  { "undo", cmd_undo, "undo [N] : Annule le dernier coup joué (ou les N)." },
-  { "redo", cmd_redo, "redo [N] : Rejoue le dernier coup annulé (ou les N)." },
+    "new [ARGS] : Starts a new game. Optional arguments allow playing "
+    "against an AI, choosing color, etc." },
+  { "help", cmd_help, "help [CMD] : Displays help for the shell or for 'CMD'." },
+  { "quit", cmd_quit, "quit : Exits the program." },
+  { "load", cmd_load, "load FILE : Loads a game from a file." },
+  { "save", cmd_save, "save FILE : Saves the current game." },
+  { "shuffle", cmd_shuffle, "shuffle : Shuffles the cards in the deck." },
+  { "hint", cmd_hint, "hint : Displays a hint for the next move." },
+  { "undo", cmd_undo, "undo [N] : Undoes the last move (or the last N moves)." },
+  { "redo", cmd_redo, "redo [N] : Redoes the last undone move (or the last N moves)." },
   { "show", cmd_show,
-    "show hand : Affiche la main actuelle du joueur.\n"
-    "show score : Affiche le score actuel des joueurs.\n"
-    "show history : Affiche l’historique des coups joués.\n"
-    "show configuration : Affiche la configuration." },
+    "show hand : Displays the current player's hand.\n"
+    "show score : Displays the current scores.\n"
+    "show history : Displays the move history.\n"
+    "show configuration : Displays the configuration." },
   { "set", cmd_set,
-    "set PARAM=VALUE : Change la configuration courante, par exemple : ’set "
-    "debug = true’." },
-  { NULL, NULL, NULL } // Sentinelle pour marquer la fin
+    "set PARAM=VALUE : Changes the current configuration, e.g., 'set "
+    "debug = true'." },
+  { NULL, NULL, NULL } // Sentinel to mark the end
 };
 
 int
@@ -250,20 +250,20 @@ sub_command_t sub_cmds[] = { { "hand", show_hand },
 void
 show_hand (game_t *game)
 {
-  // pour l'instant affiche la main du joueur actuel
+  // For now, displays the current player's hand
   fprintf (
-      stdout, "current player hand : %s\n",
+      stdout, "Current player hand: %s\n",
       hand_to_string (*game_get_hand (game, game_get_current_player (game))));
 }
 
 void
 show_score (game_t *game)
 {
-  fprintf (stdout, "current scores are :\n");
-  fprintf (stdout, "NORTH : %d\n", game->player_list[NORTH].tricks_won);
-  fprintf (stdout, "EAST : %d\n", game->player_list[EAST].tricks_won);
-  fprintf (stdout, "SOUTH : %d\n", game->player_list[SOUTH].tricks_won);
-  fprintf (stdout, "WEST : %d\n", game->player_list[WEST].tricks_won);
+  fprintf (stdout, "Current scores are:\n");
+  fprintf (stdout, "NORTH: %d\n", game->player_list[NORTH].tricks_won);
+  fprintf (stdout, "EAST: %d\n", game->player_list[EAST].tricks_won);
+  fprintf (stdout, "SOUTH: %d\n", game->player_list[SOUTH].tricks_won);
+  fprintf (stdout, "WEST: %d\n", game->player_list[WEST].tricks_won);
 }
 
 int
@@ -337,8 +337,8 @@ execute_command (char *line, game_t **game)
         }
     }
   fprintf (stderr,
-           "ERROR : Unknown command %s. Type 'help' to see all suported "
-           "command\n",
+           "ERROR: Unknown command %s. Type 'help' to see all supported "
+           "commands\n",
            argv[0]);
   return 0;
 }
