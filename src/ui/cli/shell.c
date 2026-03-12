@@ -53,7 +53,7 @@ handle_game_action (game_t *g, char *arg)
           fprintf (stderr, "ERROR: Invalid move\n");
         }
     }
-  return -1; // Rien n'a matché
+  return -1; // No match found
 }
 
 int
@@ -216,16 +216,16 @@ launch_cli (config_info_t config)
         {
           if (line[0] == '+')
             {
-              char *search = line + 1; // pour sauter le +
+              char *search = line + 1; // skip the +
               char *found = search_in_history (search);
 
               if (found)
                 {
-                  fprintf (stdout, "found in history : %s\n", found);
+                  fprintf (stdout, "found in history: %s\n", found);
                 }
               else
                 {
-                  fprintf (stdout, "no command in history started with %s\n",
+                  fprintf (stdout, "no command in history starting with %s\n",
                            search);
                 }
             }

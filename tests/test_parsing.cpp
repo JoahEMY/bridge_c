@@ -3,12 +3,12 @@
 extern "C"
 {
 #include "core/game.h"
-#include "ui/utils/utils.h"
 #include "ui/cli/command.h"
+#include "ui/utils/utils.h"
 }
 
 // ============================================================================
-// parse_bid Test
+// parse_bid Tests
 // ============================================================================
 
 TEST (ParseBid, ValidBids)
@@ -16,17 +16,17 @@ TEST (ParseBid, ValidBids)
   int level;
   color_t suit;
 
-  // Test d'une enchère classique
+  // Test of a classic bid
   EXPECT_EQ (parse_bid ((char *)"1H", &level, &suit), 1);
   EXPECT_EQ (level, 1);
   EXPECT_EQ (suit, HEART);
 
-  // Test des limites (Niveau max et Sans Atout)
+  // Test limits (Max level and No Trump)
   EXPECT_EQ (parse_bid ((char *)"7NT", &level, &suit), 1);
   EXPECT_EQ (level, 7);
   EXPECT_EQ (suit, NO_TRUMP);
 
-  // Test d'une autre couleur
+  // Test another color
   EXPECT_EQ (parse_bid ((char *)"4C", &level, &suit), 1);
   EXPECT_EQ (level, 4);
   EXPECT_EQ (suit, CLUB);
@@ -37,14 +37,14 @@ TEST (ParseBid, InvalidBids)
   int level;
   color_t suit;
 
-  // Niveau hors limites
+  // Level out of bounds
   EXPECT_EQ (parse_bid ((char *)"8H", &level, &suit), 0);
   EXPECT_EQ (parse_bid ((char *)"0S", &level, &suit), 0);
 
-  // Couleur inexistante
+  // Non-existent color
   EXPECT_EQ (parse_bid ((char *)"1Z", &level, &suit), 0);
 
-  // Format inversé ou incomplet
+  // Inverted or incomplete format
   EXPECT_EQ (parse_bid ((char *)"H1", &level, &suit), 0);
   EXPECT_EQ (parse_bid ((char *)"1", &level, &suit), 0);
   EXPECT_EQ (parse_bid ((char *)"", &level, &suit), 0);
@@ -58,17 +58,17 @@ TEST (ParseCard, ValidCards)
 {
   card_t card;
 
-  // Test d'une carte normale
+  // Test of a normal card
   EXPECT_EQ (parse_card ((char *)"2S", &card), 1);
   EXPECT_EQ (card.value, 2); // 2
   EXPECT_EQ (card.color, SPADE);
 
-  // Test d'une carte à deux chiffres (10)
+  // Test of a two-digit card (10)
   EXPECT_EQ (parse_card ((char *)"10D", &card), 1);
   EXPECT_EQ (card.value, 10);
   EXPECT_EQ (card.color, DIAMOND);
 
-  // Test des têtes (As, Roi, etc.)
+  // Test heads (Ace, King, etc.)
   EXPECT_EQ (parse_card ((char *)"AH", &card), 1);
   EXPECT_EQ (card.value, ACE);
   EXPECT_EQ (card.color, HEART);
@@ -82,14 +82,14 @@ TEST (ParseCard, InvalidCards)
 {
   card_t card;
 
-  // Carte qui n'existe pas
+  // Card that doesn't exist
   EXPECT_EQ (parse_card ((char *)"1H", &card), 0);
   EXPECT_EQ (parse_card ((char *)"11S", &card), 0);
 
-  // Couleur invalide
+  // Invalid color
   EXPECT_EQ (parse_card ((char *)"10X", &card), 0);
 
-  // Inversions ou chaînes trop courtes/longues
+  // Inversions or strings too short/long
   EXPECT_EQ (parse_card ((char *)"H10", &card), 0);
   EXPECT_EQ (parse_card ((char *)"A", &card), 0);
   EXPECT_EQ (parse_card ((char *)"100H", &card), 0);
@@ -101,7 +101,8 @@ TEST (ParseCard, InvalidCards)
 
 TEST (UtilsTest, TokenizeCheck)
 {
-  char input[] = "  show   hand  "; // Multiples espaces et espaces en début/fin
+  char input[]
+      = "  show   hand  "; // Multiple spaces and leading/trailing spaces
   char *argv[MAX_ARGS];
 
   int argc = tokenize (input, argv);
@@ -109,5 +110,5 @@ TEST (UtilsTest, TokenizeCheck)
   ASSERT_EQ (argc, 2);
   EXPECT_STREQ (argv[0], "show");
   EXPECT_STREQ (argv[1], "hand");
-  EXPECT_EQ (argv[2], nullptr); // Vérifie la sentinelle NULL
+  EXPECT_EQ (argv[2], nullptr); // Verify NULL sentinel
 }
