@@ -1,4 +1,5 @@
 #include "ui/utils/utils.h"
+#include "ui/cli/command.h"
 
 const char *S_CLUB = "C";
 const char *S_DIAMOND = "D";
@@ -245,4 +246,18 @@ parse_bid (char *str, int *level, color_t *strain)
     }
 
   return 0;
+}
+
+int
+tokenize (char *line, char **argv)
+{
+  int argc = 0;
+  char *token = strtok (line, " \n");
+  while (token && argc < MAX_ARGS - 1)
+    {
+      argv[argc++] = token;
+      token = strtok (NULL, " \n");
+    }
+  argv[argc] = NULL;
+  return argc;
 }

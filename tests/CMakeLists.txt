@@ -37,3 +37,13 @@ target_link_libraries(test_history
     GTest::gtest_main
 )
 add_test(NAME test_history COMMAND test_history)
+
+# Tests for parsing section
+add_executable(test_parsing test_parsing.cpp)
+target_link_libraries(test_parsing
+    bridge_ui_utils
+    bridge_ui_cli
+    bridge_core
+    GTest::gtest_main
+)
+add_test(NAME test_parsing COMMAND test_parsing)

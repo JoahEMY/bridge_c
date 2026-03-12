@@ -8,8 +8,8 @@
 #include "core/card.h"
 #include "core/player.h"
 #include "core/sort.h"
-#include <stdlib.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 // ============================================================================
 // Utilitaires
@@ -441,22 +441,24 @@ game_get_played_tricks (const game_t *state, int *count)
 bool
 game_add_bid (game_t *state, bid_t bid)
 {
-  if (state->phase != PHASE_BIDDING) {
-    fprintf(stderr,"ERROR : not bidding phase\n");
-    return false;
-  }
+  if (state->phase != PHASE_BIDDING)
+    {
+      fprintf (stderr, "ERROR : not bidding phase\n");
+      return false;
+    }
 
-  if (state->bid_count >= BRIDGE_MAX_BIDS) {
-    fprintf(stderr,"ERROR : max bid exceded\n");
-    return false;
-  }
-
+  if (state->bid_count >= BRIDGE_MAX_BIDS)
+    {
+      fprintf (stderr, "ERROR : max bid exceded\n");
+      return false;
+    }
 
   bid.bidder = state->current_player;
-  if (!bidding_is_valid (state->bids, state->bid_count, bid)) {
-    fprintf(stderr,"ERROR : bid invalid\n");
-    return false;
-  }
+  if (!bidding_is_valid (state->bids, state->bid_count, bid))
+    {
+      fprintf (stderr, "ERROR : bid invalid\n");
+      return false;
+    }
 
   state->bids[state->bid_count++] = bid;
   state->current_player = get_next_player (state->current_player);
