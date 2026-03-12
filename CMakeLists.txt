@@ -75,6 +75,17 @@ add_custom_target(format
     COMMENT "Formatting code with clang-format (GNU Style)"
 )
 
+# --- Automatic Git Hook Installation ---
+if(EXISTS "${CMAKE_SOURCE_DIR}/.git")
+    configure_file(
+        "${CMAKE_SOURCE_DIR}/scripts/pre-commit"
+        "${CMAKE_SOURCE_DIR}/.git/hooks/pre-commit"
+        COPYONLY
+    )
+    # Ensure it's executable for everyone
+    execute_process(COMMAND chmod +x "${CMAKE_SOURCE_DIR}/.git/hooks/pre-commit")
+endif()
+
 # --- Documentation with Doxygen ---
 option(BUILD_DOC "Build documentation" ON)
 
