@@ -65,8 +65,33 @@ if ("${CMAKE_BUILD_TYPE}" STREQUAL "Coverage")
 endif()
 
 # --- Intégration de clang-format ---
-file(GLOB_RECURSE ALL_SOURCE_FILES *.c *.h)
+file(GLOB_RECURSE ALL_SOURCE_FILES
+    "${CMAKE_SOURCE_DIR}/src/*.c"
+    "${CMAKE_SOURCE_DIR}/src/*.h"
+    "${CMAKE_SOURCE_DIR}/include/*.h"
+)
 add_custom_target(format
     COMMAND clang-format -i ${ALL_SOURCE_FILES}
     COMMENT "Formatting code with clang-format (GNU Style)"
 )
+
+# --- Documentation avec Doxygen ---
+option(BUILD_DOC "Build documentation" ON)
+
+find_package(Doxygen)
+if (DOXYGEN_FOUND)
+    set(DOXYGEN_IN  ${CMAKE_CURRENT_SOURCE_DIR}/docs/Doxyfile.in)
+    set(DOXYGEN_OUT ${CMAKE_CURRENT_BINARY_DIR}/Doxyfile)
+
+    configure_file(${DOXYGEN_IN} ${DOXYGEN_OUT} @ONLY)
+    message("Doxygen build started")
+
+    add_custom_target(docs ALL
+        COMMAND ${DOXYGEN_EXECUTABLE} ${DOXYGEN_OUT}
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+        COMMENT "Generating API documentation with Doxygen"
+        VERBATIM)
+else (DOXYGEN_FOUND)
+    message("Doxygen not found — install it to generate the documentation")
+endif (DOXYGEN_FOUND)
+
