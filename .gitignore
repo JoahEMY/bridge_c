@@ -42,3 +42,6 @@ compile_commands.json
 
 # --- Documentation ---
 docs/generated/
+
+# --- Coverage ---
+coverage/

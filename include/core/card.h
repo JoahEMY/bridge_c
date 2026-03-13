@@ -92,18 +92,18 @@ int hand_count (const hand_t *hand);
  * @brief Check if two cards have the same color and value
  */
 
-bool is_equal (card_t card1, card_t card2);
+bool card_is_equal (card_t card1, card_t card2);
 
 /**
  * @brief Compare two card values for hand sorting
  */
 
-bool value_is_superior (card_t card1, card_t card2);
+bool card_value_superior (card_t card1, card_t card2);
 
 /**
  * @brief Determine the best card for a trick considering the trump suit
  */
 
-bool best_card (card_t card1, card_t card2, color_t trump);
+bool card_best (card_t card1, card_t card2, color_t trump);
 
 #endif // CARD_H

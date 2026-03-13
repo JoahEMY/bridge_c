@@ -171,7 +171,7 @@ dir_name (direction_t d)
     }
 }
 
-/** Build a compact card string "ValeurCouleur" (e.g. "AS", "10H"). */
+/** Build a compact card string "ValueSuit" (e.g. "AS", "10H"). */
 static char *
 card_compact (card_t card, char buf[5])
 {
@@ -224,7 +224,7 @@ history_write (FILE *f, const game_t *state, int deal_num)
 /**
  * Write the contract header line:
  *   0. 4H N: 0 0 NS Vuln
- * Format: <deal_num>. <level><trump> <dealer_char>: 0 0 <vuln>
+ * Format: [deal_num]. [level][trump] [dealer_char]: 0 0 [vuln]
  */
 static void
 write_header (FILE *f, const game_t *state, int deal_num)

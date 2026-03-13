@@ -301,7 +301,7 @@ game_play_card (game_t *state, direction_t player, card_t card)
  * @param state Current game state
  * @return Direction of the player who won the trick
  *
- * Compares all 4 cards in the current trick using best_card()
+ * Compares all 4 cards in the current trick using card_best()
  * from card.c, which implements Bridge rules (trump precedence,
  * higher value in same suit, lead card wins if different suits).
  */
@@ -320,7 +320,7 @@ game_trick_winner (const game_t *state)
         continue;
       if (state->current_trick.cards[i].id == -1)
         continue;
-      if (!best_card (winning_card, state->current_trick.cards[i],
+      if (!card_best (winning_card, state->current_trick.cards[i],
                       state->trump))
         {
           winning_card = state->current_trick.cards[i];
@@ -361,7 +361,7 @@ game_is_finished (const game_t *state)
 int
 game_calculate_score (const game_t *state)
 {
-  // TODO change this to the real scoring system but keep the tricks trakcer
+  // TODO change this to the real scoring system but keep the tricks tracker
   // somewhere else Full scoring requires contract, vulnerability, overtricks,
   // etc.
   return state->player_list[NORTH].tricks_won

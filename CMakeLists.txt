@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.10)
 project(BridgeGame C CXX)  # C++ added for GoogleTest
 
-# --- Configuration du Standard C11 ---
+# --- C11 Standard Configuration ---
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
@@ -18,11 +18,11 @@ endif()
 # --- Place executables at the build root ---
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 
-# --- Options de compilation ---
-# On active les warnings pour garantir un code sans crash [Besoin 1.1]
+# --- Compilation Options ---
+# Enable warnings to ensure crash-free code [Requirement 1.1]
 add_compile_options(-Wall -Wextra -Werror)
 
-# --- Inclusion des répertoires ---
+# --- Include Directories ---
 include_directories(include)
 
 # --- GoogleTest 1.15.2 via FetchContent ---
@@ -45,8 +45,8 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
   set(CMAKE_MODULE_LINKER_FLAGS_COVERAGE "${CMAKE_MODULE_LINKER_FLAGS_DEBUG} --coverage")
 endif()
 
-# --- Sous-répertoires ---
-# On sépare la logique (librairie) de l'exécutable pour faciliter les tests
+# --- Subdirectories ---
+# Separate logic (library) from executable to facilitate testing
 include(CTest)
 include(GoogleTest)
 enable_testing()
@@ -64,11 +64,12 @@ if ("${CMAKE_BUILD_TYPE}" STREQUAL "Coverage")
   )
 endif()
 
-# --- Intégration de clang-format ---
+# --- clang-format Integration ---
 file(GLOB_RECURSE ALL_SOURCE_FILES
     "${CMAKE_SOURCE_DIR}/src/*.c"
     "${CMAKE_SOURCE_DIR}/src/*.h"
     "${CMAKE_SOURCE_DIR}/include/*.h"
+    "${CMAKE_SOURCE_DIR}/tests/*.cpp"
 )
 add_custom_target(format
     COMMAND clang-format -i ${ALL_SOURCE_FILES}
