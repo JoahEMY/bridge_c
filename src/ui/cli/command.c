@@ -1,5 +1,6 @@
 #include "ui/cli/command.h"
 #include "core/game.h"
+#include "core/save.h"
 #include "ui/cli/cli.h"
 #include "ui/utils/utils.h"
 
@@ -93,7 +94,7 @@ cmd_quit (int argc, char **argv, game_t **game)
                   break;
                 }
               filepath[strcspn (filepath, "\n")] = '\0';
-              if (game_save (*game, filepath) == 0)
+              if (save_to_file (*game, filepath))
                 {
                   success = 1;
                 }
@@ -127,13 +128,28 @@ cmd_load (int argc, char **argv, game_t **game)
       return 0;
     }
 
-  if (*game != NULL)
+  game_t *temp_game = game_new ();
+  if (temp_game == NULL)
     {
-      game_free (*game);
+      fprintf (stderr, "ERROR: Memory allocation failed\n");
+      return 0;
     }
 
   fprintf (stdout, "%s\n", argv[0]);
-  *game = game_load (argv[1]);
+  if (load_from_file (temp_game, argv[1]))
+    {
+      /* SUCCESS : Pointer Swap */
+      if (*game != NULL)
+        game_free (*game);
+      *game = temp_game;
+      fprintf (stdout, "Game loaded successfully!\n");
+    }
+  else
+    {
+      /* FAILURE : Cleanup temporary game, keep current game */
+      game_free (temp_game);
+      fprintf (stderr, "ERROR: Failed to load game from '%s'\n", argv[1]);
+    }
 
   return 0;
 }
@@ -148,8 +164,7 @@ cmd_save (int argc, char **argv, game_t **game)
     }
 
   fprintf (stdout, "%s\n", argv[0]);
-
-  return game_save (*game, argv[1]);
+  return save_to_file (*game, argv[1]);
 }
 
 int
