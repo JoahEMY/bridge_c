@@ -53,4 +53,16 @@ typedef enum color
   NO_TRUMP /** Only used for bidding and trump, not for individual cards. */
 } color_t;
 
+/**
+ * @enum vulnerability_t
+ * @brief Vulnerability state for the current deal (F24).
+ */
+typedef enum vulnerability
+{
+  VULN_NONE, /** Neither side vulnerable. */
+  VULN_NS,   /** North-South vulnerable. */
+  VULN_EW,   /** East-West vulnerable. */
+  VULN_ALL   /** Both sides vulnerable. */
+} vulnerability_t;
+
 #endif /* TYPE_H */
