@@ -13,7 +13,7 @@
  * @brief Initialize random number generator.
  * @param seed Seed value. If 0, uses time(NULL) ^ getpid() for variety.
  */
-void
+unsigned int
 random_init (unsigned int seed)
 {
   if (seed == 0)
@@ -22,6 +22,7 @@ random_init (unsigned int seed)
       seed = (unsigned int)(time (NULL) ^ getpid ());
     }
   srand (seed);
+  return seed;
 }
 
 /**

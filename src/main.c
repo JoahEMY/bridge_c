@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "core/random.h"
 #include "ui/cli/cli.h"
 #include "ui/utils/utils.h"
 
@@ -21,6 +22,7 @@ main (int argc, char *argv[])
 {
   config_info_t config = { false, false, NULL };
   init_symbols ();
+  random_init (0);
 
   int opt;
   static struct option long_options[] = { { "help", no_argument, 0, 'h' },
