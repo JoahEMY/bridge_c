@@ -125,7 +125,7 @@ print_hand (hand_t hand)
     {
       if (hand.suits[color] != 0)
         {
-          fprintf (stdout, "%s :", color_to_string (color));
+          fprintf (stdout, "%s:", color_to_string (color));
           for (value_t value = TWO; value <= ACE; value++)
             {
 

@@ -44,7 +44,7 @@ main (int argc, char *argv[])
           config.verbose = true;
           break;
         case 'd':
-          printf ("Showingvoid debug messages\n");
+          printf ("Showing debug messages\n");
           config.debug = true;
           break;
         default:

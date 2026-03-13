@@ -1,7 +1,7 @@
 /**
  * @file config.h
- * @brief configuration informations
- * @details this file manages the configurations information for every part of
+ * @brief configuration information
+ * @details this file manages the configuration information for every part of
  * the game, be it interfaces, games, ia, etc.
  */
 

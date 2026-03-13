@@ -11,25 +11,26 @@
 
 command_t command_table[] = {
   { "new", cmd_new,
-    "new [ARGS] : Lance une nouvelle partie, si des arguments sont ajoutés il "
-    "est possible de jouer contre une IA, de choisir sa couleur, etc." },
-  { "help", cmd_help, "help [CMD] : Affiche l’aide du shell ou de ’CMD’." },
-  { "quit", cmd_quit, "quit : Quitte le programme." },
-  { "load", cmd_load, "load FILE : Charge une partie depuis un fichier." },
-  { "save", cmd_save, "save FILE : Sauvegarde la partie en cours." },
-  { "shuffle", cmd_shuffle, "shuffle : Mélange les cartes du jeu." },
-  { "hint", cmd_hint, "hint : Affiche un conseil pour le coup à jouer." },
-  { "undo", cmd_undo, "undo [N] : Annule le dernier coup joué (ou les N)." },
-  { "redo", cmd_redo, "redo [N] : Rejoue le dernier coup annulé (ou les N)." },
+    "new [ARGS]: Starts a new game. If arguments are added, it is "
+    "possible to play against an AI, choose your color, etc." },
+  { "help", cmd_help, "help [CMD]: Displays help for the shell or for 'CMD'." },
+  { "quit", cmd_quit, "quit: Quits the program." },
+  { "load", cmd_load, "load FILE: Loads a game from a file." },
+  { "save", cmd_save, "save FILE: Saves the current game." },
+  { "shuffle", cmd_shuffle, "shuffle: Shuffles the deck." },
+  { "hint", cmd_hint, "hint: Displays a tip for the move to play." },
+  { "undo", cmd_undo, "undo [N]: Undoes the last move (or the last N)." },
+  { "redo", cmd_redo,
+    "redo [N]: Redoes the last undone move (or the last N)." },
   { "show", cmd_show,
-    "show hand : Affiche la main actuelle du joueur.\n"
-    "show score : Affiche le score actuel des joueurs.\n"
-    "show history : Affiche l’historique des coups joués.\n"
-    "show configuration : Affiche la configuration." },
+    "show hand: Displays the player's current hand.\n"
+    "show score: Displays the players' current score.\n"
+    "show history: Displays the history of moves played.\n"
+    "show configuration: Displays the configuration." },
   { "set", cmd_set,
-    "set PARAM=VALUE : Change la configuration courante, par exemple : ’set "
-    "debug = true’." },
-  { NULL, NULL, NULL } // Marquage de fin
+    "set PARAM=VALUE: Changes the current configuration, for example: 'set "
+    "debug = true'." },
+  { NULL, NULL, NULL } // End marker
 };
 
 int
@@ -187,7 +188,7 @@ cmd_undo (int argc, char **argv, game_t **game)
 
       if (undo_num <= 0)
         {
-          fprintf (stderr, "ERROR : invalid number of undo\n");
+          fprintf (stderr, "ERROR: invalid number of undo\n");
         }
     }
 
@@ -197,7 +198,7 @@ cmd_undo (int argc, char **argv, game_t **game)
     {
       if (game_undo (&game_copy) != 0)
         {
-          fprintf (stderr, "ERROR : something went wrong in the undo\n");
+          fprintf (stderr, "ERROR: something went wrong in the undo\n");
           break;
         }
     }
@@ -222,7 +223,7 @@ cmd_redo (int argc, char **argv, game_t **game)
 
       if (redo_num <= 0)
         {
-          fprintf (stderr, "ERROR : invalid number of redo\n");
+          fprintf (stderr, "ERROR: invalid number of redo\n");
         }
     }
 
@@ -232,7 +233,7 @@ cmd_redo (int argc, char **argv, game_t **game)
     {
       if (game_redo (&game_copy) != 0)
         {
-          fprintf (stderr, "ERROR : something went wrong in the redo\n");
+          fprintf (stderr, "ERROR: something went wrong in the redo\n");
           break;
         }
     }
@@ -250,7 +251,7 @@ command_t sub_cmds[] = { { "hand", show_hand, NULL },
 int
 show_hand (int argc, char **argv, game_t **game)
 {
-  // pour l'instant affiche la main du joueur actuel
+  // For now, displays the current player's hand
   (void)argc;
   (void)argv;
   fprintf (stdout, "current player hand (%s):\n",
@@ -265,7 +266,7 @@ show_score (int argc, char **argv, game_t **game)
 {
   (void)argc;
   (void)argv;
-  fprintf (stdout, "current scores are :\n");
+  fprintf (stdout, "current scores are:\n");
   fprintf (stdout, "NORTH : %d\n", (*game)->player_list[NORTH].tricks_won);
   fprintf (stdout, "EAST : %d\n", (*game)->player_list[EAST].tricks_won);
   fprintf (stdout, "SOUTH : %d\n", (*game)->player_list[SOUTH].tricks_won);

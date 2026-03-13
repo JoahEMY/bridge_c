@@ -41,5 +41,7 @@ compile_commands.json
 .idea/
 
 # --- Documentation ---
-docs/html/
-docs/latex/
+docs/generated/
+
+# --- Coverage ---
+coverage/

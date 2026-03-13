@@ -1,7 +1,7 @@
 /**
  * @file random.c
  * @brief Random number generator with proper seeding (F6).
- * @note F6 TODO par gregory
+ * @note F6 TODO by Gregory
  */
 
 #include "core/random.h"
