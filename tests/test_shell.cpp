@@ -56,7 +56,7 @@ TEST (ShellTest, PlayPhaseCoverage)
   // 2. Injecter l'As de Pique
   card_t card = card_create (SPADE, ACE);
   player_t player = game->player_list[game->current_player];
-  player_add_card(&player, card);
+  player_add_card (&player, card);
 
   // On accède au tableau de mains du joueur actuel pour la couleur Pique
   char card_valid[] = "AS";

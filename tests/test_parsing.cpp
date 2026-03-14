@@ -7,7 +7,6 @@ extern "C"
 #include "ui/utils/utils.h"
 }
 
-
 // ============================================================================
 // parse_bid Tests
 // ============================================================================
@@ -17,22 +16,22 @@ TEST (ParseBid, ValidBids)
   int level;
   color_t suit;
   config_info_t config = { false, false, nullptr };
-  
+
   // Test of a classic bid
   EXPECT_EQ (parse_bid ((char *)"1H", &level, &suit, &config), 1);
   EXPECT_EQ (level, 1);
   EXPECT_EQ (suit, HEART);
-  
+
   // Test limits (Max level and No Trump)
   EXPECT_EQ (parse_bid ((char *)"7NT", &level, &suit, &config), 1);
   EXPECT_EQ (level, 7);
   EXPECT_EQ (suit, NO_TRUMP);
-  
+
   // Test another color
   EXPECT_EQ (parse_bid ((char *)"4C", &level, &suit, &config), 1);
   EXPECT_EQ (level, 4);
   EXPECT_EQ (suit, CLUB);
-  
+
   // More testing for coverage
   EXPECT_EQ (parse_bid ((char *)"1D", &level, &suit, &config), 1);
   EXPECT_EQ (suit, DIAMOND);
@@ -44,15 +43,15 @@ TEST (ParseBid, InvalidBids)
 {
   int level;
   color_t suit;
-  config_info_t config = {false ,false, nullptr};
-  
+  config_info_t config = { false, false, nullptr };
+
   // Level out of bounds
   EXPECT_EQ (parse_bid ((char *)"8H", &level, &suit, &config), 0);
   EXPECT_EQ (parse_bid ((char *)"0S", &level, &suit, &config), 0);
-  
+
   // Non-existent color
   EXPECT_EQ (parse_bid ((char *)"1Z", &level, &suit, &config), 0);
-  
+
   // Inverted or incomplete format
   EXPECT_EQ (parse_bid ((char *)"H1", &level, &suit, &config), 0);
   EXPECT_EQ (parse_bid ((char *)"1", &level, &suit, &config), 0);
@@ -64,17 +63,17 @@ TEST (ParseBid, CoverageFull)
   int level;
   color_t suit;
   config_info_t config_d = { false, true, nullptr }; // Debug ON
-  
+
   // Allume les branches de succès
   EXPECT_EQ (parse_bid ((char *)"1H", &level, &suit, &config_d), 1);
   EXPECT_EQ (parse_bid ((char *)"7NT", &level, &suit, &config_d), 1);
-  
+
   // Allume la branche "too short"
   EXPECT_EQ (parse_bid ((char *)"1", &level, &suit, &config_d), 0);
-  
+
   // Allume la branche "invalid level"
   EXPECT_EQ (parse_bid ((char *)"9H", &level, &suit, &config_d), 0);
-  
+
   // Allume la branche "invalid strain"
   EXPECT_EQ (parse_bid ((char *)"1Z", &level, &suit, &config_d), 0);
 }
@@ -86,27 +85,27 @@ TEST (ParseBid, CoverageFull)
 TEST (ParseCard, ValidCards)
 {
   card_t card;
-  config_info_t config = {false ,false, nullptr};
-  
+  config_info_t config = { false, false, nullptr };
+
   // Test of a normal card
   EXPECT_EQ (parse_card ((char *)"2S", &card, &config), 1);
   EXPECT_EQ (card.value, 2);
   EXPECT_EQ (card.color, SPADE);
-  
+
   // Test of a two-digit card (10)
   EXPECT_EQ (parse_card ((char *)"10D", &card, &config), 1);
   EXPECT_EQ (card.value, 10);
   EXPECT_EQ (card.color, DIAMOND);
-  
+
   // Test heads (Ace, King, etc.)
   EXPECT_EQ (parse_card ((char *)"AH", &card, &config), 1);
   EXPECT_EQ (card.value, ACE);
   EXPECT_EQ (card.color, HEART);
-  
+
   EXPECT_EQ (parse_card ((char *)"QC", &card, &config), 1);
   EXPECT_EQ (card.value, QUEEN);
   EXPECT_EQ (card.color, CLUB);
-  
+
   EXPECT_EQ (parse_card ((char *)"JH", &card, &config), 1);
   EXPECT_EQ (card.value, JACK);
   EXPECT_EQ (parse_card ((char *)"KH", &card, &config), 1);
@@ -117,14 +116,14 @@ TEST (ParseCard, InvalidCards)
 {
   card_t card;
   config_info_t config = { false, false, nullptr };
-  
+
   // Card that doesn't exist
   EXPECT_EQ (parse_card ((char *)"1H", &card, &config), 0);
   EXPECT_EQ (parse_card ((char *)"11S", &card, &config), 0);
-  
+
   // Invalid color
   EXPECT_EQ (parse_card ((char *)"10X", &card, &config), 0);
-  
+
   // Inversions or strings too short/long
   EXPECT_EQ (parse_card ((char *)"H10", &card, &config), 0);
   EXPECT_EQ (parse_card ((char *)"A", &card, &config), 0);
@@ -135,21 +134,21 @@ TEST (ParseCard, CoverageFull)
 {
   card_t card;
   config_info_t config_d = { false, true, nullptr }; // Debug ON
-  
+
   // Valid cases
   EXPECT_EQ (parse_card ((char *)"2S", &card, &config_d), 1);
   EXPECT_EQ (parse_card ((char *)"10D", &card, &config_d), 1);
   EXPECT_EQ (parse_card ((char *)"AH", &card, &config_d), 1);
   EXPECT_EQ (parse_card ((char *)"QC", &card, &config_d), 1);
-  
+
   // Invalid length
   EXPECT_EQ (parse_card ((char *)"A", &card, &config_d), 0);
   EXPECT_EQ (parse_card ((char *)"100H", &card, &config_d), 0);
-  
+
   // Invalid values
   EXPECT_EQ (parse_card ((char *)"1H", &card, &config_d), 0);
   EXPECT_EQ (parse_card ((char *)"ZH", &card, &config_d), 0);
-  
+
   // Invalid suits
   EXPECT_EQ (parse_card ((char *)"10X", &card, &config_d), 0);
   EXPECT_EQ (parse_card ((char *)"2Z", &card, &config_d), 0);
@@ -167,9 +166,8 @@ TEST (ParsingTest, TokenizeSimple)
   char *argv[MAX_ARGS];
   const char *separators = " \n\r\t";
 
-      // 2. Pass the config to the function
-      int argc
-      = tokenize (input, argv, separators, &config);
+  // 2. Pass the config to the function
+  int argc = tokenize (input, argv, separators, &config);
 
   ASSERT_EQ (argc, 2);
   EXPECT_STREQ (argv[0], "bid");
@@ -185,7 +183,7 @@ TEST (ParsingTest, TokenizeComplexSpaces)
   const char *separators = " \n\r\t";
 
   int argc = tokenize (input, argv, separators, &config);
-  
+
   ASSERT_EQ (argc, 2);
   EXPECT_STREQ (argv[0], "show");
   EXPECT_STREQ (argv[1], "hand");
@@ -225,7 +223,7 @@ TEST (ToStringTest, DirectionMapping)
   EXPECT_STREQ (direction_to_string (SOUTH), "SOUTH");
   EXPECT_STREQ (direction_to_string (EAST), "EAST");
   EXPECT_STREQ (direction_to_string (WEST), "WEST");
-  
+
   // Invalid enum value safety check
   EXPECT_STREQ (direction_to_string ((direction_t)99), "NAN");
 }
@@ -253,13 +251,13 @@ TEST (ToStringTest, ValueMapping)
 {
   EXPECT_STREQ (value_to_string ((value_t)2), "2");
   EXPECT_STREQ (value_to_string ((value_t)10), "10");
-  
+
   // Face cards
   EXPECT_STREQ (value_to_string (JACK), "J");
   EXPECT_STREQ (value_to_string (QUEEN), "Q");
   EXPECT_STREQ (value_to_string (KING), "K");
   EXPECT_STREQ (value_to_string (ACE), "A");
-  
+
   // Out of range check
   EXPECT_STREQ (value_to_string ((value_t)15), "NAN");
 }
@@ -271,10 +269,10 @@ TEST (ToStringTest, ValueMapping)
 TEST (DisplayTest, PrintHandAndCard)
 {
   // Couvre print_card et print_hand (Lignes 132 à 157)
-  card_t card = card_create(HEART, ACE);
+  card_t card = card_create (HEART, ACE);
   hand_t hand = { { 0 } };
   hand.suits[HEART] = (1 << (ACE - 2)) | (1 << (KING - 2));
-  
+
   // On appelle les fonctions pour le coverage (on ne peut pas facilement ASSERT
   // stdout)
   print_card (card);
