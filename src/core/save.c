@@ -6,7 +6,33 @@
 #include "core/save.h"
 #include "core/format.h"
 #include "core/history.h"
+#include <ctype.h>
 #include <stdio.h>
+#include <string.h>
+
+/* ============================================================================
+ * Internal State Machine Enums & Forward Declarations
+ * ============================================================================
+ */
+typedef enum parse_section
+{
+  SECTION_NONE,
+  SECTION_SETTINGS,
+  SECTION_GAME,
+  SECTION_HISTORY
+} parse_section_t;
+
+/* Helper context to track line numbers and multi-line comments */
+typedef struct parse_context
+{
+  int line_num;
+  bool in_block_comment;
+  parse_section_t current_section;
+} parse_context_t;
+
+static bool sanitize_line (char *line, parse_context_t *ctx);
+static bool parse_settings_line (char *line, game_t *state,
+                                 parse_context_t *ctx);
 
 static void
 write_settings (FILE *f, const settings_t *s)
@@ -15,7 +41,14 @@ write_settings (FILE *f, const settings_t *s)
   fprintf (f, "debug=%s\n", s->debug ? "true" : "false");
   fprintf (f, "random-seed=%u\n", s->random_seed);
   fprintf (f, "turns-limit=%d\n", s->turns_limit);
-  fprintf (f, "ai-time=%d\n\n", s->ai_time);
+  fprintf (f, "ai-time=%d\n", s->ai_time);
+
+  const char *mode_str = "minimax";
+  if (s->ai_mode == AI_RANDOM)
+    mode_str = "random";
+  else if (s->ai_mode == AI_MCTS)
+    mode_str = "mcts";
+  fprintf (f, "ai-mode=%s\n\n", mode_str);
 }
 
 static void write_game (FILE *f, const game_t *state);
@@ -44,9 +77,86 @@ save_to_file (const game_t *state, const char *filename)
 static void
 write_game (FILE *f, const game_t *state)
 {
-  // TODO: F24 implement snapshot writer
-  (void)f;
-  (void)state;
+  fprintf (f, "[game]\n");
+
+  fprintf (f, "%s\n", dir_to_str (state->current_player));
+
+  for (int i = 0; i < 4; i++)
+    {
+      direction_t d = (direction_t)i;
+      fprintf (f, "%s\n", dir_to_str (d));
+      format_write_hand_to_file (f, &state->player_list[d].hand);
+    }
+
+  fprintf (f, "Dealer: %s\n", dir_to_str (state->dealer));
+
+  if (state->contract_level > 0)
+    {
+      fprintf (f, "Contract: %d%s / %s\n", state->contract_level,
+               trump_to_str (state->trump), dir_to_str (state->declarer));
+
+      const char *doubled_str = "no";
+      for (int i = state->bid_count - 1; i >= 0; i--)
+        {
+          if (state->bids[i].type == BID_CALL)
+            break;
+          if (state->bids[i].type == BID_DOUBLE)
+            {
+              doubled_str = "X";
+              break;
+            }
+          if (state->bids[i].type == BID_REDOUBLE)
+            {
+              doubled_str = "XX";
+              break;
+            }
+        }
+      fprintf (f, "Doubled: %s\n", doubled_str);
+    }
+  else
+    {
+      fprintf (f, "Contract: Pass\n");
+    }
+
+  int ns
+      = game_get_tricks_won (state, NORTH) + game_get_tricks_won (state, SOUTH);
+  int ew
+      = game_get_tricks_won (state, EAST) + game_get_tricks_won (state, WEST);
+  fprintf (f, "Tricks-NS: %d\n", ns);
+  fprintf (f, "Tricks-EW: %d\n", ew);
+
+  /* Optional trick in progress */
+  if (state->phase == PHASE_PLAY)
+    {
+      int cards_played
+          = (state->current_player - state->current_trick.leader + 4) % 4;
+      if (cards_played > 0)
+        {
+          fprintf (f, "CurrentTrick:");
+          for (int i = 0; i < cards_played; i++)
+            {
+              direction_t p
+                  = (direction_t)((state->current_trick.leader + i) % 4);
+              card_t c = state->current_trick.cards[p];
+              fprintf (f, " %c:%s%c", dir_to_char (p),
+                       card_val_to_str (c.value), card_color_to_char (c.color));
+            }
+          fprintf (f, "\n");
+
+          card_t lead_card
+              = state->current_trick.cards[state->current_trick.leader];
+          fprintf (f, "LeadSuit: %c\n", card_color_to_char (lead_card.color));
+        }
+
+      if (cards_played == 0 && state->played_trick_count == 0)
+        {
+          fprintf (f, "Dummy: %s / hidden\n", dir_to_str (state->dummy));
+        }
+      else
+        {
+          fprintf (f, "Dummy: %s / visible\n", dir_to_str (state->dummy));
+        }
+    }
 }
 
 static void
@@ -57,12 +167,232 @@ write_history (FILE *f, const game_t *state)
 }
 
 /**
+ * @brief Removes comments and trims whitespace from a line.
+ *
+ * Handles inline '#' comments and block '{' '}' comments (F22).
+ * Modifies 'line' in-place.
+ *
+ * @return false if the line is entirely empty or commented out, true if there
+ * is actual content.
+ */
+static bool
+sanitize_line (char *line, parse_context_t *ctx)
+{
+  if (!line)
+    return false;
+
+  int read_idx = 0;
+  int write_idx = 0;
+
+  while (line[read_idx] != '\0' && line[read_idx] != '\n'
+         && line[read_idx] != '\r')
+    {
+      if (ctx->in_block_comment)
+        {
+          if (line[read_idx] == '}')
+            ctx->in_block_comment = false;
+          read_idx++;
+          continue;
+        }
+
+      if (line[read_idx] == '{')
+        {
+          ctx->in_block_comment = true;
+          read_idx++;
+          continue;
+        }
+
+      if (line[read_idx] == '#')
+        break; /* Ignore rest of line */
+
+      /* Preserve valid characters, but we can compress spaces if preferred.
+       * For now, just copy everything not in a comment. */
+      line[write_idx++] = line[read_idx++];
+    }
+
+  line[write_idx] = '\0';
+
+  /* Right-trim spaces */
+  while (write_idx > 0 && isspace ((unsigned char)line[write_idx - 1]))
+    {
+      write_idx--;
+      line[write_idx] = '\0';
+    }
+
+  /* Left-trim spaces */
+  int start = 0;
+  while (isspace ((unsigned char)line[start]))
+    start++;
+
+  if (start > 0)
+    {
+      int i = 0;
+      while (line[start + i] != '\0')
+        {
+          line[i] = line[start + i];
+          i++;
+        }
+      line[i] = '\0';
+    }
+
+  return (line[0] != '\0');
+}
+
+/**
+ * @brief Parse a line within the [settings] section
+ */
+static bool
+parse_settings_line (char *line, game_t *state, parse_context_t *ctx)
+{
+  char *eq = strchr (line, '=');
+  if (!eq)
+    {
+      fprintf (stderr,
+               "Line %d: Expected 'key=value' format in [settings], got '%s'\n",
+               ctx->line_num, line);
+      return false;
+    }
+
+  *eq = '\0';
+  char *key = line;
+  char *val = eq + 1;
+
+  if (strcmp (key, "debug") == 0)
+    {
+      state->settings.debug = (strcmp (val, "true") == 0);
+    }
+  else if (strcmp (key, "random-seed") == 0)
+    {
+      if (sscanf (val, "%u", &state->settings.random_seed) != 1)
+        {
+          fprintf (stderr, "Line %d: Invalid random-seed value '%s'\n",
+                   ctx->line_num, val);
+          return false;
+        }
+    }
+  else if (strcmp (key, "turns-limit") == 0)
+    {
+      if (sscanf (val, "%d", &state->settings.turns_limit) != 1)
+        {
+          fprintf (stderr, "Line %d: Invalid turns-limit value '%s'\n",
+                   ctx->line_num, val);
+          return false;
+        }
+    }
+  else if (strcmp (key, "ai-time") == 0)
+    {
+      if (sscanf (val, "%d", &state->settings.ai_time) != 1)
+        {
+          fprintf (stderr, "Line %d: Invalid ai-time value '%s'\n",
+                   ctx->line_num, val);
+          return false;
+        }
+    }
+  else if (strcmp (key, "ai-mode") == 0)
+    {
+      if (strcmp (val, "minimax") == 0)
+        state->settings.ai_mode = AI_MINIMAX;
+      else if (strcmp (val, "mcts") == 0)
+        state->settings.ai_mode = AI_MCTS;
+      else if (strcmp (val, "random") == 0)
+        state->settings.ai_mode = AI_RANDOM;
+      else
+        {
+          fprintf (stderr, "Line %d: Invalid ai-mode value '%s'\n",
+                   ctx->line_num, val);
+          return false;
+        }
+    }
+  else
+    {
+      fprintf (stderr, "Line %d: Unknown setting key '%s'\n", ctx->line_num,
+               key);
+      // Depending on strictness, we might return false or just ignore.
+      // F21 says parser must be robust and signal errors, but perhaps unknown
+      // keys are just a warning. We will return false to be strict for
+      // validity.
+      return false;
+    }
+
+  return true;
+}
+
+/**
  * @brief Load a game state from a file.
  */
 bool
 load_from_file (game_t *state, const char *filename)
 {
-  (void)state;
-  (void)filename;
+  if (!state || !filename)
+    return false;
+
+  FILE *f = fopen (filename, "r");
+  if (!f)
+    {
+      fprintf (stderr, "Error: Cannot open file '%s'\n", filename);
+      return false;
+    }
+
+  /* Temporary state to ensure atomic update */
+  game_t tmp_state;
+  game_init (&tmp_state);
+
+  parse_context_t ctx = { .line_num = 0,
+                          .in_block_comment = false,
+                          .current_section = SECTION_NONE };
+  char line[256];
+
+  bool success = true;
+
+  while (fgets (line, sizeof (line), f))
+    {
+      ctx.line_num++;
+
+      if (!sanitize_line (line, &ctx))
+        continue; /* Skip empty or fully commented lines */
+
+      /* Section transition */
+      if (line[0] == '[')
+        {
+          if (strcmp (line, "[settings]") == 0)
+            ctx.current_section = SECTION_SETTINGS;
+          else if (strcmp (line, "[game]") == 0)
+            ctx.current_section = SECTION_GAME;
+          else if (strcmp (line, "[history]") == 0)
+            ctx.current_section = SECTION_HISTORY;
+          else
+            {
+              fprintf (stderr, "Line %d: Unknown section '%s'\n", ctx.line_num,
+                       line);
+              success = false;
+              break;
+            }
+          continue;
+        }
+
+      /* Route to specific section parser based on state */
+      if (ctx.current_section == SECTION_SETTINGS)
+        {
+          if (!parse_settings_line (line, &tmp_state, &ctx))
+            success = false;
+        }
+      else if (ctx.current_section == SECTION_GAME)
+        {
+          // TODO: parse_game_line
+        }
+      else if (ctx.current_section == SECTION_HISTORY)
+        {
+          // TODO: parse_history_line
+        }
+    }
+
+  fclose (f);
+
+  if (success)
+    {
+      *state = tmp_state; /* Atomic swap */
+      return true;
+    }
+
   return false;
 }

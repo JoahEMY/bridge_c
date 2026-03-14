@@ -65,4 +65,38 @@ typedef enum vulnerability
   VULN_ALL   /** Both sides vulnerable. */
 } vulnerability_t;
 
+/**
+ * @enum ai_mode_t
+ * @brief Algorithm used by the AI (F23)
+ */
+typedef enum ai_mode
+{
+  AI_RANDOM,
+  AI_MINIMAX,
+  AI_MCTS
+} ai_mode_t;
+
+/**
+ * @enum bid_type_t
+ * @brief Type of bid action relative to the auction.
+ */
+typedef enum bid_type
+{
+  BID_PASS,
+  BID_CALL,
+  BID_DOUBLE,
+  BID_REDOUBLE
+} bid_type_t;
+
+/**
+ * @enum game_phase_t
+ * @brief Current phase of the game (F24).
+ */
+typedef enum game_phase
+{
+  PHASE_BIDDING, /** Auction phase. */
+  PHASE_PLAY,    /** Play phase: cards being played. */
+  PHASE_FINISHED /** All 13 tricks played. */
+} game_phase_t;
+
 #endif /* TYPE_H */

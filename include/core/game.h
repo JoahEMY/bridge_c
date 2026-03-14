@@ -15,18 +15,6 @@
 typedef struct game game_t;
 
 /**
- * @enum bid_type_t
- * @brief Type of bid action.
- */
-typedef enum bid_type
-{
-  BID_PASS,
-  BID_CALL,
-  BID_DOUBLE,
-  BID_REDOUBLE
-} bid_type_t;
-
-/**
  * @struct bid_t
  * @brief Represents a single bid during the auction phase (F37).
  */
@@ -49,18 +37,8 @@ typedef struct settings
   unsigned int random_seed; /** Seed for RNG. */
   int turns_limit;          /** Maximum turns. */
   int ai_time;              /** AI thinking time. */
+  ai_mode_t ai_mode;        /** AI strategy. */
 } settings_t;
-
-/**
- * @enum game_phase_t
- * @brief Current phase of the game (F24).
- */
-typedef enum game_phase
-{
-  PHASE_BIDDING, /** Auction phase. */
-  PHASE_PLAY,    /** Play phase: cards being played. */
-  PHASE_FINISHED /** All 13 tricks played. */
-} game_phase_t;
 
 /**
  * @struct played_trick_t
