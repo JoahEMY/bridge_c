@@ -1,7 +1,6 @@
 # BINDIR allows CLI tests to find the bridge executable at runtime
 add_compile_definitions(BINDIR="${CMAKE_BINARY_DIR}")
 
-
 # Test for shuffle algorithms (F7)
 add_executable(test_shuffle test_shuffle.cpp)
 target_link_libraries(test_shuffle
@@ -47,6 +46,28 @@ target_link_libraries(test_parsing
     GTest::gtest_main
 )
 add_test(NAME test_parsing COMMAND test_parsing)
+
+# Tests for command section
+add_executable(test_command test_command.cpp)
+target_link_libraries(test_command
+    bridge_ui_cli
+    bridge_ui_utils
+    bridge_core
+    GTest::gtest_main
+)
+add_test(NAME test_command COMMAND test_command)
+
+# Tests for shell section
+add_executable(test_shell test_shell.cpp)
+target_link_libraries(test_shell
+    bridge_ui_cli
+    bridge_ui_utils
+    bridge_core
+    GTest::gtest_main
+    ${GTK4_LIBRARIES}
+    readline
+)
+add_test(NAME test_shell COMMAND test_shell)
 
 # Tests for bidding logic (F37)
 add_executable(test_bidding test_bidding.cpp)

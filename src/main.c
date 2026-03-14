@@ -20,7 +20,7 @@ int
 main (int argc, char *argv[])
 {
   config_info_t config = { false, false, NULL };
-  init_symbols ();
+  init_symbols (&config);
 
   int opt;
   static struct option long_options[] = { { "help", no_argument, 0, 'h' },
@@ -55,5 +55,5 @@ main (int argc, char *argv[])
 
   printf ("Welcome to Bridge. Use -h for help.\n");
 
-  return launch_cli (config);
+  return launch_cli (&config);
 }

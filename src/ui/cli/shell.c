@@ -11,7 +11,7 @@
 #include <string.h>
 
 static int
-handle_game_action (game_t *g, char *arg)
+handle_game_action (game_t *g, char *arg, config_info_t *config)
 {
   if (g->phase == PHASE_BIDDING)
     {
@@ -23,13 +23,13 @@ handle_game_action (game_t *g, char *arg)
               g, (bid_t){ game_get_current_player (g), BID_PASS, 0, 0 });
         }
 
-      if (parse_bid (arg, &lvl, &suit))
+      if (parse_bid (arg, &lvl, &suit, config))
         {
           bid_t b = { game_get_current_player (g), BID_CALL, lvl, suit };
 
           if (!game_add_bid (g, b))
             {
-              return fprintf (stderr, "ERROR: invalid bid\n"), 0;
+              return fprintf (stderr, "ERROR: invalid bid command\n"), 0;
             }
 
           if (lvl > g->contract_level
@@ -44,7 +44,7 @@ handle_game_action (game_t *g, char *arg)
   else if (g->phase == PHASE_PLAY)
     {
       card_t card;
-      if (parse_card (arg, &card))
+      if (parse_card (arg, &card, config))
         {
           if (game_play_card (g, game_get_current_player (g), card))
             {
@@ -57,7 +57,7 @@ handle_game_action (game_t *g, char *arg)
 }
 
 int
-execute_command (char *line, game_t **game)
+execute_command (char *line, game_t **game, config_info_t *config)
 {
   /* Early exit if the input line is empty or NULL */
   if (line == NULL)
@@ -65,11 +65,15 @@ execute_command (char *line, game_t **game)
       return 0;
     }
 
+  if (config && config->debug)
+    fprintf (stdout, "[DEBUG] Shell received line: '%s'\n", line);
+
   char *argv[MAX_ARGS];
   int argc = 0;
 
   /* Tokenize the input string using spaces and newlines as delimiters */
-  argc = tokenize (line, argv);
+  char *separator = " \n\r\t";
+  argc = tokenize (line, argv, separator, config);
   if (argc == 0)
     {
       return 0;
@@ -81,13 +85,21 @@ execute_command (char *line, game_t **game)
     {
       if (strcmp (argv[0], command_table[i].name) == 0)
         {
+          if (config && config->debug)
+            fprintf (stdout, "[DEBUG] Dispatching to command: %s\n", argv[0]);
+
           /* Execute the command's associated function */
-          return command_table[i].function (argc, argv, game);
+          return command_table[i].function (argc, argv, game, config);
         }
     }
 
-  if (handle_game_action (*game, argv[0]) != -1)
+  int action_res = handle_game_action (*game, argv[0], config);
+  if (action_res != -1)
     {
+      if (config && config->verbose && action_res == 1)
+        fprintf (stdout, "[INFO] Action '%s' executed successfully.\n",
+                 argv[0]);
+
       return 0;
     }
 
@@ -125,7 +137,7 @@ search_in_history (const char *search)
 char *
 command_generator (const char *text, int state)
 {
-  int list_index, len;
+  static int list_index, len;
   const char *name;
 
   if (!state)
@@ -148,7 +160,7 @@ command_generator (const char *text, int state)
 char *
 sub_command_generator (const char *text, int state)
 {
-  int list_index, len;
+  static int list_index, len;
   const char *name;
 
   if (!state)
@@ -188,8 +200,11 @@ command_completion (const char *text, int start, int end)
 
 // WIP
 int
-launch_cli (config_info_t config)
+launch_cli (config_info_t *config)
 {
+  if (config && config->verbose)
+    fprintf (stdout, "[INFO] Entering CLI mode...\n");
+
   printf ("--- Bridge CLI Mode ---\n");
   printf ("Type 'help' for commands or 'exit' to quit.\n");
 
@@ -198,13 +213,13 @@ launch_cli (config_info_t config)
 
   game_t *game;
 
-  if (!config.game_name)
+  if (!config->game_name)
     {
       game = game_new ();
     }
   else
     {
-      game = game_load (config.game_name);
+      game = game_load (config->game_name);
     }
 
   rl_attempted_completion_function = command_completion;
@@ -232,12 +247,15 @@ launch_cli (config_info_t config)
           else
             {
               add_history (line);
-              stop = execute_command (line, &game);
+              stop = execute_command (line, &game, config);
             }
         }
 
       free (line);
     }
+
+  if (config && config->verbose)
+    fprintf (stdout, "[INFO] CLI session ended. Goodbye!\n");
 
   return 0;
 }
