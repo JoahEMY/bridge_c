@@ -36,7 +36,7 @@ target_link_libraries(test_history
     bridge_core
     GTest::gtest_main
 )
-add_test(NAME test_history COMMAND test_history)
+gtest_discover_tests(test_history)
 
 # Tests for parsing section
 add_executable(test_parsing test_parsing.cpp)
@@ -46,7 +46,12 @@ target_link_libraries(test_parsing
     bridge_core
     GTest::gtest_main
 )
-add_test(NAME test_parsing COMMAND test_parsing)
+gtest_discover_tests(test_parsing)
+
+# Tests for save/load functionality
+add_executable(test_save test_save.cpp)
+target_link_libraries(test_save PRIVATE bridge_core GTest::gtest_main)
+gtest_discover_tests(test_save)
 
 # Tests for bidding logic (F37)
 add_executable(test_bidding test_bidding.cpp)

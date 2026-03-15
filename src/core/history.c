@@ -36,25 +36,6 @@
 #include <stdio.h>
 
 /* =========================================================================
- * Local helpers
- * ========================================================================= */
-
-/** Build a compact card string "ValueSuit" (e.g. "AS", "10H"). */
-static char *
-card_compact (card_t card, char buf[5])
-{
-  if (card.id < 0)
-    {
-      buf[0] = '?';
-      buf[1] = '\0';
-      return buf;
-    }
-  snprintf (buf, 5, "%s%c", card_val_to_str (card.value),
-            card_color_to_char (card.color));
-  return buf;
-}
-
-/* =========================================================================
  * Forward declarations
  * ========================================================================= */
 
@@ -174,7 +155,7 @@ write_play (FILE *f, const game_t *state)
         {
           direction_t d = (direction_t)((leader + i) % 4);
           fprintf (f, " %c:%s", dir_to_char (d),
-                   card_compact (pt->cards[d], buf));
+                   card_to_compact_str (pt->cards[d], buf));
         }
 
       fprintf (f, "\n");

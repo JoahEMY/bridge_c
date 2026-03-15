@@ -161,6 +161,20 @@ format_suit_to_str (char *buf, size_t size, suit_bitboard_t bb)
     }
 }
 
+char *
+card_to_compact_str (card_t card, char buf[5])
+{
+  if (card.id < 0)
+    {
+      buf[0] = '?';
+      buf[1] = '\0';
+      return buf;
+    }
+  snprintf (buf, 5, "%s%c", card_val_to_str (card.value),
+            card_color_to_char (card.color));
+  return buf;
+}
+
 void
 format_write_hand_to_file (FILE *f, const hand_t *hand)
 {
@@ -177,65 +191,34 @@ format_write_hand_to_file (FILE *f, const hand_t *hand)
 }
 
 void
-format_compass_hands (FILE *f, const hand_t hands[4])
-{
-  /* Formats 4 hands in a generic compass layout.
-   * This is retained for alternative display modes or debugging outputs
-   * separate from the main history diagram. */
-  static const color_t display_suits[4] = { SPADE, HEART, DIAMOND, CLUB };
-  char buf1[64], buf2[64];
-
-  fprintf (f, "North\n");
-  for (int i = 0; i < 4; i++)
-    {
-      color_t s = display_suits[i];
-      format_suit_to_str (buf1, sizeof (buf1), hands[NORTH].suits[s]);
-      fprintf (f, "          %c: %s\n", card_color_to_char (s), buf1);
-    }
-
-  fprintf (f, "West                East\n");
-  for (int i = 0; i < 4; i++)
-    {
-      color_t s = display_suits[i];
-      format_suit_to_str (buf1, sizeof (buf1), hands[WEST].suits[s]);
-      format_suit_to_str (buf2, sizeof (buf2), hands[EAST].suits[s]);
-
-      char left[128];
-      snprintf (left, sizeof (left), "%c: %s", card_color_to_char (s), buf1);
-      fprintf (f, "%-20s%c: %s\n", left, card_color_to_char (s), buf2);
-    }
-
-  fprintf (f, "          South\n");
-  for (int i = 0; i < 4; i++)
-    {
-      color_t s = display_suits[i];
-      format_suit_to_str (buf1, sizeof (buf1), hands[SOUTH].suits[s]);
-      fprintf (f, "          %c: %s\n", card_color_to_char (s), buf1);
-    }
-}
-
-void
 format_integrated_diagram (FILE *f, const game_t *state, int deal_num)
 {
   const hand_t *hands = state->initial_hands;
+  /* 64 bytes per suit string is sufficient: worst case is 13 cards at 3 chars
+   * each ("10") + 12 spaces = 13*3 + 12 = 51 chars. 64 gives a safe margin. */
   char bN[4][64], bS[4][64], bW[4][64], bE[4][64];
 
   /* Pre-format all 16 suit strings (4 suits x 4 players) into temporary
    * buffers. This allows for precise fixed-width alignment when constructing
-   * the 2D layout. */
+   * the 2D layout. We must map indices 0..3 to S, H, D, C to match labels. */
+  static const color_t display_suits[4] = { SPADE, HEART, DIAMOND, CLUB };
   for (int i = 0; i < 4; i++)
     {
-      format_suit_to_str (bN[i], 64, hands[NORTH].suits[i]);
-      format_suit_to_str (bS[i], 64, hands[SOUTH].suits[i]);
-      format_suit_to_str (bW[i], 64, hands[WEST].suits[i]);
-      format_suit_to_str (bE[i], 64, hands[EAST].suits[i]);
+      color_t s = display_suits[i];
+      format_suit_to_str (bN[i], 64, hands[NORTH].suits[s]);
+      format_suit_to_str (bS[i], 64, hands[SOUTH].suits[s]);
+      format_suit_to_str (bW[i], 64, hands[WEST].suits[s]);
+      format_suit_to_str (bE[i], 64, hands[EAST].suits[s]);
     }
 
   char header_left[64];
-  if (state->contract_level > 0)
+  if (state->phase == PHASE_BIDDING)
+    snprintf (header_left, sizeof (header_left), "%d. ...", deal_num);
+  else if (state->contract_level > 0)
     snprintf (header_left, sizeof (header_left), "%d. %d%s", deal_num,
               state->contract_level, trump_to_str (state->trump));
   else
+    /* Passed-out: auction ended with no contract taken. */
     snprintf (header_left, sizeof (header_left), "%d. Pass", deal_num);
 
   char center_N_S[128];
