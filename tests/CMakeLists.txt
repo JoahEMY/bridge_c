@@ -53,6 +53,11 @@ add_executable(test_save test_save.cpp)
 target_link_libraries(test_save PRIVATE bridge_core GTest::gtest_main)
 gtest_discover_tests(test_save)
 
+# Tests for full save/load integration
+add_executable(test_save_load test_save_load.cpp)
+target_link_libraries(test_save_load PRIVATE bridge_core GTest::gtest_main)
+gtest_discover_tests(test_save_load)
+
 # Tests for bidding logic (F37)
 add_executable(test_bidding test_bidding.cpp)
 target_link_libraries(test_bidding

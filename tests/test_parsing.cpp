@@ -112,3 +112,78 @@ TEST (UtilsTest, TokenizeCheck)
   EXPECT_STREQ (argv[1], "hand");
   EXPECT_EQ (argv[2], nullptr); // Verify NULL sentinel
 }
+
+TEST (UtilsTest, TokenizeEmptyStringReturnsZero)
+{
+  char input[] = "";
+  char *argv[MAX_ARGS];
+  int argc = tokenize (input, argv);
+  EXPECT_EQ (argc, 0);
+  EXPECT_EQ (argv[0], nullptr);
+}
+
+TEST (UtilsTest, TokenizeOnlySpacesReturnsZero)
+{
+  char input[] = "   ";
+  char *argv[MAX_ARGS];
+  int argc = tokenize (input, argv);
+  EXPECT_EQ (argc, 0);
+  EXPECT_EQ (argv[0], nullptr);
+}
+
+TEST (UtilsTest, TokenizeSingleTokenNoSpaces)
+{
+  char input[] = "play";
+  char *argv[MAX_ARGS];
+  int argc = tokenize (input, argv);
+  ASSERT_EQ (argc, 1);
+  EXPECT_STREQ (argv[0], "play");
+  EXPECT_EQ (argv[1], nullptr);
+}
+
+TEST (UtilsTest, TokenizeSingleTokenWithSpaces)
+{
+  char input[] = "  bid  ";
+  char *argv[MAX_ARGS];
+  int argc = tokenize (input, argv);
+  ASSERT_EQ (argc, 1);
+  EXPECT_STREQ (argv[0], "bid");
+  EXPECT_EQ (argv[1], nullptr);
+}
+
+// ============================================================================
+// parse_bid — individual suit/level coverage
+// ============================================================================
+
+TEST (ParseBid, AllValidSuits)
+{
+  int level;
+  color_t suit;
+
+  EXPECT_EQ (parse_bid ((char *)"1C", &level, &suit), 1);
+  EXPECT_EQ (suit, CLUB);
+
+  EXPECT_EQ (parse_bid ((char *)"1D", &level, &suit), 1);
+  EXPECT_EQ (suit, DIAMOND);
+
+  EXPECT_EQ (parse_bid ((char *)"1H", &level, &suit), 1);
+  EXPECT_EQ (suit, HEART);
+
+  EXPECT_EQ (parse_bid ((char *)"1S", &level, &suit), 1);
+  EXPECT_EQ (suit, SPADE);
+
+  EXPECT_EQ (parse_bid ((char *)"1NT", &level, &suit), 1);
+  EXPECT_EQ (suit, NO_TRUMP);
+}
+
+TEST (ParseBid, AllValidLevels)
+{
+  int level;
+  color_t suit;
+  const char *bids[] = { "1C", "2C", "3C", "4C", "5C", "6C", "7C" };
+  for (int l = 1; l <= 7; l++)
+    {
+      EXPECT_EQ (parse_bid ((char *)bids[l - 1], &level, &suit), 1);
+      EXPECT_EQ (level, l);
+    }
+}

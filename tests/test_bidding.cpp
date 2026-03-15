@@ -130,6 +130,20 @@ TEST (BiddingIsValid, CallLevel7NTMaximum)
   EXPECT_TRUE (bidding_is_valid (history, 1, call));
 }
 
+TEST (BiddingIsValid, CallLevelZeroIllegal)
+{
+  /* Level 0 is out of range — must be rejected */
+  bid_t call = make_call (NORTH, 0, HEART);
+  EXPECT_FALSE (bidding_is_valid (nullptr, 0, call));
+}
+
+TEST (BiddingIsValid, CallLevel8Illegal)
+{
+  /* Level 8 is out of range — must be rejected */
+  bid_t call = make_call (NORTH, 8, CLUB);
+  EXPECT_FALSE (bidding_is_valid (nullptr, 0, call));
+}
+
 /* =========================================================================
  * bidding_is_valid — BID_DOUBLE
  * ========================================================================= */
@@ -234,6 +248,22 @@ TEST (BiddingIsOver, CallThenThreePassesOver)
   EXPECT_TRUE (bidding_is_over (h, 4));
 }
 
+TEST (BiddingIsOver, DoubleFollowedByThreePassesOver)
+{
+  /* Call, double, then 3 passes ends the auction */
+  bid_t h[] = { make_call (NORTH, 1, HEART), make_double (EAST),
+                make_pass (SOUTH), make_pass (WEST), make_pass (NORTH) };
+  EXPECT_TRUE (bidding_is_over (h, 5));
+}
+
+TEST (BiddingIsOver, RedoubleFollowedByThreePassesOver)
+{
+  bid_t h[] = { make_call (NORTH, 1, HEART), make_double (EAST),
+                make_redouble (NORTH),       make_pass (EAST),
+                make_pass (SOUTH),           make_pass (WEST) };
+  EXPECT_TRUE (bidding_is_over (h, 6));
+}
+
 TEST (BiddingIsOver, CallThenTwoPassesNotOver)
 {
   bid_t h[]
@@ -306,4 +336,19 @@ TEST (BiddingGetContract, RedoubledStatus)
                 make_pass (SOUTH),           make_pass (WEST) };
   contract_t c = bidding_get_contract (h, 6);
   EXPECT_EQ (c.doubled, 2);
+}
+
+TEST (BiddingGetContract, DoubleThreePassesContractFields)
+{
+  /* After double + 3 passes the contract must be doubled (not redoubled),
+   * declarer is still the one who made the winning call. */
+  bid_t h[] = { make_call (EAST, 3, SPADE), make_double (SOUTH),
+                make_pass (WEST),           make_pass (NORTH),
+                make_pass (EAST) };
+  contract_t c = bidding_get_contract (h, 5);
+  EXPECT_FALSE (c.passed_out);
+  EXPECT_EQ (c.level, 3);
+  EXPECT_EQ (c.strain, SPADE);
+  EXPECT_EQ (c.declarer, EAST);
+  EXPECT_EQ (c.doubled, 1);
 }
