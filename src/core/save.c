@@ -8,6 +8,7 @@
 #include "core/history.h"
 #include <ctype.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 /* ============================================================================
@@ -30,9 +31,377 @@ typedef struct parse_context
   parse_section_t current_section;
 } parse_context_t;
 
+typedef enum parse_game_state
+{
+  GAME_STATE_EXPECT_CURRENT_PLAYER,
+  GAME_STATE_EXPECT_HAND_DIR,
+  GAME_STATE_EXPECT_SUIT_S,
+  GAME_STATE_EXPECT_SUIT_H,
+  GAME_STATE_EXPECT_SUIT_D,
+  GAME_STATE_EXPECT_SUIT_C,
+  GAME_STATE_EXPECT_DEALER,
+  GAME_STATE_EXPECT_VULNERABILITY,
+  GAME_STATE_EXPECT_PHASE,
+  GAME_STATE_EXPECT_BIDDING,
+  GAME_STATE_EXPECT_CONTRACT,
+  GAME_STATE_EXPECT_DOUBLED,
+  GAME_STATE_EXPECT_TRICKS_NS,
+  GAME_STATE_EXPECT_TRICKS_EW,
+  GAME_STATE_EXPECT_OPTIONAL,
+  GAME_STATE_EXPECT_INITIAL_HAND_DIR,
+  GAME_STATE_EXPECT_INITIAL_SUIT_S,
+  GAME_STATE_EXPECT_INITIAL_SUIT_H,
+  GAME_STATE_EXPECT_INITIAL_SUIT_D,
+  GAME_STATE_EXPECT_INITIAL_SUIT_C
+} parse_game_state_t;
+
+typedef struct parse_game_ctx
+{
+  parse_game_state_t state;
+  int hands_parsed;
+  direction_t current_hand_dir;
+  int initial_hands_parsed;
+  direction_t initial_hand_dir;
+} parse_game_ctx_t;
+
 static bool sanitize_line (char *line, parse_context_t *ctx);
-static bool parse_settings_line (char *line, game_t *state,
-                                 parse_context_t *ctx);
+static bool parse_settings_line (game_t *state, const char *line, int line_num);
+static bool parse_game_line (game_t *state, const char *line,
+                             parse_game_ctx_t *ctx, int line_num);
+
+/* ============================================================================
+ * Scalar Parsers (string-based, must come before token helpers)
+ * ============================================================================
+ */
+
+static bool
+parse_dir_str (const char *str, direction_t *d)
+{
+  if (strcmp (str, "North") == 0)
+    {
+      *d = NORTH;
+      return true;
+    }
+  if (strcmp (str, "East") == 0)
+    {
+      *d = EAST;
+      return true;
+    }
+  if (strcmp (str, "South") == 0)
+    {
+      *d = SOUTH;
+      return true;
+    }
+  if (strcmp (str, "West") == 0)
+    {
+      *d = WEST;
+      return true;
+    }
+  return false;
+}
+
+static bool
+parse_suit_str (const char *str, color_t *c)
+{
+  if (strcmp (str, "C") == 0)
+    {
+      *c = CLUB;
+      return true;
+    }
+  if (strcmp (str, "D") == 0)
+    {
+      *c = DIAMOND;
+      return true;
+    }
+  if (strcmp (str, "H") == 0)
+    {
+      *c = HEART;
+      return true;
+    }
+  if (strcmp (str, "S") == 0)
+    {
+      *c = SPADE;
+      return true;
+    }
+  if (strcmp (str, "NT") == 0)
+    {
+      *c = NO_TRUMP;
+      return true;
+    }
+  return false;
+}
+
+static bool
+parse_card_val (const char *str, value_t *v)
+{
+  if (strcmp (str, "J") == 0)
+    {
+      *v = JACK;
+      return true;
+    }
+  if (strcmp (str, "Q") == 0)
+    {
+      *v = QUEEN;
+      return true;
+    }
+  if (strcmp (str, "K") == 0)
+    {
+      *v = KING;
+      return true;
+    }
+  if (strcmp (str, "A") == 0)
+    {
+      *v = ACE;
+      return true;
+    }
+  int val = atoi (str);
+  if (val >= 2 && val <= 10)
+    {
+      *v = (value_t)val;
+      return true;
+    }
+  return false;
+}
+
+/* ============================================================================
+ * Internal Parsing Helpers
+ * ============================================================================
+ */
+
+/**
+ * @brief Parse a direction character ('N','E','S','W') into a direction_t.
+ * @return true on success, false if the character is unrecognized.
+ */
+static bool
+parse_dir_char (char c, direction_t *d)
+{
+  switch (c)
+    {
+    case 'N':
+      *d = NORTH;
+      return true;
+    case 'E':
+      *d = EAST;
+      return true;
+    case 'S':
+      *d = SOUTH;
+      return true;
+    case 'W':
+      *d = WEST;
+      return true;
+    default:
+      return false;
+    }
+}
+
+/**
+ * @brief Parse a suit character ('S','H','D','C') into a color_t.
+ * @return true on success, false if the character is unrecognized.
+ */
+static bool
+parse_color_char (char c, color_t *col)
+{
+  switch (c)
+    {
+    case 'S':
+      *col = SPADE;
+      return true;
+    case 'H':
+      *col = HEART;
+      return true;
+    case 'D':
+      *col = DIAMOND;
+      return true;
+    case 'C':
+      *col = CLUB;
+      return true;
+    default:
+      return false;
+    }
+}
+
+/**
+ * @brief Parse a compact card token of the form "DIR:VALSUIT" (e.g. "W:7H").
+ *
+ * Expects token[0] to be a direction char, token[1] == ':', then the value
+ * string (e.g. "A", "10") followed by the suit char as the last character.
+ *
+ * @param token   Null-terminated string to parse.
+ * @param d       Output direction.
+ * @param c       Output card (id == -1 on failure to parse card fields).
+ * @return true if the entire token was parsed successfully, false otherwise.
+ */
+static bool
+parse_compact_card_token (const char *token, direction_t *d, card_t *c)
+{
+  if (!token || !d || !c)
+    return false;
+
+  if (!parse_dir_char (token[0], d))
+    return false;
+
+  if (token[1] != ':')
+    return false;
+
+  const char *inner = token + 2;
+  size_t inner_len = strlen (inner);
+  if (inner_len < 2)
+    return false;
+
+  /* Last char is the suit, everything before it is the value string. */
+  char suit_char = inner[inner_len - 1];
+  char val_str[4] = { 0 };
+  strncpy (val_str, inner, inner_len - 1);
+  val_str[inner_len - 1] = '\0';
+
+  color_t color;
+  if (!parse_color_char (suit_char, &color))
+    return false;
+
+  value_t val;
+  if (!parse_card_val (val_str, &val))
+    return false;
+
+  *c = card_create (color, val);
+  return true;
+}
+
+/**
+ * @brief Parse a hand suit line of the form "X: [vals...]" and add the parsed
+ * cards to the given hand.
+ *
+ * @param line           Sanitized input line.
+ * @param expected_color Color matching the expected suit prefix
+ * ('S','H','D','C').
+ * @param line_num       Line number for error messages.
+ * @param hand           Destination hand to populate.
+ * @return true on success, false if the prefix doesn't match or a card value
+ *         is invalid.
+ */
+static bool
+parse_suit_line (const char *line, color_t expected_color, int line_num,
+                 hand_t *hand)
+{
+  char suit_pfx[3];
+  suit_pfx[0] = card_color_to_char (expected_color);
+  suit_pfx[1] = ':';
+  suit_pfx[2] = '\0';
+
+  if (strncmp (line, suit_pfx, 2) != 0)
+    {
+      fprintf (stderr, "Line %d: Expected '%s', got '%s'\n", line_num, suit_pfx,
+               line);
+      return false;
+    }
+
+  const char *cards_str = line + 2;
+  if (*cards_str == ' ')
+    cards_str++;
+
+  char buffer[256];
+  size_t len = strlen (cards_str);
+  if (len >= sizeof (buffer))
+    {
+      fprintf (stderr, "Line %d: Line too long for card buffer\n", line_num);
+      return false;
+    }
+  strncpy (buffer, cards_str, sizeof (buffer) - 1);
+  buffer[sizeof (buffer) - 1] = '\0';
+
+  char *token = strtok (buffer, " ");
+  while (token)
+    {
+      if (strcmp (token, "_") != 0)
+        {
+          value_t v;
+          if (!parse_card_val (token, &v))
+            {
+              fprintf (stderr, "Line %d: Invalid card value '%s'\n", line_num,
+                       token);
+              return false;
+            }
+          hand_add_card (hand, card_create (expected_color, v));
+        }
+      token = strtok (NULL, " ");
+    }
+
+  return true;
+}
+
+/* ============================================================================
+ * Internal Write Helpers
+ * ============================================================================
+ */
+
+/**
+ * @brief Write the 4 suit lines of a player's current hand to a file.
+ *
+ * Output format (per suit, S→H→D→C):
+ *   "S: A K Q\n"  or  "S: _ _ _\n" when empty.
+ */
+static void
+write_suits_from_player (FILE *f, const player_t *pl)
+{
+  for (int c_int = SPADE; c_int >= CLUB; c_int--)
+    {
+      color_t color = (color_t)c_int;
+      fprintf (f, "%c:", card_color_to_char (color));
+
+      bool has_cards = false;
+      for (int v_int = ACE; v_int >= TWO; v_int--)
+        {
+          value_t val = (value_t)v_int;
+          card_t check = card_create (color, val);
+          if (player_has_card (pl, check))
+            {
+              fprintf (f, " %s", card_val_to_str (val));
+              has_cards = true;
+            }
+        }
+
+      if (!has_cards)
+        fprintf (f, " _ _ _");
+
+      fprintf (f, "\n");
+    }
+}
+
+/**
+ * @brief Write the 4 suit lines of a hand snapshot (hand_t) to a file.
+ *
+ * Same output format as write_suits_from_player, but reads from a hand_t
+ * directly (used for InitialHands).
+ */
+static void
+write_suits_from_hand (FILE *f, const hand_t *h)
+{
+  for (int c_int = SPADE; c_int >= CLUB; c_int--)
+    {
+      color_t color = (color_t)c_int;
+      fprintf (f, "%c:", card_color_to_char (color));
+
+      bool has_cards = false;
+      for (int v_int = ACE; v_int >= TWO; v_int--)
+        {
+          value_t val = (value_t)v_int;
+          if (hand_has_card (h, card_create (color, val)))
+            {
+              fprintf (f, " %s", card_val_to_str (val));
+              has_cards = true;
+            }
+        }
+
+      if (!has_cards)
+        fprintf (f, " _ _ _");
+
+      fprintf (f, "\n");
+    }
+}
+
+/* ============================================================================
+ * Settings Write/Parsing
+ * ============================================================================
+ */
 
 static void
 write_settings (FILE *f, const settings_t *s)
@@ -74,23 +443,74 @@ save_to_file (const game_t *state, const char *filename)
   return true;
 }
 
+/* ============================================================================
+ * Game Section Writer
+ * ============================================================================
+ */
+
 static void
 write_game (FILE *f, const game_t *state)
 {
   fprintf (f, "[game]\n");
-
-  fprintf (f, "%s\n", dir_to_str (state->current_player));
+  fprintf (f, "%s\n\n", dir_to_str (state->current_player));
 
   for (int i = 0; i < 4; i++)
     {
       direction_t d = (direction_t)i;
       fprintf (f, "%s\n", dir_to_str (d));
-      format_write_hand_to_file (f, &state->player_list[d].hand);
+      write_suits_from_player (f, &state->player_list[d]);
     }
+  fprintf (f, "\n");
 
   fprintf (f, "Dealer: %s\n", dir_to_str (state->dealer));
 
-  if (state->contract_level > 0)
+  const char *vuln_str = "None";
+  if (state->vulnerability == VULN_NS)
+    vuln_str = "NS";
+  else if (state->vulnerability == VULN_EW)
+    vuln_str = "EW";
+  else if (state->vulnerability == VULN_ALL)
+    vuln_str = "All";
+  fprintf (f, "Vulnerability: %s\n", vuln_str);
+
+  const char *phase_str;
+  if (state->phase == PHASE_BIDDING)
+    phase_str = "bidding";
+  else if (state->phase == PHASE_FINISHED)
+    phase_str = "finished";
+  else
+    phase_str = "playing";
+  fprintf (f, "Phase: %s\n", phase_str);
+
+  fprintf (f, "Bidding:");
+  for (int i = 0; i < state->bid_count; i++)
+    {
+      switch (state->bids[i].type)
+        {
+        case BID_PASS:
+          fprintf (f, " P");
+          break;
+        case BID_DOUBLE:
+          fprintf (f, " X");
+          break;
+        case BID_REDOUBLE:
+          fprintf (f, " XX");
+          break;
+        case BID_CALL:
+          fprintf (f, " %d%s", state->bids[i].level,
+                   trump_to_str (state->bids[i].strain));
+          break;
+        }
+    }
+  if (state->bid_count == 0)
+    fprintf (f, " None");
+  fprintf (f, "\n");
+
+  if (state->phase == PHASE_BIDDING)
+    {
+      /* Auction still in progress: no contract or tricks to write yet. */
+    }
+  else if (state->contract_level > 0)
     {
       fprintf (f, "Contract: %d%s / %s\n", state->contract_level,
                trump_to_str (state->trump), dir_to_str (state->declarer));
@@ -112,25 +532,34 @@ write_game (FILE *f, const game_t *state)
             }
         }
       fprintf (f, "Doubled: %s\n", doubled_str);
+
+      int ns = game_get_tricks_won (state, NORTH)
+               + game_get_tricks_won (state, SOUTH);
+      int ew = game_get_tricks_won (state, EAST)
+               + game_get_tricks_won (state, WEST);
+      fprintf (f, "Tricks-NS: %d\n", ns);
+      fprintf (f, "Tricks-EW: %d\n", ew);
     }
   else
     {
+      /* Passed out: auction ended with no contract. */
       fprintf (f, "Contract: Pass\n");
+      fprintf (f, "Tricks-NS: 0\n");
+      fprintf (f, "Tricks-EW: 0\n");
     }
-
-  int ns
-      = game_get_tricks_won (state, NORTH) + game_get_tricks_won (state, SOUTH);
-  int ew
-      = game_get_tricks_won (state, EAST) + game_get_tricks_won (state, WEST);
-  fprintf (f, "Tricks-NS: %d\n", ns);
-  fprintf (f, "Tricks-EW: %d\n", ew);
 
   /* Optional trick in progress */
   if (state->phase == PHASE_PLAY)
     {
       int cards_played
           = (state->current_player - state->current_trick.leader + 4) % 4;
-      if (cards_played > 0)
+      /* Only write CurrentTrick if the leader's card is actually valid
+       * (id != -1), i.e. the trick has really started. */
+      bool trick_in_progress
+          = (cards_played > 0)
+            && (state->current_trick.cards[state->current_trick.leader].id
+                != -1);
+      if (trick_in_progress)
         {
           fprintf (f, "CurrentTrick:");
           for (int i = 0; i < cards_played; i++)
@@ -157,6 +586,44 @@ write_game (FILE *f, const game_t *state)
           fprintf (f, "Dummy: %s / visible\n", dir_to_str (state->dummy));
         }
     }
+
+  /* Completed tricks (machine-readable, used on load to restore played_tricks[]
+   * and reconstruct initial_hands). Format:
+   *   PlayedTrick: <idx> <leader_char> W:<val><suit> N:<val><suit>
+   *                E:<val><suit> S:<val><suit> Winner:<dir_char>
+   * Written only if at least one trick has been completed. */
+  if (state->played_trick_count > 0)
+    {
+      for (int t = 0; t < state->played_trick_count; t++)
+        {
+          const played_trick_t *pt = &state->played_tricks[t];
+          fprintf (f, "PlayedTrick: %d %c", t, dir_to_char (pt->leader));
+          for (int d = 0; d < 4; d++)
+            {
+              card_t c = pt->cards[d];
+              fprintf (f, " %c:%s%c", dir_to_char ((direction_t)d),
+                       card_val_to_str (c.value), card_color_to_char (c.color));
+            }
+          fprintf (f, " Winner:%c\n", dir_to_char (pt->winner));
+        }
+    }
+
+  /* Initial hands snapshot (the full deal before any cards were played).
+   * Written only when play has started (otherwise current hands == initial). */
+  if (state->played_trick_count > 0
+      || (state->phase == PHASE_PLAY
+          && state->current_trick.cards[state->current_trick.leader].id != -1))
+    {
+      fprintf (f, "InitialHands:\n");
+      for (int i = 0; i < 4; i++)
+        {
+          direction_t d = (direction_t)i;
+          fprintf (f, "%s\n", dir_to_str (d));
+          write_suits_from_hand (f, &state->initial_hands[d]);
+        }
+    }
+
+  fprintf (f, "\n");
 }
 
 static void
@@ -165,6 +632,11 @@ write_history (FILE *f, const game_t *state)
   /* Write HISTORY section (delegated to history.c) */
   history_write (f, state, 1);
 }
+
+/* ============================================================================
+ * Line Sanitizer
+ * ============================================================================
+ */
 
 /**
  * @brief Removes comments and trims whitespace from a line.
@@ -235,87 +707,576 @@ sanitize_line (char *line, parse_context_t *ctx)
       line[i] = '\0';
     }
 
+  /* Remove carriage returns (\r) that may appear in Windows-style line endings
+   */
+  write_idx = 0;
+  int compact_idx = 0;
+  while (line[write_idx] != '\0')
+    {
+      if (line[write_idx] != '\r')
+        line[compact_idx++] = line[write_idx];
+      write_idx++;
+    }
+  line[compact_idx] = '\0';
+
   return (line[0] != '\0');
 }
+
+/* ============================================================================
+ * Settings Parser
+ * ============================================================================
+ */
 
 /**
  * @brief Parse a line within the [settings] section
  */
 static bool
-parse_settings_line (char *line, game_t *state, parse_context_t *ctx)
+parse_settings_line (game_t *state, const char *line, int line_num)
 {
-  char *eq = strchr (line, '=');
-  if (!eq)
+  char key[65];
+  char value[65];
+
+  /* Look exactly for the "key=value" pattern */
+  if (sscanf (line, "%63[^=]=%63s", key, value) != 2)
     {
+      /* If the line doesn't match the format, report it.
+       * Following strict rules, we return false for a fatal error. */
       fprintf (stderr,
-               "Line %d: Expected 'key=value' format in [settings], got '%s'\n",
-               ctx->line_num, line);
+               "Line %d: Error parse_settings: Invalid format -> '%s'\n",
+               line_num, line);
       return false;
     }
 
-  *eq = '\0';
-  char *key = line;
-  char *val = eq + 1;
-
   if (strcmp (key, "debug") == 0)
     {
-      state->settings.debug = (strcmp (val, "true") == 0);
+      if (strcmp (value, "true") == 0)
+        state->settings.debug = true;
+      else if (strcmp (value, "false") == 0)
+        state->settings.debug = false;
+      else
+        {
+          fprintf (stderr, "Line %d: Invalid boolean for debug '%s'\n",
+                   line_num, value);
+          return false;
+        }
     }
   else if (strcmp (key, "random-seed") == 0)
     {
-      if (sscanf (val, "%u", &state->settings.random_seed) != 1)
+      long long_val = atoll (value);
+      if (long_val < 0 || long_val > 4294967295LL)
         {
-          fprintf (stderr, "Line %d: Invalid random-seed value '%s'\n",
-                   ctx->line_num, val);
+          fprintf (stderr, "Line %d: Invalid random-seed '%s'\n", line_num,
+                   value);
           return false;
         }
+      state->settings.random_seed = (unsigned int)long_val;
     }
   else if (strcmp (key, "turns-limit") == 0)
     {
-      if (sscanf (val, "%d", &state->settings.turns_limit) != 1)
+      int limit = atoi (value);
+      if (limit <= 0)
         {
-          fprintf (stderr, "Line %d: Invalid turns-limit value '%s'\n",
-                   ctx->line_num, val);
+          fprintf (stderr, "Line %d: Invalid turns-limit '%s'\n", line_num,
+                   value);
           return false;
         }
+      state->settings.turns_limit = limit;
     }
   else if (strcmp (key, "ai-time") == 0)
     {
-      if (sscanf (val, "%d", &state->settings.ai_time) != 1)
+      int time = atoi (value);
+      if (time <= 0)
         {
-          fprintf (stderr, "Line %d: Invalid ai-time value '%s'\n",
-                   ctx->line_num, val);
+          fprintf (stderr, "Line %d: Invalid ai-time '%s'\n", line_num, value);
           return false;
         }
+      state->settings.ai_time = time;
     }
   else if (strcmp (key, "ai-mode") == 0)
     {
-      if (strcmp (val, "minimax") == 0)
+      if (strcmp (value, "minimax") == 0)
         state->settings.ai_mode = AI_MINIMAX;
-      else if (strcmp (val, "mcts") == 0)
+      else if (strcmp (value, "mcts") == 0)
         state->settings.ai_mode = AI_MCTS;
-      else if (strcmp (val, "random") == 0)
+      else if (strcmp (value, "random") == 0)
         state->settings.ai_mode = AI_RANDOM;
       else
         {
-          fprintf (stderr, "Line %d: Invalid ai-mode value '%s'\n",
-                   ctx->line_num, val);
+          fprintf (stderr, "Line %d: Invalid ai-mode '%s'\n", line_num, value);
           return false;
         }
     }
   else
     {
-      fprintf (stderr, "Line %d: Unknown setting key '%s'\n", ctx->line_num,
-               key);
-      // Depending on strictness, we might return false or just ignore.
-      // F21 says parser must be robust and signal errors, but perhaps unknown
-      // keys are just a warning. We will return false to be strict for
-      // validity.
-      return false;
+      /* Unknown key: warn but don't fail the save loading for this */
+      fprintf (stderr, "Warning: Unknown setting key ignored -> '%s'\n", key);
     }
 
   return true;
 }
+
+/* ============================================================================
+ * Game Section Parser (state machine)
+ * ============================================================================
+ */
+
+/**
+ * @brief Returns the color_t corresponding to the current SUIT sub-state.
+ *
+ * Works for both EXPECT_SUIT_* and EXPECT_INITIAL_SUIT_* states; the caller
+ * provides the base state (GAME_STATE_EXPECT_SUIT_S or
+ * GAME_STATE_EXPECT_INITIAL_SUIT_S) and the delta is computed from there.
+ */
+static color_t
+suit_state_to_color (parse_game_state_t state, parse_game_state_t base_s)
+{
+  int delta = state - base_s; /* 0=S, 1=H, 2=D, 3=C */
+  switch (delta)
+    {
+    case 0:
+      return SPADE;
+    case 1:
+      return HEART;
+    case 2:
+      return DIAMOND;
+    default:
+      return CLUB;
+    }
+}
+
+/**
+ * @brief Parse a line within the [game] section using a state machine
+ */
+static bool
+parse_game_line (game_t *state, const char *line, parse_game_ctx_t *ctx,
+                 int line_num)
+{
+  switch (ctx->state)
+    {
+    case GAME_STATE_EXPECT_CURRENT_PLAYER:
+      if (!parse_dir_str (line, &state->current_player))
+        {
+          fprintf (stderr,
+                   "Line %d: Expected CurrentPlayer direction, got '%s'\n",
+                   line_num, line);
+          return false;
+        }
+      ctx->state = GAME_STATE_EXPECT_HAND_DIR;
+      return true;
+
+    case GAME_STATE_EXPECT_HAND_DIR:
+      if (!parse_dir_str (line, &ctx->current_hand_dir))
+        {
+          fprintf (stderr, "Line %d: Expected Hand Direction, got '%s'\n",
+                   line_num, line);
+          return false;
+        }
+      ctx->state = GAME_STATE_EXPECT_SUIT_S;
+      return true;
+
+    case GAME_STATE_EXPECT_SUIT_S:
+    case GAME_STATE_EXPECT_SUIT_H:
+    case GAME_STATE_EXPECT_SUIT_D:
+    case GAME_STATE_EXPECT_SUIT_C:
+      {
+        color_t color
+            = suit_state_to_color (ctx->state, GAME_STATE_EXPECT_SUIT_S);
+        hand_t *hand = &state->player_list[ctx->current_hand_dir].hand;
+
+        if (!parse_suit_line (line, color, line_num, hand))
+          return false;
+
+        if (ctx->state == GAME_STATE_EXPECT_SUIT_C)
+          {
+            ctx->hands_parsed++;
+            if (ctx->hands_parsed == 4)
+              {
+                /* All 4 hands parsed: snapshot initial_hands immediately.
+                 * This must happen here so PHASE_BIDDING saves (which have no
+                 * Tricks lines) also get the snapshot. */
+                for (int i = 0; i < 4; i++)
+                  state->initial_hands[i] = state->player_list[i].hand;
+                ctx->state = GAME_STATE_EXPECT_DEALER;
+              }
+            else
+              ctx->state = GAME_STATE_EXPECT_HAND_DIR;
+          }
+        else
+          {
+            ctx->state = (parse_game_state_t)(ctx->state + 1);
+          }
+        return true;
+      }
+
+    case GAME_STATE_EXPECT_DEALER:
+      if (strncmp (line, "Dealer: ", 8) != 0)
+        {
+          fprintf (stderr, "Line %d: Expected 'Dealer: ', got '%s'\n", line_num,
+                   line);
+          return false;
+        }
+      if (!parse_dir_str (line + 8, &state->dealer))
+        {
+          fprintf (stderr, "Line %d: Invalid dealer direction '%s'\n", line_num,
+                   line + 8);
+          return false;
+        }
+      ctx->state = GAME_STATE_EXPECT_VULNERABILITY;
+      return true;
+
+    case GAME_STATE_EXPECT_VULNERABILITY:
+      if (strncmp (line, "Vulnerability: ", 15) != 0)
+        {
+          fprintf (stderr, "Line %d: Expected 'Vulnerability: ', got '%s'\n",
+                   line_num, line);
+          return false;
+        }
+
+      const char *vuln_str = line + 15;
+      if (strcmp (vuln_str, "None") == 0)
+        state->vulnerability = VULN_NONE;
+      else if (strcmp (vuln_str, "NS") == 0)
+        state->vulnerability = VULN_NS;
+      else if (strcmp (vuln_str, "EW") == 0)
+        state->vulnerability = VULN_EW;
+      else if (strcmp (vuln_str, "All") == 0)
+        state->vulnerability = VULN_ALL;
+      else
+        {
+          fprintf (stderr, "Line %d: Invalid Vulnerability '%s'\n", line_num,
+                   vuln_str);
+          return false;
+        }
+      ctx->state = GAME_STATE_EXPECT_PHASE;
+      return true;
+
+    case GAME_STATE_EXPECT_PHASE:
+      if (strncmp (line, "Phase: ", 7) != 0)
+        {
+          fprintf (stderr, "Line %d: Expected 'Phase: ', got '%s'\n", line_num,
+                   line);
+          return false;
+        }
+
+      const char *phase_str = line + 7;
+      if (strcmp (phase_str, "bidding") == 0)
+        state->phase = PHASE_BIDDING;
+      else if (strcmp (phase_str, "playing") == 0)
+        state->phase = PHASE_PLAY;
+      else if (strcmp (phase_str, "finished") == 0)
+        state->phase = PHASE_FINISHED;
+      else
+        {
+          fprintf (stderr, "Line %d: Invalid Phase '%s'\n", line_num,
+                   phase_str);
+          return false;
+        }
+      ctx->state = GAME_STATE_EXPECT_BIDDING;
+      return true;
+
+    case GAME_STATE_EXPECT_BIDDING:
+      if (strncmp (line, "Bidding:", 8) != 0)
+        {
+          fprintf (stderr, "Line %d: Expected 'Bidding:', got '%s'\n", line_num,
+                   line);
+          return false;
+        }
+
+      const char *b_str = line + 8;
+      if (*b_str == ' ')
+        b_str++;
+      if (strcmp (b_str, "None") == 0 || strcmp (b_str, "") == 0)
+        {
+          state->bid_count = 0;
+        }
+      else
+        {
+          char buffer[256];
+          strncpy (buffer, b_str, sizeof (buffer) - 1);
+          buffer[sizeof (buffer) - 1] = '\0';
+
+          char *token = strtok (buffer, " ");
+          state->bid_count = 0;
+          direction_t cur_bidder = state->dealer;
+
+          while (token && state->bid_count < 318)
+            {
+              bid_t b;
+              b.bidder = cur_bidder;
+              if (strcmp (token, "P") == 0)
+                {
+                  b.type = BID_PASS;
+                }
+              else if (strcmp (token, "X") == 0)
+                {
+                  b.type = BID_DOUBLE;
+                }
+              else if (strcmp (token, "XX") == 0)
+                {
+                  b.type = BID_REDOUBLE;
+                }
+              else
+                {
+                  b.type = BID_CALL;
+                  b.level = token[0] - '0';
+                  parse_suit_str (token + 1, &b.strain);
+                }
+              state->bids[state->bid_count++] = b;
+              cur_bidder = (direction_t)((cur_bidder + 1) % 4);
+              token = strtok (NULL, " ");
+            }
+        }
+      ctx->state = GAME_STATE_EXPECT_CONTRACT;
+      return true;
+
+    case GAME_STATE_EXPECT_CONTRACT:
+      if (strncmp (line, "Contract: ", 10) != 0)
+        {
+          fprintf (stderr, "Line %d: Expected 'Contract: ', got '%s'\n",
+                   line_num, line);
+          return false;
+        }
+
+      const char *c_str = line + 10;
+      if (strcmp (c_str, "Pass") == 0)
+        {
+          state->contract_level = 0;
+          ctx->state = GAME_STATE_EXPECT_TRICKS_NS;
+        }
+      else
+        {
+          /* "4H / North" */
+          int level;
+          char suit_str[4];
+          char dir_str[10];
+          if (sscanf (c_str, "%d%3s / %9s", &level, suit_str, dir_str) != 3)
+            {
+              fprintf (stderr, "Line %d: Invalid contract format '%s'\n",
+                       line_num, c_str);
+              return false;
+            }
+
+          state->contract_level = level;
+          if (!parse_suit_str (suit_str, &state->trump))
+            {
+              fprintf (stderr, "Line %d: Invalid contract suit '%s'\n",
+                       line_num, suit_str);
+              return false;
+            }
+          if (!parse_dir_str (dir_str, &state->declarer))
+            {
+              fprintf (stderr, "Line %d: Invalid contract declarer '%s'\n",
+                       line_num, dir_str);
+              return false;
+            }
+
+          state->dummy = get_partner (state->declarer);
+          ctx->state = GAME_STATE_EXPECT_DOUBLED;
+        }
+      return true;
+
+    case GAME_STATE_EXPECT_DOUBLED:
+      if (strncmp (line, "Doubled: ", 9) != 0)
+        {
+          fprintf (stderr, "Line %d: Expected 'Doubled: ', got '%s'\n",
+                   line_num, line);
+          return false;
+        }
+      /* The doubled status is derivable from the bids[] array already loaded
+       * from the "Bidding:" line. The "Doubled:" field in the file is kept
+       * for human readability only and is intentionally not re-parsed. */
+      ctx->state = GAME_STATE_EXPECT_TRICKS_NS;
+      return true;
+
+    case GAME_STATE_EXPECT_TRICKS_NS:
+      if (strncmp (line, "Tricks-NS: ", 11) != 0)
+        {
+          fprintf (stderr, "Line %d: Expected 'Tricks-NS: ', got '%s'\n",
+                   line_num, line);
+          return false;
+        }
+      state->player_list[NORTH].tricks_won = atoi (line + 11);
+      /* Since it's a team game, we just put it on one for now and 0 on SOUTH,
+       * or we split. F11 simplified: NORTH+SOUTH = tricks.
+       * Putting all on NORTH is safest for game_calculate_score. */
+      state->player_list[SOUTH].tricks_won = 0;
+      ctx->state = GAME_STATE_EXPECT_TRICKS_EW;
+      return true;
+
+    case GAME_STATE_EXPECT_TRICKS_EW:
+      if (strncmp (line, "Tricks-EW: ", 11) != 0)
+        {
+          fprintf (stderr, "Line %d: Expected 'Tricks-EW: ', got '%s'\n",
+                   line_num, line);
+          return false;
+        }
+      state->player_list[EAST].tricks_won = atoi (line + 11);
+      state->player_list[WEST].tricks_won = 0;
+      ctx->state = GAME_STATE_EXPECT_OPTIONAL;
+      return true;
+
+    case GAME_STATE_EXPECT_OPTIONAL:
+      if (strncmp (line, "Dummy: ", 7) == 0)
+        {
+          char dir_str[10];
+          char vis_str[10];
+          if (sscanf (line + 7, "%9s / %9s", dir_str, vis_str) == 2)
+            {
+              parse_dir_str (dir_str, &state->dummy);
+            }
+        }
+      else if (strncmp (line, "CurrentTrick:", 13) == 0)
+        {
+          /* Format: "CurrentTrick: W:7H N:5H E:JH"
+           * Each token is <dir_char>:<val_str><suit_char> */
+          const char *p = line + 13;
+          if (*p == ' ')
+            p++;
+          char buf[256];
+          strncpy (buf, p, sizeof (buf) - 1);
+          buf[sizeof (buf) - 1] = '\0';
+
+          char *token = strtok (buf, " ");
+          while (token)
+            {
+              direction_t d;
+              card_t c;
+              if (parse_compact_card_token (token, &d, &c))
+                state->current_trick.cards[d] = c;
+              token = strtok (NULL, " ");
+            }
+        }
+      else if (strncmp (line, "LeadSuit: ", 10) == 0)
+        {
+          /* Reconstruct the leader from the already-parsed CurrentTrick cards
+           * and the stored current_player. The leader is the player who played
+           * the first card in the trick, i.e. the earliest player (going
+           * clockwise from the player who still hasn't played yet, going
+           * backwards). We stored it in cards[] above; find the first non-null
+           * card starting from (current_player+1) % 4. */
+          for (int i = 1; i <= 4; i++)
+            {
+              direction_t cand = (direction_t)((state->current_player + i) % 4);
+              if (state->current_trick.cards[cand].id != -1)
+                {
+                  state->current_trick.leader = cand;
+                  break;
+                }
+            }
+        }
+      else if (strncmp (line, "PlayedTrick:", 12) == 0)
+        {
+          /* Format: "PlayedTrick: <idx> <leader_char> W:<val><suit>
+           *          N:<val><suit> E:<val><suit> S:<val><suit>
+           * Winner:<dir_char>"
+           */
+          const char *p = line + 12;
+          if (*p == ' ')
+            p++;
+
+          char buf[256];
+          strncpy (buf, p, sizeof (buf) - 1);
+          buf[sizeof (buf) - 1] = '\0';
+
+          char *token = strtok (buf, " ");
+          if (!token)
+            return true;
+
+          int idx = atoi (token);
+          if (idx < 0 || idx >= 13)
+            return true;
+          token = strtok (NULL, " ");
+          if (!token)
+            return true;
+
+          played_trick_t *pt = &state->played_tricks[idx];
+
+          /* Leader char */
+          if (!parse_dir_char (token[0], &pt->leader))
+            pt->leader = WEST; /* fallback */
+
+          /* Cards: W:<val><suit> N:<val><suit> E:<val><suit> S:<val><suit> */
+          token = strtok (NULL, " ");
+          while (token && strncmp (token, "Winner:", 7) != 0)
+            {
+              direction_t d;
+              card_t c;
+              if (parse_compact_card_token (token, &d, &c))
+                pt->cards[d] = c;
+              token = strtok (NULL, " ");
+            }
+
+          /* Winner:<dir_char> */
+          if (token && strncmp (token, "Winner:", 7) == 0)
+            {
+              if (!parse_dir_char (token[7], &pt->winner))
+                pt->winner = WEST; /* fallback */
+            }
+
+          /* Update played_trick_count to the highest index seen + 1 */
+          if (idx + 1 > state->played_trick_count)
+            state->played_trick_count = idx + 1;
+        }
+      else if (strcmp (line, "InitialHands:") == 0)
+        {
+          /* Reset initial_hands before repopulating from the saved snapshot */
+          for (int i = 0; i < 4; i++)
+            hand_init (&state->initial_hands[i]);
+          ctx->initial_hands_parsed = 0;
+          ctx->state = GAME_STATE_EXPECT_INITIAL_HAND_DIR;
+        }
+      return true;
+
+    case GAME_STATE_EXPECT_INITIAL_HAND_DIR:
+      if (!parse_dir_str (line, &ctx->initial_hand_dir))
+        {
+          fprintf (stderr,
+                   "Line %d: Expected direction for InitialHands, got '%s'\n",
+                   line_num, line);
+          return false;
+        }
+      ctx->state = GAME_STATE_EXPECT_INITIAL_SUIT_S;
+      return true;
+
+    case GAME_STATE_EXPECT_INITIAL_SUIT_S:
+    case GAME_STATE_EXPECT_INITIAL_SUIT_H:
+    case GAME_STATE_EXPECT_INITIAL_SUIT_D:
+    case GAME_STATE_EXPECT_INITIAL_SUIT_C:
+      {
+        color_t color = suit_state_to_color (ctx->state,
+                                             GAME_STATE_EXPECT_INITIAL_SUIT_S);
+        hand_t *hand = &state->initial_hands[ctx->initial_hand_dir];
+
+        if (!parse_suit_line (line, color, line_num, hand))
+          return false;
+
+        if (ctx->state == GAME_STATE_EXPECT_INITIAL_SUIT_C)
+          {
+            ctx->initial_hands_parsed++;
+            if (ctx->initial_hands_parsed == 4)
+              ctx->state = GAME_STATE_EXPECT_OPTIONAL; /* back to optional */
+            else
+              ctx->state = GAME_STATE_EXPECT_INITIAL_HAND_DIR;
+          }
+        else
+          {
+            ctx->state = (parse_game_state_t)(ctx->state + 1);
+          }
+        return true;
+      }
+
+    default:
+      fprintf (stderr,
+               "Line %d: Unrecognized extra line in game section -> '%s'\n",
+               line_num, line);
+      return false;
+    }
+}
+
+/* ============================================================================
+ * Public API: load_from_file
+ * ============================================================================
+ */
 
 /**
  * @brief Load a game state from a file.
@@ -340,9 +1301,18 @@ load_from_file (game_t *state, const char *filename)
   parse_context_t ctx = { .line_num = 0,
                           .in_block_comment = false,
                           .current_section = SECTION_NONE };
+
+  parse_game_ctx_t game_ctx = { .state = GAME_STATE_EXPECT_CURRENT_PLAYER,
+                                .hands_parsed = 0,
+                                .current_hand_dir = NORTH,
+                                .initial_hands_parsed = 0,
+                                .initial_hand_dir = NORTH };
+
   char line[256];
 
   bool success = true;
+  bool seen_settings = false;
+  bool seen_game = false;
 
   while (fgets (line, sizeof (line), f))
     {
@@ -355,11 +1325,19 @@ load_from_file (game_t *state, const char *filename)
       if (line[0] == '[')
         {
           if (strcmp (line, "[settings]") == 0)
-            ctx.current_section = SECTION_SETTINGS;
+            {
+              ctx.current_section = SECTION_SETTINGS;
+              seen_settings = true;
+            }
           else if (strcmp (line, "[game]") == 0)
-            ctx.current_section = SECTION_GAME;
+            {
+              ctx.current_section = SECTION_GAME;
+              seen_game = true;
+            }
           else if (strcmp (line, "[history]") == 0)
-            ctx.current_section = SECTION_HISTORY;
+            {
+              ctx.current_section = SECTION_HISTORY;
+            }
           else
             {
               fprintf (stderr, "Line %d: Unknown section '%s'\n", ctx.line_num,
@@ -373,20 +1351,51 @@ load_from_file (game_t *state, const char *filename)
       /* Route to specific section parser based on state */
       if (ctx.current_section == SECTION_SETTINGS)
         {
-          if (!parse_settings_line (line, &tmp_state, &ctx))
+          if (!parse_settings_line (&tmp_state, line, ctx.line_num))
             success = false;
         }
       else if (ctx.current_section == SECTION_GAME)
         {
-          // TODO: parse_game_line
+          if (!parse_game_line (&tmp_state, line, &game_ctx, ctx.line_num))
+            {
+              /* Details printed directly inside parse_game_line */
+              success = false;
+            }
         }
       else if (ctx.current_section == SECTION_HISTORY)
         {
-          // TODO: parse_history_line
+          /* History section contains a visual diagram for human reading only.
+           * It is intentionally ignored during loading. */
+          (void)line;
         }
     }
 
   fclose (f);
+
+  if (success)
+    {
+      if (!seen_settings || !seen_game)
+        {
+          fprintf (stderr, "Error: Missing required [settings] or [game] "
+                           "section in file.\n");
+          success = false;
+        }
+      else if (game_ctx.state != GAME_STATE_EXPECT_OPTIONAL
+               && game_ctx.state != GAME_STATE_EXPECT_CONTRACT
+               && game_ctx.state != GAME_STATE_EXPECT_INITIAL_HAND_DIR
+               && game_ctx.state != GAME_STATE_EXPECT_INITIAL_SUIT_S
+               && game_ctx.state != GAME_STATE_EXPECT_INITIAL_SUIT_H
+               && game_ctx.state != GAME_STATE_EXPECT_INITIAL_SUIT_D
+               && game_ctx.state != GAME_STATE_EXPECT_INITIAL_SUIT_C)
+        {
+          /* EXPECT_CONTRACT is a valid terminal state: the game is mid-auction
+           * (PHASE_BIDDING) and no contract has been decided yet, so the
+           * Contract/Doubled/Tricks lines are absent from the file. */
+          fprintf (stderr, "Error: Incomplete [game] section. Unexpected EOF "
+                           "or missing lines.\n");
+          success = false;
+        }
+    }
 
   if (success)
     {
