@@ -337,7 +337,7 @@ parse_suit_line (const char *line, color_t expected_color, int line_num,
  * @brief Write the 4 suit lines of a player's current hand to a file.
  *
  * Output format (per suit, S→H→D→C):
- *   "S: A K Q\n"  or  "S: _ _ _\n" when empty.
+ *   " S: A K Q\n"  or  " S: _ _ _\n" when empty (leading space per F24).
  */
 static void
 write_suits_from_player (FILE *f, const player_t *pl)
@@ -345,7 +345,7 @@ write_suits_from_player (FILE *f, const player_t *pl)
   for (int c_int = SPADE; c_int >= CLUB; c_int--)
     {
       color_t color = (color_t)c_int;
-      fprintf (f, "%c:", card_color_to_char (color));
+      fprintf (f, " %c:", card_color_to_char (color));
 
       bool has_cards = false;
       for (int v_int = ACE; v_int >= TWO; v_int--)
@@ -378,7 +378,7 @@ write_suits_from_hand (FILE *f, const hand_t *h)
   for (int c_int = SPADE; c_int >= CLUB; c_int--)
     {
       color_t color = (color_t)c_int;
-      fprintf (f, "%c:", card_color_to_char (color));
+      fprintf (f, " %c:", card_color_to_char (color));
 
       bool has_cards = false;
       for (int v_int = ACE; v_int >= TWO; v_int--)
