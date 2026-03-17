@@ -81,7 +81,7 @@ TEST(SaveTest, LoadSettingsSnapshotIsCorrect)
     "random-seed=123456\n"
     "turns-limit=100 {inline block}\n"
     "ai-time=5\n"
-    "ai-mode=minimax\n"
+    "ai-mode=expectiminimax\n"
     "\n"
     "[game]\n"
     "# Joueur courant\n"
@@ -133,7 +133,7 @@ TEST(SaveTest, LoadSettingsSnapshotIsCorrect)
     EXPECT_EQ(g->settings.random_seed, 123456);
     EXPECT_EQ(g->settings.turns_limit, 100);
     EXPECT_EQ(g->settings.ai_time, 5);
-    EXPECT_EQ(g->settings.ai_mode, AI_MINIMAX);
+    EXPECT_EQ(g->settings.ai_mode, AI_EXPECTIMINIMAX);
   }
 
   game_free(g);
@@ -147,7 +147,7 @@ TEST(SaveTest, LoadGameSnapshotIsCorrect)
     "random-seed=123456\n"
     "turns-limit=100\n"
     "ai-time=5\n"
-    "ai-mode=minimax\n"
+    "ai-mode=expectiminimax\n"
     "\n"
     "[game]\n"
     "# Joueur courant\n"

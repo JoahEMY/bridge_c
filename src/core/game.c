@@ -100,7 +100,7 @@ game_init (game_t *state)
   state->settings.random_seed = 0;
   state->settings.turns_limit = 52;
   state->settings.ai_time = 2;
-  state->settings.ai_mode = AI_MINIMAX;
+  state->settings.ai_mode = AI_EXPECTIMINIMAX;
 }
 
 /**

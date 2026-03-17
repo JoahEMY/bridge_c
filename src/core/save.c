@@ -412,11 +412,11 @@ write_settings (FILE *f, const settings_t *s)
   fprintf (f, "turns-limit=%d\n", s->turns_limit);
   fprintf (f, "ai-time=%d\n", s->ai_time);
 
-  const char *mode_str = "minimax";
+  const char *mode_str = "expectiminimax";
   if (s->ai_mode == AI_RANDOM)
     mode_str = "random";
-  else if (s->ai_mode == AI_MCTS)
-    mode_str = "mcts";
+  else if (s->ai_mode == AI_PIMC)
+    mode_str = "pimc";
   fprintf (f, "ai-mode=%s\n\n", mode_str);
 }
 
@@ -794,10 +794,10 @@ parse_settings_line (game_t *state, const char *line, int line_num)
     }
   else if (strcmp (key, "ai-mode") == 0)
     {
-      if (strcmp (value, "minimax") == 0)
-        state->settings.ai_mode = AI_MINIMAX;
-      else if (strcmp (value, "mcts") == 0)
-        state->settings.ai_mode = AI_MCTS;
+      if (strcmp (value, "expectiminimax") == 0)
+        state->settings.ai_mode = AI_EXPECTIMINIMAX;
+      else if (strcmp (value, "pimc") == 0)
+        state->settings.ai_mode = AI_PIMC;
       else if (strcmp (value, "random") == 0)
         state->settings.ai_mode = AI_RANDOM;
       else

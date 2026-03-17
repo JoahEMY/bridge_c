@@ -72,8 +72,8 @@ typedef enum vulnerability
 typedef enum ai_mode
 {
   AI_RANDOM,
-  AI_MINIMAX,
-  AI_MCTS
+  AI_EXPECTIMINIMAX,
+  AI_PIMC
 } ai_mode_t;
 
 /**
