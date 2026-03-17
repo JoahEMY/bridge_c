@@ -37,14 +37,37 @@ TEST(SaveTest, WriteGameSnapshotIsCorrect)
   g->current_trick.cards[NORTH] = card_create(HEART, FIVE);
   g->current_player = EAST;
   g->played_trick_count = 5;
+  
+  // Fake trick history so diagram is 100% coherent with 3 NS / 2 EW tricks
+  direction_t leaders[5] = { WEST, NORTH, NORTH, NORTH, EAST };
+  direction_t winners[5] = { NORTH, NORTH, NORTH, EAST, WEST };
+  value_t win_vals[5] = { ACE, KING, QUEEN, JACK, TEN };
 
-  save_to_file(g, "/tmp/bridge_test_save.txt");
+  for (int i=0; i<5; i++) {
+     direction_t leader = leaders[i];
+     g->played_tricks[i].leader = leader;
+     
+     for (int j=0; j<4; j++) {
+         direction_t p = (direction_t)((leader + j) % 4);
+         if (p == winners[i])
+             g->played_tricks[i].cards[p] = card_create(HEART, win_vals[i]);
+         else
+             g->played_tricks[i].cards[p] = card_create(CLUB, (value_t)(TWO + i)); // low off-suit
+     }
+     g->played_tricks[i].winner = winners[i];
+  }
 
-  // Output to result.txt for manual review if needed
-  system("cp /tmp/bridge_test_save.txt /tmp/snapshot.txt");
+  const char* filename = "/tmp/bridge_test_save.txt";
+  EXPECT_TRUE(save_to_file(g, filename));
+
+  // Verify the file was actually created and is non-empty
+  FILE *f = fopen(filename, "r");
+  ASSERT_NE(f, nullptr) << "save_to_file did not create the output file.";
+  fseek(f, 0, SEEK_END);
+  EXPECT_GT(ftell(f), 0) << "save_to_file wrote an empty file.";
+  fclose(f);
 
   game_free(g);
-  SUCCEED();
 }
 
 TEST(SaveTest, LoadSettingsSnapshotIsCorrect)
@@ -58,7 +81,42 @@ TEST(SaveTest, LoadSettingsSnapshotIsCorrect)
     "random-seed=123456\n"
     "turns-limit=100 {inline block}\n"
     "ai-time=5\n"
-    "ai-mode=minimax\n";
+    "ai-mode=minimax\n"
+    "\n"
+    "[game]\n"
+    "# Joueur courant\n"
+    "East\n" // current player
+    "\n"
+    "# Les mains initiales des joueurs\n"
+    "North\n"
+    "S: _ _ _\n"
+    "H: _ _ _\n"
+    "D: _ _ _\n"
+    "C: _ _ _\n"
+    "East\n"
+    "S: _ _ _\n"
+    "H: _ _ _\n"
+    "D: _ _ _\n"
+    "C: _ _ _\n"
+    "South\n"
+    "S: _ _ _\n" 
+    "H: _ _ _\n"
+    "D: _ _ _\n"
+    "C: _ _ _\n"
+    "West\n"
+    "S: _ _ _\n"
+    "H: _ _ _\n"
+    "D: _ _ _\n"
+    "C: _ _ _\n"
+    "\n"
+    "# Informations sur la partie\n"
+    "Dealer: North\n"
+    "Vulnerability: None\n"
+    "Phase: finished\n"
+    "Bidding: None\n"
+    "Contract: Pass\n"
+    "Tricks-NS: 0\n"
+    "Tricks-EW: 0\n\n";
 
   FILE *f = fopen("/tmp/bridge_mock_load_settings.txt", "w");
   ASSERT_NE(f, nullptr);
@@ -76,6 +134,85 @@ TEST(SaveTest, LoadSettingsSnapshotIsCorrect)
     EXPECT_EQ(g->settings.turns_limit, 100);
     EXPECT_EQ(g->settings.ai_time, 5);
     EXPECT_EQ(g->settings.ai_mode, AI_MINIMAX);
+  }
+
+  game_free(g);
+}
+
+TEST(SaveTest, LoadGameSnapshotIsCorrect)
+{
+  const char* mock_save = 
+    "[settings]\n"
+    "debug=true\n"
+    "random-seed=123456\n"
+    "turns-limit=100\n"
+    "ai-time=5\n"
+    "ai-mode=minimax\n"
+    "\n"
+    "[game]\n"
+    "# Joueur courant\n"
+    "East\n" // current player
+    "\n"
+    "# Les mains initiales des joueurs\n"
+    "North\n"
+    "S: A K Q J\n"
+    "H: 10 9 8\n"
+    "D: 7 6 5\n"
+    "C: 4 3 2\n"
+    "East\n"
+    "S: 2\n"
+    "H: 3\n"
+    "D: 4\n"
+    "C: 5\n"
+    "South\n"
+    "S: _ _ _\n" // empty suit
+    "H: _ _ _\n"
+    "D: _ _ _\n"
+    "C: _ _ _\n"
+    "West\n"
+    "S: _ _ _\n"
+    "H: _ _ _\n"
+    "D: _ _ _\n"
+    "C: _ _ _\n"
+    "\n"
+    "# Informations sur la partie\n"
+    "Dealer: North\n"
+    "Vulnerability: NS\n"
+    "Phase: playing\n"
+    "Bidding: 1H P 2H P 4H P P P\n"
+    "Contract: 4H / North\n"
+    "Doubled: no\n"
+    "Tricks-NS: 3\n"
+    "Tricks-EW: 2\n"
+    "# Optionel si un pli est en cours\n"
+    "CurrentTrick: E:5C N:2C\n" // Optional, ignored by parser for tricks tracking for now based on strictness
+    "LeadSuit: C\n"
+    "Dummy: South / visible\n\n";
+
+  FILE *f = fopen("/tmp/bridge_mock_load_game.txt", "w");
+  ASSERT_NE(f, nullptr);
+  fputs(mock_save, f);
+  fclose(f);
+
+  game_t *g = game_new();
+  bool result = load_from_file(g, "/tmp/bridge_mock_load_game.txt");
+  
+  EXPECT_TRUE(result) << "load_from_file failed to parse the mock game file.";
+
+  if (result) {
+    EXPECT_EQ(g->current_player, EAST);
+    EXPECT_EQ(g->dealer, NORTH);
+    EXPECT_EQ(g->contract_level, 4);
+    EXPECT_EQ(g->trump, HEART);
+    EXPECT_EQ(g->declarer, NORTH);
+    EXPECT_EQ(g->dummy, SOUTH);
+    EXPECT_EQ(g->phase, PHASE_PLAY);
+    EXPECT_EQ(g->player_list[NORTH].tricks_won, 3);
+    
+    // Check hand North
+    EXPECT_TRUE(player_has_card(&g->player_list[NORTH], card_create(SPADE, ACE)));
+    EXPECT_TRUE(player_has_card(&g->player_list[NORTH], card_create(CLUB, TWO)));
+    EXPECT_FALSE(player_has_card(&g->player_list[NORTH], card_create(HEART, TWO)));
   }
 
   game_free(g);
