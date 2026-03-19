@@ -94,6 +94,7 @@ struct game
 
   /* --- History & Undo/Redo --- */
   game_t *history; /**< Previous state for undo (F13). */
+  game_t *future;  /**< Next state for redo (F13). */
 };
 
 // ============================================================================
@@ -247,14 +248,34 @@ void hand_foreach (const hand_t *hand, void (*callback) (card_t));
 // ============================================================================
 
 /**
- * @brief Undo the last move
- * @return true if undo was possible, false otherwise
+ * @brief Save a snapshot of the current state before mutation.
+ *
+ * Allocates a copy of *state, pushes it onto the history chain,
+ * and clears the future chain (a new move invalidates redo).
+ *
+ * @param state  Double pointer to game (history is updated in-place).
+ */
+void game_push_state (game_t *state);
+
+/**
+ * @brief Undo the last move (F13).
+ *
+ * Walks back through the history chain, skipping states where
+ * current_player is AI, until reaching a human player's turn.
+ *
+ * @param state  Double pointer to game (updated to previous state).
+ * @return true if undo was possible, false otherwise.
  */
 bool game_undo (game_t **state);
 
 /**
- * @brief Redo the last undone move
- * @return true if redo was possible, false otherwise
+ * @brief Redo the last undone move (F13).
+ *
+ * Walks forward through the future chain, skipping states where
+ * current_player is AI, until reaching a human player's turn.
+ *
+ * @param state  Double pointer to game (updated to next state).
+ * @return true if redo was possible, false otherwise.
  */
 bool game_redo (game_t **state);
 

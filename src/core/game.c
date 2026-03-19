@@ -91,6 +91,7 @@ game_init (game_t *state)
 
   // No undo history
   state->history = NULL;
+  state->future = NULL;
 
   // Empty auction (F37)
   state->bid_count = 0;
@@ -129,13 +130,28 @@ game_free (game_t *state)
   if (!state)
     return;
 
-  // TODO F13: Free history chain
-  // game_t *current = state->history;
-  // while (current) {
-  //   game_t *next = current->history;
-  //   free(current);
-  //   current = next;
-  // }
+  /* Free the undo (history) chain */
+  game_t *h = state->history;
+  while (h)
+    {
+      game_t *prev = h->history;
+      /* Break links to avoid double-free when chains reference each other */
+      h->history = NULL;
+      h->future = NULL;
+      free (h);
+      h = prev;
+    }
+
+  /* Free the redo (future) chain */
+  game_t *f = state->future;
+  while (f)
+    {
+      game_t *next = f->future;
+      f->history = NULL;
+      f->future = NULL;
+      free (f);
+      f = next;
+    }
 
   free (state);
 }
@@ -261,6 +277,9 @@ game_play_card (game_t *state, direction_t player, card_t card)
   // 1. Validate move
   if (!game_is_legal_move (state, player, card))
     return false;
+
+  // 1b. Snapshot state before mutation (F13)
+  game_push_state (state);
 
   // 2. Remove card from hand
   player_remove_card (&state->player_list[player], card);
@@ -478,6 +497,9 @@ game_add_bid (game_t *state, bid_t bid)
       return false;
     }
 
+  // Snapshot state before mutation (F13)
+  game_push_state (state);
+
   state->bids[state->bid_count++] = bid;
   state->current_player = get_next_player (state->current_player);
 
@@ -539,34 +561,102 @@ hand_foreach (const hand_t *hand, void (*callback) (card_t))
 // ============================================================================
 
 /**
- * @brief Undo the last move
- * @param state Double pointer to game (updated to previous state)
- * @return true if undo was possible, false otherwise
- * @todo F13: Implement full undo using history chain
+ * @brief Free the entire future (redo) chain from a given node.
  */
+static void
+free_future_chain (game_t *node)
+{
+  game_t *f = node;
+  while (f)
+    {
+      game_t *next = f->future;
+      f->history = NULL;
+      f->future = NULL;
+      free (f);
+      f = next;
+    }
+}
+
+void
+game_push_state (game_t *state)
+{
+  if (!state)
+    return;
+
+  /* Allocate a snapshot and copy the current state into it */
+  game_t *snapshot = (game_t *)malloc (sizeof (game_t));
+  if (!snapshot)
+    return; /* OOM: silently skip snapshot (graceful degradation) */
+
+  *snapshot = *state; /* shallow copy — all fields are value types */
+
+  /* The snapshot's future must be NULL (it is the old state, not a redo
+   * target) and its history chain stays as-is (previous snapshots). */
+  snapshot->future = NULL;
+
+  /* Clear the current redo chain: a new move invalidates all redo states */
+  if (state->future)
+    {
+      free_future_chain (state->future);
+      state->future = NULL;
+    }
+
+  /* Push: current state's history now points to the snapshot */
+  state->history = snapshot;
+}
+
 bool
 game_undo (game_t **state)
 {
-  if (!state || !*state || !(*state)->history)
+  if (!state || !*state)
     return false;
 
-  // TODO F13: Restore previous state from history chain
-  // game_t *prev = (*state)->history;
-  // free(*state);
-  // *state = prev;
-  return false;
+  game_t *cur = *state;
+
+  /* Must have at least one history node to undo to */
+  if (!cur->history)
+    return false;
+
+  /* Walk back through history, skipping AI-player states, until we reach
+   * a state where current_player is human (or we run out of history). */
+  do
+    {
+      game_t *prev = cur->history;
+
+      /* Link: prev <-> cur becomes prev as current, cur goes to future */
+      prev->future = cur;
+      cur = prev;
+    }
+  while (cur->history && cur->player_list[cur->current_player].is_ai);
+
+  *state = cur;
+  return true;
 }
 
-/**
- * @brief Redo the last undone move
- * @param state Double pointer to game (updated to next state)
- * @return true if redo was possible, false otherwise
- * @todo F13: Implement full redo using forward history chain
- */
 bool
 game_redo (game_t **state)
 {
-  // TODO F13: Implement redo (requires forward history pointer)
-  (void)state;
-  return false;
+  if (!state || !*state)
+    return false;
+
+  game_t *cur = *state;
+
+  /* Must have at least one future node to redo to */
+  if (!cur->future)
+    return false;
+
+  /* Walk forward through future, skipping AI-player states */
+  do
+    {
+      game_t *next = cur->future;
+
+      /* Link: next->history should already point to cur from push_state,
+       * but ensure the back-link is correct after undo shuffling. */
+      next->history = cur;
+      cur = next;
+    }
+  while (cur->future && cur->player_list[cur->current_player].is_ai);
+
+  *state = cur;
+  return true;
 }
