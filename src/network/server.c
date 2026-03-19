@@ -11,6 +11,7 @@
 #include <netinet/in.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/select.h>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <stdbool.h>
@@ -18,17 +19,20 @@
 
 //F38
 
-
-
-int net_server_start(uint16_t port)
+void net_server_stop(int socket_tcp, int socket_udp)
 {
-    if(port == 12346){
-        printf("the port is used for the broadcast");
-       return -1; 
-    }
+    close(socket_tcp);
+    close(socket_udp);
+
+} 
+
+int net_server_start(uint16_t port, char *server_name)
+{
     int tcp_s,udp_s, connec, ret, yes = 1, bcast = 1;
     socklen_t len;
+    fd_set read_fds;
     struct sockaddr_in server_addr, client_addr, broadcast_addr;
+    struct timeval timeout;
 
 
     //create a tcp socket
@@ -54,7 +58,7 @@ int net_server_start(uint16_t port)
     udp_s = socket(AF_INET, SOCK_DGRAM, 0);
     if(udp_s == -1) return -1;
 
-     //bind it to my server address
+     //configure the broadcast
     ret = setsockopt(udp_s, SOL_SOCKET, SO_BROADCAST, &bcast, sizeof(bcast));
     if(ret == -1) return -1;
     memset(&broadcast_addr, 0, sizeof(broadcast_addr));
@@ -62,11 +66,44 @@ int net_server_start(uint16_t port)
     broadcast_addr.sin_port = htons(12346);
     broadcast_addr.sin_addr.s_addr = inet_addr("255.255.255.255");
     
-
-
+    //make the server wait for client, one by one
     ret = listen(tcp_s, 1);
     if(ret == -1) return -1;
 
+    char *char_port;
+    sprintf(char_port, "%d", port);
+
+    int out_time = 0;
+    while(out_time < 6)
+    {
+        FD_ZERO(&read_fds);
+        FD_SET(tcp_s, &read_fds);
+
+        timeout.tv_sec = 10;
+        timeout.tv_usec = 0;
+
+        int activity = select(tcp_s +1, &read_fds, NULL, NULL, &timeout);
+    
+        if(activity == 0){
+            ret = sendto(udp_s, server_name, strlen(server_name)+1, 0, (struct sockaddr *)&client_addr, len);
+            ret = sendto(udp_s, char_port, strlen(char_port)+1, 0, (struct sockaddr *)&client_addr, len);
+            out_time += 1;
+        }
+        else if (activity > 0 && FD_ISSET(tcp_s, &read_fds)) {
+            len = sizeof(client_addr);
+            memset(&client_addr, 0, len);
+            connec = accept(tcp_s, (struct sockaddr *)&client_addr, &len);
+            if(connec == -1) return -1;
+
+            ret = sendto(tcp_s, "Hello", 5, 0, (struct sockaddr *)&client_addr, len);
+
+        } 
+
+    }
+    shutdown(connec, SHUT_RDWR);
+    printf("timeout");
+    net_server_stop(tcp_s, udp_s); 
+
 
 
     return 0;
@@ -74,11 +111,7 @@ int net_server_start(uint16_t port)
 } 
 
 
-int net_server_stop(int socket)
-{
-    close(socket);
-    return 0;
-} 
+
 
 
 //F39

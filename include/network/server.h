@@ -21,15 +21,17 @@
 /**
  * @brief launch a server with a user defined TCP port.
  * @param port the TCP port the server will use
+ * @param server_name the server name which will be broadcasted
  * @return a control integer for socket or binding error, 
  */
-int net_server_start(uint16_t port);
+int net_server_start(uint16_t port, char *server_name);
 
 /**
- * @brief close the server, notify all user and close their connection
- * @return a control integer for error, 
+ * @brief close the server, by close 
+ * @param socket_tcp close the tcp connection, by close his file descriptor
+ * @param socket_udp close the udp broadcast, by close his file descriptor
  */
-int net_server_stop(void);
+void net_server_stop(int socket_tcp, int socket_udp);
 
 
 
