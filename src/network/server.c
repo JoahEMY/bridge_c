@@ -4,6 +4,8 @@
  */
 
 
+#include <arpa/inet.h>
+#include <asm-generic/socket.h>
 #include <stdio.h>
 #include <netdb.h>
 #include <netinet/in.h>
@@ -20,35 +22,61 @@
 
 int net_server_start(uint16_t port)
 {
-    int s, connec, ret, yes = 1;
+    if(port == 12346){
+        printf("the port is used for the broadcast");
+       return -1; 
+    }
+    int tcp_s,udp_s, connec, ret, yes = 1, bcast = 1;
     socklen_t len;
-    struct sockaddr_in server_addr, client_addr;
+    struct sockaddr_in server_addr, client_addr, broadcast_addr;
 
 
     //create a tcp socket
-    s = socket(AF_INET, SOCK_STREAM, 0);
-    if(s == -1) return -1;
+    tcp_s = socket(AF_INET, SOCK_STREAM, 0);
+    if(tcp_s == -1) return -1;
 
     //bind it to my server address
-    ret = setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
+    ret = setsockopt(tcp_s, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
     if(ret == -1) return -1;
     memset(&server_addr, 0, sizeof(server_addr));
     server_addr.sin_family = AF_INET;
     server_addr.sin_port = htons(port);
     server_addr.sin_addr.s_addr = INADDR_ANY;
-    ret = bind(s, (struct sockaddr *)&server_addr, sizeof(server_addr));
+    ret = bind(tcp_s, (struct sockaddr *)&server_addr, sizeof(server_addr));
+    if(ret == -1){
+        printf("bind error, port maybe already use");
+       return -1; 
+    } 
+
+
+
+    //create a udp socket
+    udp_s = socket(AF_INET, SOCK_DGRAM, 0);
+    if(udp_s == -1) return -1;
+
+     //bind it to my server address
+    ret = setsockopt(udp_s, SOL_SOCKET, SO_BROADCAST, &bcast, sizeof(bcast));
+    if(ret == -1) return -1;
+    memset(&broadcast_addr, 0, sizeof(broadcast_addr));
+    broadcast_addr.sin_family = AF_INET;
+    broadcast_addr.sin_port = htons(12346);
+    broadcast_addr.sin_addr.s_addr = inet_addr("255.255.255.255");
+    
+
+
+    ret = listen(tcp_s, 1);
     if(ret == -1) return -1;
 
-    ret = listen(s, 10);
-    if(ret == -1) return -1;
+
 
     return 0;
 
 } 
 
 
-int net_server_stop(void)
+int net_server_stop(int socket)
 {
+    close(socket);
     return 0;
 } 
 

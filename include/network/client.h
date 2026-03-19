@@ -20,24 +20,106 @@
 //Not definitive network function
 
 //F38
+/**
+ * @brief Connect by socket to a server with his IP address and port
+ * @param host_ip address of the server
+ * @param port port of the server for the connection
+ * @return a control integer for error, 
+ */
 int net_join_server(char *host_ip, uint16_t port);
+
+/**
+ * @brief display the server list
+ * @return a control integer for error, 
+ */
 int net_server_list();
+
+/**
+ * @brief close the connection with the server and go back to main menu
+ * @return a control integer for error, 
+ */
 int net_quit(void);
+
+/**
+ * @brief ping the server where you are
+ * @return a control integer for error, 
+ */
 int net_ping(void);
 
+
+
 //F39
+/**
+ * @brief send a message to the server asking the player list
+ * @return a control integer for error, 
+ */
 int net_ask_player_list();
+
+/**
+ * @brief send a message to the server asking the scoreboard
+ * @return a control integer for error, 
+ */
 int net_ask_scoreboard();
+
+/**
+ * @brief send a message to the server asking the server status
+ * @return a control integer for error, 
+ */
 int net_ask_server_status();
+
+/**
+ * @brief send a message asking a new game
+ * @param ID ID of the player you want for the game, the order change the direction for the game
+ * @return a control integer for error, 
+ */
 int net_ask_new_game_with(int ID[3]);
 
 //F40
+/**
+ * @brief send a invitation to someone in the server
+ * @param ID ID of the player you want to invite
+ * @return a control integer for error, 
+ */
 int net_invite(int ID);
+
+/**
+ * @brief send a message asking a player history
+ * @param ID ID of the player you want see the history
+ * @return a control integer for error, 
+ */
 int net_ask_player_history(int ID);
+
+/**
+ * @brief send a message accepting a invite 
+ * @param ID ID of the player who send the invite
+ * @return a control integer for error, 
+ */
 int net_accept(int ID);
+
+/**
+ * @brief send a message refusing a invite 
+ * @param ID ID of the player who send the invite
+ * @return a control integer for error, 
+ */
 int net_decline(int ID);
+
+/**
+ * @brief send a message cancel a invite 
+ * @param ID ID of the player who send the invite
+ * @return a control integer for error, 
+ */
 int net_cancel(int ID);
+
+/**
+ * @brief send a message to the server to set the status in away
+ * @return a control integer for error, 
+ */
 int net_away(void);
+
+/**
+ * @brief send a message to the server to set the status in wait
+ * @return a control integer for error, 
+ */
 int net_back(void);
 
 
