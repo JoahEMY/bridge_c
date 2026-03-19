@@ -385,24 +385,201 @@ game_is_finished (const game_t *state)
 {
   return state->phase == PHASE_FINISHED;
 }
+/**
+ * @brief Determine the doubled state from the bid history.
+ * @return 0 = undoubled, 1 = doubled, 2 = redoubled
+ */
+static int
+get_doubled_state (const game_t *state)
+{
+  for (int i = state->bid_count - 1; i >= 0; i--)
+    {
+      if (state->bids[i].type == BID_CALL)
+        return 0;
+      if (state->bids[i].type == BID_DOUBLE)
+        return 1;
+      if (state->bids[i].type == BID_REDOUBLE)
+        return 2;
+    }
+  return 0;
+}
 
 /**
- * @brief Calculates the score for a team
- * @param state Current game state
- * @return Score for North-South team (simplified for F11)
- *
- * F11 simplified version: returns tricks won by NS team.
- * Full Bridge scoring (contract, vulnerability, bonuses)
- * will be implemented later with bidding system (F37).
+ * @brief Check if declarer's side is vulnerable.
  */
-int
+static bool
+is_declarer_vulnerable (const game_t *state)
+{
+  direction_t d = state->declarer;
+  if (state->vulnerability == VULN_ALL)
+    return true;
+  if (state->vulnerability == VULN_NONE)
+    return false;
+  if (state->vulnerability == VULN_NS)
+    return (d == NORTH || d == SOUTH);
+  /* VULN_EW */
+  return (d == EAST || d == WEST);
+}
+
+/**
+ * @brief Compute the per-trick value for contract tricks (below the line).
+ *
+ * Clubs/Diamonds (minor): 20 per trick
+ * Hearts/Spades (major):  30 per trick
+ * No Trump:               40 for the first trick, 30 for each subsequent
+ */
+static int
+trick_value (color_t strain, int trick_index)
+{
+  if (strain == CLUB || strain == DIAMOND)
+    return 20;
+  if (strain == HEART || strain == SPADE)
+    return 30;
+  /* NO_TRUMP */
+  return (trick_index == 0) ? 40 : 30;
+}
+
+/**
+ * @brief Calculate the full Bridge score for the current deal.
+ *
+ * Standard duplicate Bridge scoring (Chicago / IMP style).
+ */
+score_result_t
 game_calculate_score (const game_t *state)
 {
-  // TODO change this to the real scoring system but keep the tricks tracker
-  // somewhere else Full scoring requires contract, vulnerability, overtricks,
-  // etc.
-  return state->player_list[NORTH].tricks_won
-         + state->player_list[SOUTH].tricks_won;
+  score_result_t r = { 0 };
+
+  if (state->contract_level == 0)
+    return r; /* Passed out: score is 0 */
+
+  int doubled = get_doubled_state (state);
+  bool vul = is_declarer_vulnerable (state);
+
+  /* Tricks won by declarer's side */
+  direction_t partner = get_partner (state->declarer);
+  r.tricks_made = state->player_list[state->declarer].tricks_won
+                  + state->player_list[partner].tricks_won;
+  r.tricks_needed = 6 + state->contract_level;
+  r.overtricks = r.tricks_made - r.tricks_needed;
+
+  /* ================================================================
+   * CONTRACT MADE (overtricks >= 0)
+   * ================================================================ */
+  if (r.overtricks >= 0)
+    {
+      /* --- Below the line (contract trick points) --- */
+      for (int i = 0; i < state->contract_level; i++)
+        r.below_the_line += trick_value (state->trump, i);
+
+      if (doubled == 1)
+        r.below_the_line *= 2;
+      else if (doubled == 2)
+        r.below_the_line *= 4;
+
+      /* --- Overtrick bonus --- */
+      if (doubled == 0)
+        {
+          /* Undoubled: same value as contract tricks */
+          for (int i = 0; i < r.overtricks; i++)
+            r.overtrick_bonus
+                += trick_value (state->trump, state->contract_level + i);
+        }
+      else if (doubled == 1)
+        {
+          r.overtrick_bonus = r.overtricks * (vul ? 200 : 100);
+        }
+      else /* redoubled */
+        {
+          r.overtrick_bonus = r.overtricks * (vul ? 400 : 200);
+        }
+
+      /* --- Insult bonus (making doubled/redoubled) --- */
+      if (doubled > 0)
+        r.insult_bonus = 50;
+
+      /* --- Game bonus --- */
+      if (r.below_the_line >= 100)
+        r.game_bonus = vul ? 500 : 300;
+      else
+        r.partscore_bonus = 50;
+
+      /* --- Slam bonus --- */
+      if (state->contract_level == 6)
+        r.slam_bonus = vul ? 750 : 500; /* small slam */
+      else if (state->contract_level == 7)
+        r.slam_bonus = vul ? 1500 : 1000; /* grand slam */
+
+      /* --- Total --- */
+      r.declarer_total = r.below_the_line + r.overtrick_bonus + r.insult_bonus
+                         + r.game_bonus + r.partscore_bonus + r.slam_bonus;
+    }
+  /* ================================================================
+   * CONTRACT DEFEATED (overtricks < 0 → undertricks)
+   * ================================================================ */
+  else
+    {
+      int undertricks = -r.overtricks;
+      int pen = 0;
+
+      if (doubled == 0)
+        {
+          /* Undoubled: 50 (not-vul) or 100 (vul) per undertrick */
+          pen = undertricks * (vul ? 100 : 50);
+        }
+      else if (doubled == 1)
+        {
+          /* Doubled undertrick schedule */
+          if (vul)
+            {
+              /* Vul doubled: 200 + 300 each subsequent */
+              pen = 200; /* 1st */
+              if (undertricks > 1)
+                pen += (undertricks - 1) * 300;
+            }
+          else
+            {
+              /* Not-vul doubled: 100, 200, 200, 300 each subsequent */
+              pen = 100; /* 1st */
+              if (undertricks > 1)
+                pen += 200; /* 2nd */
+              if (undertricks > 2)
+                pen += 200; /* 3rd */
+              if (undertricks > 3)
+                pen += (undertricks - 3) * 300; /* 4th+ */
+            }
+        }
+      else /* redoubled */
+        {
+          /* Redoubled: double the doubled penalties */
+          if (vul)
+            {
+              pen = 400;
+              if (undertricks > 1)
+                pen += (undertricks - 1) * 600;
+            }
+          else
+            {
+              pen = 200;
+              if (undertricks > 1)
+                pen += 400;
+              if (undertricks > 2)
+                pen += 400;
+              if (undertricks > 3)
+                pen += (undertricks - 3) * 600;
+            }
+        }
+
+      r.undertrick_pen = pen;
+      r.declarer_total = -pen;
+    }
+
+  return r;
+}
+
+int
+game_get_declarer_score (const game_t *state)
+{
+  return game_calculate_score (state).declarer_total;
 }
 
 // ============================================================================

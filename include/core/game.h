@@ -149,9 +149,45 @@ direction_t game_trick_winner (const game_t *state);
 bool game_is_finished (const game_t *state);
 
 /**
- * @brief Calculate the final score
+ * @struct score_result_t
+ * @brief Detailed Bridge scoring breakdown for one deal.
  */
-int game_calculate_score (const game_t *state);
+typedef struct score_result
+{
+  int tricks_made;   /**< Total tricks won by declarer's side. */
+  int tricks_needed; /**< 6 + contract_level. */
+  int overtricks;    /**< tricks_made - tricks_needed (can be negative). */
+
+  int below_the_line;  /**< Contract trick points (toward game). */
+  int overtrick_bonus; /**< Overtrick points. */
+  int undertrick_pen;  /**< Penalty points for undertricks (positive value). */
+  int slam_bonus;      /**< Small/Grand slam bonus. */
+  int insult_bonus;    /**< 50 for making a doubled/redoubled contract. */
+  int game_bonus;      /**< 300 (not-vul) or 500 (vul) if contract ≥ game. */
+  int partscore_bonus; /**< 50 if contract made but below game level. */
+
+  int declarer_total; /**< Net score for declarer's side (can be negative). */
+} score_result_t;
+
+/**
+ * @brief Calculate the full Bridge score for the current deal.
+ *
+ * Implements standard duplicate Bridge scoring:
+ * - Contract trick points (below the line)
+ * - Overtrick / undertrick scoring (doubled / redoubled / vulnerable)
+ * - Slam bonuses (small slam, grand slam)
+ * - Game / partscore bonuses
+ * - Insult bonus (making doubled/redoubled contracts)
+ *
+ * @param state  Game state (must have a valid contract and trick counts).
+ * @return Detailed score breakdown. declarer_total > 0 means declarer wins.
+ */
+score_result_t game_calculate_score (const game_t *state);
+
+/**
+ * @brief Convenience: return declarer's net score as a single int.
+ */
+int game_get_declarer_score (const game_t *state);
 
 /**
  * @brief Get the partner of a player
