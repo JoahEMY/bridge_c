@@ -156,7 +156,7 @@ cmd_shuffle (int argc, char **argv, game_t **game)
 {
   (void)argc;
   fprintf (stdout, "%s\n", argv[0]);
-  game_deal(*game);
+  game_deal (*game);
   return 0;
 }
 
@@ -241,29 +241,29 @@ cmd_redo (int argc, char **argv, game_t **game)
 }
 
 command_t sub_cmds[] = { { "hand", show_hand, NULL },
-                             { "score", show_score, NULL },
-                             { "history", show_history, NULL},
-                             { "config", show_config, NULL},
-                             { NULL, NULL, NULL } };
+                         { "score", show_score, NULL },
+                         { "history", show_history, NULL },
+                         { "config", show_config, NULL },
+                         { NULL, NULL, NULL } };
 
 // WIP
 int
 show_hand (int argc, char **argv, game_t **game)
 {
   // pour l'instant affiche la main du joueur actuel
-  (void) argc;
-  (void) argv;
+  (void)argc;
+  (void)argv;
   fprintf (stdout, "current player hand :\n");
   print_hand (*game_get_hand (*game, game_get_current_player (*game)));
-  printf("trump is %s \n", color_to_string((*game)->trump));
+  printf ("trump is %s \n", color_to_string ((*game)->trump));
   return 0;
 }
 
 int
 show_score (int argc, char **argv, game_t **game)
 {
-  (void) argc;
-  (void) argv;
+  (void)argc;
+  (void)argv;
   fprintf (stdout, "current scores are :\n");
   fprintf (stdout, "NORTH : %d\n", (*game)->player_list[NORTH].tricks_won);
   fprintf (stdout, "EAST : %d\n", (*game)->player_list[EAST].tricks_won);
@@ -276,9 +276,9 @@ show_score (int argc, char **argv, game_t **game)
 int
 show_history (int argc, char **argv, game_t **game)
 {
-  (void) argc;
-  (void) argv;
-  (void) game;
+  (void)argc;
+  (void)argv;
+  (void)game;
   return 0;
 }
 
@@ -286,9 +286,9 @@ show_history (int argc, char **argv, game_t **game)
 int
 show_config (int argc, char **argv, game_t **game)
 {
-  (void) argc;
-  (void) argv;
-  (void) game;
+  (void)argc;
+  (void)argv;
+  (void)game;
   return 0;
 }
 
@@ -341,7 +341,7 @@ execute_command (char *line, game_t **game)
   /* Tokenize the input string using spaces and newlines as delimiters */
   char *separators = " \n";
   char *token = strtok (line, separators);
-  
+
   while (token != NULL)
     {
       if (argc < MAX_ARGS - 1)
@@ -350,17 +350,17 @@ execute_command (char *line, game_t **game)
         }
       else
         {
-          fprintf (stderr, "ERROR: Too many arguments (max is %d)\n",
-                   MAX_ARGS);
+          fprintf (stderr, "ERROR: Too many arguments (max is %d)\n", MAX_ARGS);
           return 0;
         }
       token = strtok (NULL, separators);
     }
-  
+
   /* Null-terminate the argument vector for safety */
   argv[argc] = NULL;
 
-  /* 1. Check if the first argument matches a known command in the command table */
+  /* 1. Check if the first argument matches a known command in the command table
+   */
   for (int i = 0; command_table[i].name != NULL; i++)
     {
       if (strcmp (argv[0], command_table[i].name) == 0)
@@ -370,56 +370,65 @@ execute_command (char *line, game_t **game)
         }
     }
 
-  /* 2. If it's not a command, try to parse it as a card play (e.g., "10H", "AS") or a bid*/
+  /* 2. If it's not a command, try to parse it as a card play (e.g., "10H",
+   * "AS") or a bid*/
 
-  if ((*game)->phase == PHASE_BIDDING) 
-  {
-    /* Case 1: The user wants to Pass */
-    int bid_level;
-    color_t bid_suit;
-    if (strcmp(argv[0], "P") == 0 || strcmp(argv[0], "PASS") == 0) 
+  if ((*game)->phase == PHASE_BIDDING)
     {
-      bid_t bid = { game_get_current_player(*game), BID_PASS, 0, 0 };
-      game_add_bid(*game, bid);
-      return 0;
-    }
-    /* Case 2: The user wants to call a contract (e.g., "1H") */
-    
-    else if (parse_bid(argv[0], &bid_level, &bid_suit)) 
-    {
-      bid_t bid = { game_get_current_player(*game), BID_CALL, bid_level, bid_suit };
-      if (!game_add_bid(*game, bid)) {
-        fprintf(stderr, "ERROR: invalid bid\n");
-      } else if ((bid_level >= (*game)->contract_level && bid_suit > (*game)->trump)||bid_level > (*game)->contract_level) {
-        (*game)->contract_level = bid_level;
-        (*game)->trump = bid_suit;
-      }
-      return 0;
-    }
-  }
-  else if ((*game)->phase == PHASE_PLAY) {
-    card_t played_card;
-    if (parse_card (argv[0], &played_card))
-     {
-       /* Attempt to play the card for the current player */
-       if (game_play_card (*game, game_get_current_player (*game), played_card))
-       {
-         return 0; /* Move successful, continue shell loop */
-        }
-        else
+      /* Case 1: The user wants to Pass */
+      int bid_level;
+      color_t bid_suit;
+      if (strcmp (argv[0], "P") == 0 || strcmp (argv[0], "PASS") == 0)
         {
-          fprintf (stderr, "ERROR: Invalid move\n");
+          bid_t bid = { game_get_current_player (*game), BID_PASS, 0, 0 };
+          game_add_bid (*game, bid);
           return 0;
         }
-      }
+      /* Case 2: The user wants to call a contract (e.g., "1H") */
+
+      else if (parse_bid (argv[0], &bid_level, &bid_suit))
+        {
+          bid_t bid = { game_get_current_player (*game), BID_CALL, bid_level,
+                        bid_suit };
+          if (!game_add_bid (*game, bid))
+            {
+              fprintf (stderr, "ERROR: invalid bid\n");
+            }
+          else if ((bid_level >= (*game)->contract_level
+                    && bid_suit > (*game)->trump)
+                   || bid_level > (*game)->contract_level)
+            {
+              (*game)->contract_level = bid_level;
+              (*game)->trump = bid_suit;
+            }
+          return 0;
+        }
     }
-      
+  else if ((*game)->phase == PHASE_PLAY)
+    {
+      card_t played_card;
+      if (parse_card (argv[0], &played_card))
+        {
+          /* Attempt to play the card for the current player */
+          if (game_play_card (*game, game_get_current_player (*game),
+                              played_card))
+            {
+              return 0; /* Move successful, continue shell loop */
+            }
+          else
+            {
+              fprintf (stderr, "ERROR: Invalid move\n");
+              return 0;
+            }
+        }
+    }
+
   /* 3. If neither a command nor a valid card format was found */
   fprintf (stderr,
            "ERROR: Unknown command '%s'. Type 'help' to see all supported "
            "commands.\n",
            argv[0]);
-           
+
   return 0;
 }
 
