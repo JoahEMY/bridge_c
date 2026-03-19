@@ -191,33 +191,39 @@ cmd_undo (int argc, char **argv, game_t **game)
 {
   fprintf (stdout, "%s\n", argv[0]);
 
-  int undo_num;
-
-  if (argc == 1)
+  if (*game == NULL)
     {
-      undo_num = 1;
+      fprintf (stderr, "ERROR: no game in progress\n");
+      return 0;
     }
-  else
+
+  /* F13: only human players may undo */
+  direction_t cur = game_get_current_player (*game);
+  if ((*game)->player_list[cur].is_ai)
+    {
+      fprintf (stderr, "ERROR: only human players can undo\n");
+      return 0;
+    }
+
+  int undo_num = 1;
+  if (argc >= 2)
     {
       undo_num = atoi (argv[1]);
-
       if (undo_num <= 0)
         {
           fprintf (stderr, "ERROR: invalid number of undo\n");
+          return 0;
         }
     }
-
-  game_t *game_copy = *game;
 
   for (int i = 0; i < undo_num; i++)
     {
-      if (game_undo (&game_copy) != 0)
+      if (!game_undo (game))
         {
-          fprintf (stderr, "ERROR: something went wrong in the undo\n");
+          fprintf (stderr, "ERROR: cannot undo further\n");
           break;
         }
     }
-  *game = game_copy;
   return 0;
 }
 
@@ -226,33 +232,39 @@ cmd_redo (int argc, char **argv, game_t **game)
 {
   fprintf (stdout, "%s\n", argv[0]);
 
-  int redo_num;
-
-  if (argc == 1)
+  if (*game == NULL)
     {
-      redo_num = 1;
+      fprintf (stderr, "ERROR: no game in progress\n");
+      return 0;
     }
-  else
+
+  /* F13: only human players may redo */
+  direction_t cur = game_get_current_player (*game);
+  if ((*game)->player_list[cur].is_ai)
+    {
+      fprintf (stderr, "ERROR: only human players can redo\n");
+      return 0;
+    }
+
+  int redo_num = 1;
+  if (argc >= 2)
     {
       redo_num = atoi (argv[1]);
-
       if (redo_num <= 0)
         {
           fprintf (stderr, "ERROR: invalid number of redo\n");
+          return 0;
         }
     }
-
-  game_t *game_copy = *game;
 
   for (int i = 0; i < redo_num; i++)
     {
-      if (game_redo (&game_copy) != 0)
+      if (!game_redo (game))
         {
-          fprintf (stderr, "ERROR: something went wrong in the redo\n");
+          fprintf (stderr, "ERROR: cannot redo further\n");
           break;
         }
     }
-  *game = game_copy;
   return 0;
 }
 
