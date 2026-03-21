@@ -314,9 +314,9 @@ TEST_F (GameTest, TrickWinnerReturnsHighestCard)
   /* Must set leader so game_trick_winner starts from the right player. */
   game.current_trick.leader = NORTH;
   game.current_trick.cards[NORTH] = card_create (CLUB, KING);
-  game.current_trick.cards[EAST]  = card_create (CLUB, ACE);
+  game.current_trick.cards[EAST] = card_create (CLUB, ACE);
   game.current_trick.cards[SOUTH] = card_create (CLUB, QUEEN);
-  game.current_trick.cards[WEST]  = card_create (CLUB, JACK);
+  game.current_trick.cards[WEST] = card_create (CLUB, JACK);
 
   EXPECT_EQ (game_trick_winner (&game), EAST);
 }
@@ -328,9 +328,10 @@ TEST_F (GameTest, TrickWinnerLeaderWinsWithDifferentSuitNoTrump)
   game.trump = NO_TRUMP;
 
   game.current_trick.leader = EAST;
-  game.current_trick.cards[EAST]  = card_create (SPADE, THREE);
-  game.current_trick.cards[SOUTH] = card_create (HEART, ACE); /* higher value but wrong suit */
-  game.current_trick.cards[WEST]  = card_create (DIAMOND, ACE);
+  game.current_trick.cards[EAST] = card_create (SPADE, THREE);
+  game.current_trick.cards[SOUTH]
+      = card_create (HEART, ACE); /* higher value but wrong suit */
+  game.current_trick.cards[WEST] = card_create (DIAMOND, ACE);
   game.current_trick.cards[NORTH] = card_create (CLUB, ACE);
 
   EXPECT_EQ (game_trick_winner (&game), EAST);
@@ -343,9 +344,9 @@ TEST_F (GameTest, TrickWinnerReturnsTrumpOverNonTrump)
 
   game.current_trick.leader = NORTH;
   game.current_trick.cards[NORTH] = card_create (CLUB, ACE);
-  game.current_trick.cards[EAST]  = card_create (HEART, TWO); /* lowest trump */
+  game.current_trick.cards[EAST] = card_create (HEART, TWO); /* lowest trump */
   game.current_trick.cards[SOUTH] = card_create (CLUB, KING);
-  game.current_trick.cards[WEST]  = card_create (CLUB, QUEEN);
+  game.current_trick.cards[WEST] = card_create (CLUB, QUEEN);
 
   EXPECT_EQ (game_trick_winner (&game), EAST);
 }
@@ -358,9 +359,10 @@ TEST_F (GameTest, TrickWinnerHighestTrumpWins)
 
   game.current_trick.leader = NORTH;
   game.current_trick.cards[NORTH] = card_create (HEART, FIVE);
-  game.current_trick.cards[EAST]  = card_create (HEART, KING);
-  game.current_trick.cards[SOUTH] = card_create (HEART, ACE); /* highest trump */
-  game.current_trick.cards[WEST]  = card_create (HEART, TWO);
+  game.current_trick.cards[EAST] = card_create (HEART, KING);
+  game.current_trick.cards[SOUTH]
+      = card_create (HEART, ACE); /* highest trump */
+  game.current_trick.cards[WEST] = card_create (HEART, TWO);
 
   EXPECT_EQ (game_trick_winner (&game), SOUTH);
 }
@@ -372,9 +374,9 @@ TEST_F (GameTest, TrickWinnerLeaderNotNorth)
   game.trump = NO_TRUMP;
 
   game.current_trick.leader = WEST;
-  game.current_trick.cards[WEST]  = card_create (DIAMOND, KING);
+  game.current_trick.cards[WEST] = card_create (DIAMOND, KING);
   game.current_trick.cards[NORTH] = card_create (DIAMOND, ACE); /* highest */
-  game.current_trick.cards[EAST]  = card_create (DIAMOND, QUEEN);
+  game.current_trick.cards[EAST] = card_create (DIAMOND, QUEEN);
   game.current_trick.cards[SOUTH] = card_create (DIAMOND, JACK);
 
   EXPECT_EQ (game_trick_winner (&game), NORTH);
@@ -423,8 +425,8 @@ TEST_F (GameTest, FullGameTransitionsToPhaseFinished)
     }
 
   /* Play all 13 tricks. Each trick: every player plays from their suit.
-   * The leader always leads their suit, others can't follow → they play freely.
-   * current_player starts at NORTH. */
+   * The leader always leads their suit, others can't follow → they play
+   * freely. current_player starts at NORTH. */
   for (int trick = 0; trick < 13; trick++)
     {
       direction_t leader = game.current_player;
@@ -452,8 +454,8 @@ TEST_F (GameTest, CalculateScoreReturnsNSTricksWon)
   game_init (&game);
   game.player_list[NORTH].tricks_won = 7;
   game.player_list[SOUTH].tricks_won = 5;
-  game.player_list[EAST].tricks_won  = 1;
-  game.player_list[WEST].tricks_won  = 0;
+  game.player_list[EAST].tricks_won = 1;
+  game.player_list[WEST].tricks_won = 0;
 
   EXPECT_EQ (game_calculate_score (&game), 12); /* 7 + 5 */
 }
@@ -463,8 +465,8 @@ TEST_F (GameTest, CalculateScoreZeroWhenNSWinsNothing)
   game_init (&game);
   game.player_list[NORTH].tricks_won = 0;
   game.player_list[SOUTH].tricks_won = 0;
-  game.player_list[EAST].tricks_won  = 7;
-  game.player_list[WEST].tricks_won  = 6;
+  game.player_list[EAST].tricks_won = 7;
+  game.player_list[WEST].tricks_won = 6;
 
   EXPECT_EQ (game_calculate_score (&game), 0);
 }
@@ -474,8 +476,8 @@ TEST_F (GameTest, CalculateScoreNSWinsAll13)
   game_init (&game);
   game.player_list[NORTH].tricks_won = 13;
   game.player_list[SOUTH].tricks_won = 0;
-  game.player_list[EAST].tricks_won  = 0;
-  game.player_list[WEST].tricks_won  = 0;
+  game.player_list[EAST].tricks_won = 0;
+  game.player_list[WEST].tricks_won = 0;
 
   EXPECT_EQ (game_calculate_score (&game), 13);
 }
@@ -494,15 +496,9 @@ TEST (PartnerTest, SouthPartnerIsNorth)
   EXPECT_EQ (get_partner (SOUTH), NORTH);
 }
 
-TEST (PartnerTest, EastPartnerIsWest)
-{
-  EXPECT_EQ (get_partner (EAST), WEST);
-}
+TEST (PartnerTest, EastPartnerIsWest) { EXPECT_EQ (get_partner (EAST), WEST); }
 
-TEST (PartnerTest, WestPartnerIsEast)
-{
-  EXPECT_EQ (get_partner (WEST), EAST);
-}
+TEST (PartnerTest, WestPartnerIsEast) { EXPECT_EQ (get_partner (WEST), EAST); }
 
 TEST (PartnerTest, PartnerIsSymmetric)
 {

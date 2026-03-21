@@ -219,7 +219,8 @@ TEST (ShuffleTest, NaiveShuffleChangesOrder)
     if (deck[i].id != original_ids[i])
       differences++;
 
-  EXPECT_GT (differences, 0) << "Naive shuffle did not change any card position";
+  EXPECT_GT (differences, 0)
+      << "Naive shuffle did not change any card position";
 }
 
 TEST (ShuffleTest, DifferentSeedsDifferentResults)
@@ -245,6 +246,5 @@ TEST (ShuffleTest, DifferentSeedsDifferentResults)
     if (deck1[i].id != deck2[i].id)
       differences++;
 
-  EXPECT_GT (differences, 0)
-      << "Seeds 1 and 2 produced identical orderings";
+  EXPECT_GT (differences, 0) << "Seeds 1 and 2 produced identical orderings";
 }

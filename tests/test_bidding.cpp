@@ -343,8 +343,7 @@ TEST (BiddingGetContract, DoubleThreePassesContractFields)
   /* After double + 3 passes the contract must be doubled (not redoubled),
    * declarer is still the one who made the winning call. */
   bid_t h[] = { make_call (EAST, 3, SPADE), make_double (SOUTH),
-                make_pass (WEST),           make_pass (NORTH),
-                make_pass (EAST) };
+                make_pass (WEST), make_pass (NORTH), make_pass (EAST) };
   contract_t c = bidding_get_contract (h, 5);
   EXPECT_FALSE (c.passed_out);
   EXPECT_EQ (c.level, 3);

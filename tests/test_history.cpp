@@ -65,7 +65,8 @@ protected:
     g->trump = HEART;
     g->dealer = SOUTH;
     // Synchronize initial hands for drawing
-    for(int i=0; i<4; i++) g->initial_hands[i] = g->player_list[i].hand;
+    for (int i = 0; i < 4; i++)
+      g->initial_hands[i] = g->player_list[i].hand;
   }
 
   void
@@ -82,7 +83,7 @@ protected:
 TEST_F (HistoryTest, DiagramContainsDealNumberAndContract)
 {
   // --- Setup a FULL game state to show the complete history rendering ---
-  
+
   // 1. Setup Bids
   g->bid_count = 6;
   g->bids[0] = { NORTH, BID_CALL, 1, HEART };
@@ -94,7 +95,7 @@ TEST_F (HistoryTest, DiagramContainsDealNumberAndContract)
 
   // 2. Setup Tricks
   g->played_trick_count = 2;
-  
+
   played_trick_t &pt1 = g->played_tricks[0];
   pt1.leader = EAST;
   pt1.cards[EAST] = card_create (SPADE, TEN);
@@ -117,11 +118,12 @@ TEST_F (HistoryTest, DiagramContainsDealNumberAndContract)
   g->player_list[SOUTH].tricks_won = 4; // NS = 10
   g->player_list[EAST].tricks_won = 1;
   g->player_list[WEST].tricks_won = 2; // EW = 3
-  
+
   // ------------------------------------------------------------------------
 
   std::string out = capture (g, 3);
-  EXPECT_TRUE (contains (out, "3. 4H")) << "Deal number and contract missing on line 1";
+  EXPECT_TRUE (contains (out, "3. 4H"))
+      << "Deal number and contract missing on line 1";
 }
 
 TEST_F (HistoryTest, DiagramContainsVulnerabilities)
@@ -154,9 +156,10 @@ TEST_F (HistoryTest, DiagramEmptySuitShowsUnderscoreSpaced)
   hand_init (&g->player_list[NORTH].hand);
   player_add_card (&g->player_list[NORTH], card_create (SPADE, ACE));
   g->initial_hands[NORTH] = g->player_list[NORTH].hand;
-  
+
   std::string out = capture (g);
-  EXPECT_TRUE (contains (out, "H: _ _ _")) << "Empty suit should show '_ _ _' (spaced out)";
+  EXPECT_TRUE (contains (out, "H: _ _ _"))
+      << "Empty suit should show '_ _ _' (spaced out)";
 }
 
 TEST_F (HistoryTest, DiagramHas52Cards)
@@ -173,10 +176,12 @@ TEST_F (HistoryTest, DiagramHas52Cards)
           card_count += __builtin_popcount ((unsigned int)bb);
         }
     }
-  EXPECT_EQ (card_count, 52) << "Expected 52 cards across 4 hands, got " << card_count;
+  EXPECT_EQ (card_count, 52)
+      << "Expected 52 cards across 4 hands, got " << card_count;
 }
 
-/* ─── Play section tests ──────────────────────────────────────────────────────
+/* ─── Play section tests
+ * ──────────────────────────────────────────────────────
  */
 
 TEST_F (HistoryTest, NoPlaySectionWhenNoTricksPlayed)
@@ -200,7 +205,7 @@ TEST_F (HistoryTest, PlaySectionContainsLeadWithPlayerInitial)
   std::string out = capture (g);
   // Lead is now formatted as Lead: H A (color value, space separated)
   EXPECT_TRUE (contains (out, "Lead: H A")) << "Expected 'Lead: H A', got:\n"
-                                             << out;
+                                            << out;
 }
 
 TEST_F (HistoryTest, PlaySectionContainsTrickLine)
@@ -251,7 +256,8 @@ TEST_F (HistoryTest, TenRenderedAsTwoChars)
   EXPECT_TRUE (contains (out, "N:10H")) << "TEN should be '10': got\n" << out;
 }
 
-/* ─── Bidding section tests ──────────────────────────────────────────────── */
+/* ─── Bidding section tests ────────────────────────────────────────────────
+ */
 
 TEST_F (HistoryTest, NoBiddingSectionWhenNoBids)
 {
@@ -267,8 +273,7 @@ TEST_F (HistoryTest, BiddingContainsPass)
   g->bids[3] = { WEST, BID_PASS, 0, NO_TRUMP };
 
   std::string out = capture (g);
-  EXPECT_TRUE (contains (out, "P;")) << "'P' not found in bidding\n"
-                                       << out;
+  EXPECT_TRUE (contains (out, "P;")) << "'P' not found in bidding\n" << out;
 }
 
 TEST_F (HistoryTest, BiddingContainsDoubleX)
@@ -334,7 +339,8 @@ TEST_F (HistoryTest, FinalScoreNS)
   std::string out = capture (g);
   EXPECT_TRUE (contains (out, "North/South=10")) << "NS score incorrect:\n"
                                                  << out;
-  EXPECT_TRUE (contains (out, "East/West=3")) << "EW score incorrect:\n" << out;
+  EXPECT_TRUE (contains (out, "East/West=3")) << "EW score incorrect:\n"
+                                              << out;
 }
 
 TEST_F (HistoryTest, FinalScoreAfterNorthAndSouth)

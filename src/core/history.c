@@ -169,8 +169,8 @@ write_play (FILE *f, const game_t *state)
 static void
 write_final_score (FILE *f, const game_t *state)
 {
-  int ns
-      = game_get_tricks_won (state, NORTH) + game_get_tricks_won (state, SOUTH);
+  int ns = game_get_tricks_won (state, NORTH)
+           + game_get_tricks_won (state, SOUTH);
   int ew
       = game_get_tricks_won (state, EAST) + game_get_tricks_won (state, WEST);
 

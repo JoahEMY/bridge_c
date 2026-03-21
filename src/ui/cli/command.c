@@ -14,7 +14,8 @@ command_t command_table[] = {
   { "new", cmd_new,
     "new [ARGS]: Starts a new game. If arguments are added, it is "
     "possible to play against an AI, choose your color, etc." },
-  { "help", cmd_help, "help [CMD]: Displays help for the shell or for 'CMD'." },
+  { "help", cmd_help,
+    "help [CMD]: Displays help for the shell or for 'CMD'." },
   { "quit", cmd_quit, "quit: Quits the program." },
   { "load", cmd_load, "load FILE: Loads a game from a file." },
   { "save", cmd_save, "save FILE: Saves the current game." },

@@ -67,11 +67,13 @@ GameEquals (const game_t *a, const game_t *b)
           if (a->initial_hands[d].suits[color]
               != b->initial_hands[d].suits[color])
             return testing::AssertionFailure ()
-                   << "Initial hand mismatch for player " << i << " suit " << c;
+                   << "Initial hand mismatch for player " << i << " suit "
+                   << c;
           if (a->player_list[d].hand.suits[color]
               != b->player_list[d].hand.suits[color])
             return testing::AssertionFailure ()
-                   << "Current hand mismatch for player " << i << " suit " << c;
+                   << "Current hand mismatch for player " << i << " suit "
+                   << c;
         }
       if (a->player_list[d].tricks_won != b->player_list[d].tricks_won)
         return testing::AssertionFailure ()
@@ -101,8 +103,8 @@ GameEquals (const game_t *a, const game_t *b)
   // Played tricks (F25)
   if (a->played_trick_count != b->played_trick_count)
     return testing::AssertionFailure ()
-           << "played_trick_count mismatch: " << a->played_trick_count << " vs "
-           << b->played_trick_count;
+           << "played_trick_count mismatch: " << a->played_trick_count
+           << " vs " << b->played_trick_count;
   for (int t = 0; t < a->played_trick_count; t++)
     {
       if (a->played_tricks[t].leader != b->played_tricks[t].leader)
@@ -124,7 +126,8 @@ GameEquals (const game_t *a, const game_t *b)
   if (a->phase == PHASE_PLAY)
     {
       if (a->current_trick.leader != b->current_trick.leader)
-        return testing::AssertionFailure () << "current_trick leader mismatch.";
+        return testing::AssertionFailure ()
+               << "current_trick leader mismatch.";
       for (int d = 0; d < 4; d++)
         {
           if (a->current_trick.cards[d].id != b->current_trick.cards[d].id)

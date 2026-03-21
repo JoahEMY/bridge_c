@@ -60,7 +60,8 @@ typedef struct parse_game_ctx
 } parse_game_ctx_t;
 
 static bool sanitize_line (char *line, parse_context_t *ctx);
-static bool parse_settings_line (game_t *state, const char *line, int line_num);
+static bool parse_settings_line (game_t *state, const char *line,
+                                 int line_num);
 static bool parse_game_line (game_t *state, const char *line,
                              parse_game_ctx_t *ctx, int line_num);
 
@@ -284,8 +285,8 @@ parse_suit_line (const char *line, color_t expected_color, int line_num,
 
   if (strncmp (line, suit_pfx, 2) != 0)
     {
-      fprintf (stderr, "Line %d: Expected '%s', got '%s'\n", line_num, suit_pfx,
-               line);
+      fprintf (stderr, "Line %d: Expected '%s', got '%s'\n", line_num,
+               suit_pfx, line);
       return false;
     }
 
@@ -524,7 +525,8 @@ write_game (FILE *f, const game_t *state)
                   = (direction_t)((state->current_trick.leader + i) % 4);
               card_t c = state->current_trick.cards[p];
               fprintf (f, " %c:%s%c", dir_to_char (p),
-                       card_val_to_str (c.value), card_color_to_char (c.color));
+                       card_val_to_str (c.value),
+                       card_color_to_char (c.color));
             }
           fprintf (f, "\n");
 
@@ -831,14 +833,14 @@ parse_game_line (game_t *state, const char *line, parse_game_ctx_t *ctx,
     case GAME_STATE_EXPECT_DEALER:
       if (strncmp (line, "Dealer: ", 8) != 0)
         {
-          fprintf (stderr, "Line %d: Expected 'Dealer: ', got '%s'\n", line_num,
-                   line);
+          fprintf (stderr, "Line %d: Expected 'Dealer: ', got '%s'\n",
+                   line_num, line);
           return false;
         }
       if (!parse_dir_str (line + 8, &state->dealer))
         {
-          fprintf (stderr, "Line %d: Invalid dealer direction '%s'\n", line_num,
-                   line + 8);
+          fprintf (stderr, "Line %d: Invalid dealer direction '%s'\n",
+                   line_num, line + 8);
           return false;
         }
       ctx->state = GAME_STATE_EXPECT_VULNERABILITY;
@@ -897,8 +899,8 @@ parse_game_line (game_t *state, const char *line, parse_game_ctx_t *ctx,
     case GAME_STATE_EXPECT_BIDDING:
       if (strncmp (line, "Bidding:", 8) != 0)
         {
-          fprintf (stderr, "Line %d: Expected 'Bidding:', got '%s'\n", line_num,
-                   line);
+          fprintf (stderr, "Line %d: Expected 'Bidding:', got '%s'\n",
+                   line_num, line);
           return false;
         }
 
@@ -1079,7 +1081,8 @@ parse_game_line (game_t *state, const char *line, parse_game_ctx_t *ctx,
            * card starting from (current_player+1) % 4. */
           for (int i = 1; i <= 4; i++)
             {
-              direction_t cand = (direction_t)((state->current_player + i) % 4);
+              direction_t cand
+                  = (direction_t)((state->current_player + i) % 4);
               if (state->current_trick.cards[cand].id != -1)
                 {
                   state->current_trick.leader = cand;
