@@ -11,32 +11,46 @@ print_help ()
 {
   printf ("Usage: bridge [options] [arguments]\n");
   printf ("Options:\n");
-  printf ("  -h, --help     Show this help message\n");
-  printf ("  -V, --version  Show version information\n");
-  printf ("  -v, --verbose  Enable verbose mode\n");
-  printf ("  -d, --debug    Show debug messages\n");
+  printf ("  -h, --help               Show this help message\n");
+  printf ("  -V, --version            Show version information\n");
+  printf ("  -v, --verbose            Enable verbose mode\n");
+  printf ("  -d, --debug              Show debug messages\n");
+  printf ("  -s, --seed N             Set the random seed (F6)\n");
+  printf ("  -o, --open-game          Start an open game (F8)\n");
+  printf ("  -m, --max-games N        Maximum number of games (F9)\n");
+  printf ("  -a, --ai-player PLAYER   Set AI player (F10)\n");
+  printf ("      --ai-time SEC        Set AI bounded time (F29)\n");
+  printf (
+      "      --ai-expecti-depth N Set ExpectiMinimax search depth (F32)\n");
 }
 
 int
 main (int argc, char *argv[])
 {
-  config_info_t config = { false, false, NULL };
+  config_info_t config = { false, false, NULL, 0, false, 0, NULL, 0, 0 };
   init_symbols (&config);
-  random_init (0);
 
   int opt;
-  static struct option long_options[] = { { "help", no_argument, 0, 'h' },
-                                          { "version", no_argument, 0, 'V' },
-                                          { "verbose", no_argument, 0, 'v' },
-                                          { "debug", no_argument, 0, 'd' },
-                                          { 0, 0, 0, 0 } };
+  static struct option long_options[]
+      = { { "help", no_argument, 0, 'h' },
+          { "version", no_argument, 0, 'V' },
+          { "verbose", no_argument, 0, 'v' },
+          { "debug", no_argument, 0, 'd' },
+          { "seed", required_argument, 0, 's' },
+          { "open-game", no_argument, 0, 'o' },
+          { "max-games", required_argument, 0, 'm' },
+          { "ai-player", required_argument, 0, 'a' },
+          { "ai-time", required_argument, 0, 't' },
+          { "ai-expecti-depth", required_argument, 0, 'e' },
+          { 0, 0, 0, 0 } };
 
-  while ((opt = getopt_long (argc, argv, "hVvd", long_options, NULL)) != -1)
+  while ((opt = getopt_long (argc, argv, "hVvds:om:a:", long_options, NULL))
+         != -1)
     {
       switch (opt)
         {
         case 'h':
-          print_help (argv[0]);
+          print_help ();
           return EXIT_SUCCESS;
         case 'V':
           printf ("Bridge Version 1.0\n");
@@ -49,11 +63,31 @@ main (int argc, char *argv[])
           printf ("Showing debug messages\n");
           config.debug = true;
           break;
+        case 's':
+          config.seed = (unsigned int)atoi (optarg);
+          break;
+        case 'o':
+          config.open_game = true;
+          break;
+        case 'm':
+          config.max_games = atoi (optarg);
+          break;
+        case 'a':
+          config.ai_player = optarg;
+          break;
+        case 't':
+          config.ai_time = atoi (optarg);
+          break;
+        case 'e':
+          config.ai_expecti_depth = atoi (optarg);
+          break;
         default:
-          print_help (argv[0]);
+          print_help ();
           return EXIT_FAILURE;
         }
     }
+
+  random_init (config.seed);
 
   printf ("Welcome to Bridge. Use -h for help.\n");
 

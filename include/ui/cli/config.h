@@ -15,6 +15,12 @@ typedef struct config_info
   bool verbose; // if the program is started with -v or --verbose
   bool debug;   // if the program is started with -d or --debug
   char *game_name;
+  unsigned int seed;
+  bool open_game;
+  int max_games;
+  char *ai_player;
+  int ai_time;
+  int ai_expecti_depth;
 } config_info_t;
 
 #endif // CONFIG_H
