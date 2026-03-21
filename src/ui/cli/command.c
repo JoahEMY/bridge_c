@@ -326,17 +326,31 @@ command_t sub_cmds[] = { { "hand", show_hand, NULL },
 int
 show_hand (int argc, char **argv, game_t **game, config_info_t *config)
 {
-  // For now, displays the current player's hand
   (void)argc;
   (void)argv;
 
   if (config && config->debug)
     fprintf (stdout, "[DEBUG] Executing show_hand\n");
 
-  fprintf (stdout, "current player hand (%s):\n",
-           direction_to_string (game_get_current_player (*game)));
-  print_hand (*game_get_hand (*game, game_get_current_player (*game)));
-  printf ("trump is %s \n", color_to_string ((*game)->trump));
+  if (config && config->open_game)
+    {
+      fprintf (stdout, "--- OPEN GAME: Showing all hands ---\n");
+      for (int i = 0; i < 4; i++)
+        {
+          direction_t d = (direction_t)i;
+          fprintf (stdout, "%s's hand:\n", direction_to_string (d));
+          print_hand (*game_get_hand (*game, d));
+          fprintf (stdout, "\n");
+        }
+      printf ("trump is %s\n", color_to_string ((*game)->trump));
+    }
+  else
+    {
+      fprintf (stdout, "current player hand (%s):\n",
+               direction_to_string (game_get_current_player (*game)));
+      print_hand (*game_get_hand (*game, game_get_current_player (*game)));
+      printf ("trump is %s\n", color_to_string ((*game)->trump));
+    }
   return 0;
 }
 

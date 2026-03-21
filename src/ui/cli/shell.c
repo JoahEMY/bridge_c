@@ -212,6 +212,8 @@ launch_cli (config_info_t *config)
 
   char *line;
   int stop = 0;
+  int games_played = 0;
+  bool was_finished = false;
 
   game_t *game;
 
@@ -233,7 +235,35 @@ launch_cli (config_info_t *config)
   rl_attempted_completion_function = command_completion;
   while (!stop)
     {
+      if (game != NULL && game_is_finished (game))
+        {
+          if (!was_finished)
+            {
+              was_finished = true;
+              games_played++;
+              if (config->max_games > 0 && games_played >= config->max_games)
+                {
+                  printf ("\n[INFO] Reached maximum number of games (%d). "
+                          "Exiting...\n",
+                          config->max_games);
+                  break;
+                }
+              printf (
+                  "\n[INFO] Game is finished! Type 'new' to start another.\n");
+            }
+        }
+      else
+        {
+          was_finished = false;
+        }
+
       line = readline ("bridge> ");
+
+      if (!line)
+        {
+          /* EOF reached (Ctrl+D) */
+          break;
+        }
 
       if (*line)
         {
@@ -260,6 +290,11 @@ launch_cli (config_info_t *config)
         }
 
       free (line);
+    }
+
+  if (game != NULL)
+    {
+      game_free (game);
     }
 
   if (config && config->verbose)
