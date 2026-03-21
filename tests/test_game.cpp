@@ -449,37 +449,99 @@ TEST_F (GameTest, FullGameTransitionsToPhaseFinished)
 // game_calculate_score Tests
 // ============================================================================
 
-TEST_F (GameTest, CalculateScoreReturnsNSTricksWon)
+TEST_F (GameTest, ScorePassedOutIsZero)
 {
   game_init (&game);
-  game.player_list[NORTH].tricks_won = 7;
-  game.player_list[SOUTH].tricks_won = 5;
-  game.player_list[EAST].tricks_won = 1;
-  game.player_list[WEST].tricks_won = 0;
-
-  EXPECT_EQ (game_calculate_score (&game), 12); /* 7 + 5 */
+  /* contract_level = 0 (passed out): score must be 0 */
+  score_result_t r = game_calculate_score (&game);
+  EXPECT_EQ (r.declarer_total, 0);
 }
 
-TEST_F (GameTest, CalculateScoreZeroWhenNSWinsNothing)
+TEST_F (GameTest, ScoreOneSpadeMakingExact)
 {
+  /* 1S by North, not vulnerable, undoubled, making 7 tricks.
+   * Below the line: 1 × 30 = 30 (minor → major)
+   * Partscore bonus: 50
+   * Total: 80 */
   game_init (&game);
-  game.player_list[NORTH].tricks_won = 0;
-  game.player_list[SOUTH].tricks_won = 0;
-  game.player_list[EAST].tricks_won = 7;
-  game.player_list[WEST].tricks_won = 6;
+  game.contract_level = 1;
+  game.trump = SPADE;
+  game.declarer = NORTH;
+  game.vulnerability = VULN_NONE;
+  game.player_list[NORTH].tricks_won = 5;
+  game.player_list[SOUTH].tricks_won = 2; /* 5+2=7 = 6+1 */
 
-  EXPECT_EQ (game_calculate_score (&game), 0);
+  score_result_t r = game_calculate_score (&game);
+  EXPECT_EQ (r.tricks_made, 7);
+  EXPECT_EQ (r.overtricks, 0);
+  EXPECT_EQ (r.below_the_line, 30);
+  EXPECT_EQ (r.partscore_bonus, 50);
+  EXPECT_EQ (r.game_bonus, 0);
+  EXPECT_EQ (r.declarer_total, 80); /* 30 + 50 */
 }
 
-TEST_F (GameTest, CalculateScoreNSWinsAll13)
+TEST_F (GameTest, ScoreFourSpadesWithOvertricks)
 {
+  /* 4S by North, vulnerable, undoubled, making 12 tricks (2 overtricks).
+   * Below the line: 4 × 30 = 120 (≥100 → game bonus)
+   * Overtrick: 2 × 30 = 60
+   * Game bonus: 500 (vulnerable)
+   * Total: 120 + 60 + 500 = 680 */
   game_init (&game);
-  game.player_list[NORTH].tricks_won = 13;
-  game.player_list[SOUTH].tricks_won = 0;
-  game.player_list[EAST].tricks_won = 0;
-  game.player_list[WEST].tricks_won = 0;
+  game.contract_level = 4;
+  game.trump = SPADE;
+  game.declarer = NORTH;
+  game.vulnerability = VULN_NS;
+  game.player_list[NORTH].tricks_won = 8;
+  game.player_list[SOUTH].tricks_won = 4; /* 12 = 6+4+2 overtricks */
 
-  EXPECT_EQ (game_calculate_score (&game), 13);
+  score_result_t r = game_calculate_score (&game);
+  EXPECT_EQ (r.tricks_made, 12);
+  EXPECT_EQ (r.overtricks, 2);
+  EXPECT_EQ (r.below_the_line, 120);
+  EXPECT_EQ (r.overtrick_bonus, 60);
+  EXPECT_EQ (r.game_bonus, 500);
+  EXPECT_EQ (r.declarer_total, 680);
+}
+
+TEST_F (GameTest, ScoreUndertrickPenaltyNotVul)
+{
+  /* 3NT by North, not vulnerable, undoubled, making only 7 tricks (2 down).
+   * Undertrick penalty: 2 × 50 = 100
+   * Total: -100 */
+  game_init (&game);
+  game.contract_level = 3;
+  game.trump = NO_TRUMP;
+  game.declarer = NORTH;
+  game.vulnerability = VULN_NONE;
+  game.player_list[NORTH].tricks_won = 5;
+  game.player_list[SOUTH].tricks_won = 2; /* 7 = 9 needed, 2 down */
+
+  score_result_t r = game_calculate_score (&game);
+  EXPECT_EQ (r.tricks_made, 7);
+  EXPECT_EQ (r.overtricks, -2);
+  EXPECT_EQ (r.undertrick_pen, 100);
+  EXPECT_EQ (r.declarer_total, -100);
+}
+
+TEST_F (GameTest, ScoreThreeNTMakingExact)
+{
+  /* 3NT by East, not vulnerable, undoubled, making 9 tricks.
+   * Below the line: 40 + 30 + 30 = 100 (≥100 → game)
+   * Game bonus: 300 (not-vul)
+   * Total: 100 + 300 = 400 */
+  game_init (&game);
+  game.contract_level = 3;
+  game.trump = NO_TRUMP;
+  game.declarer = EAST;
+  game.vulnerability = VULN_NONE;
+  game.player_list[EAST].tricks_won = 6;
+  game.player_list[WEST].tricks_won = 3;
+
+  score_result_t r = game_calculate_score (&game);
+  EXPECT_EQ (r.below_the_line, 100);
+  EXPECT_EQ (r.game_bonus, 300);
+  EXPECT_EQ (r.declarer_total, 400);
 }
 
 // ============================================================================

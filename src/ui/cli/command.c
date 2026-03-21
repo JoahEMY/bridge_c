@@ -233,6 +233,20 @@ cmd_undo (int argc, char **argv, game_t **game, config_info_t *config)
 {
   int undo_num = (argc == 1) ? 1 : atoi (argv[1]);
 
+  if (*game == NULL)
+    {
+      fprintf (stderr, "ERROR: no game in progress\n");
+      return 0;
+    }
+
+  /* F13: only human players may undo */
+  direction_t cur = game_get_current_player (*game);
+  if ((*game)->player_list[cur].is_ai)
+    {
+      fprintf (stderr, "ERROR: only human players can undo\n");
+      return 0;
+    }
+
   if (undo_num <= 0)
     {
       fprintf (stderr, "ERROR: invalid number of undo\n");
@@ -244,21 +258,17 @@ cmd_undo (int argc, char **argv, game_t **game, config_info_t *config)
       fprintf (stdout, "[DEBUG] Executing cmd_undo\n");
       fprintf (stdout, "[DEBUG] Undoing %d move(s)\n", undo_num);
     }
-
-  game_t *game_copy = *game;
   for (int i = 0; i < undo_num; i++)
     {
-      if (game_undo (&game_copy) != 0)
+      if (!game_undo (game))
         {
-          fprintf (stderr, "ERROR: undo failed at step %d\n", i + 1);
+          fprintf (stderr, "ERROR: cannot undo further\n");
           break;
         }
     }
 
   if (config && config->verbose)
     fprintf (stdout, "[INFO] Successfully rewound %d move(s).\n", undo_num);
-
-  *game = game_copy;
   return 0;
 }
 
@@ -266,6 +276,20 @@ int
 cmd_redo (int argc, char **argv, game_t **game, config_info_t *config)
 {
   int redo_num = (argc == 1) ? 1 : atoi (argv[1]);
+
+  if (*game == NULL)
+    {
+      fprintf (stderr, "ERROR: no game in progress\n");
+      return 0;
+    }
+
+  /* F13: only human players may redo */
+  direction_t cur = game_get_current_player (*game);
+  if ((*game)->player_list[cur].is_ai)
+    {
+      fprintf (stderr, "ERROR: only human players can redo\n");
+      return 0;
+    }
 
   if (redo_num <= 0)
     {
@@ -278,21 +302,17 @@ cmd_redo (int argc, char **argv, game_t **game, config_info_t *config)
       fprintf (stdout, "[DEBUG] Executing cmd_redo\n");
       fprintf (stdout, "[DEBUG] Redoing %d move(s)\n", redo_num);
     }
-
-  game_t *game_copy = *game;
   for (int i = 0; i < redo_num; i++)
     {
-      if (game_redo (&game_copy) != 0)
+      if (!game_redo (game))
         {
-          fprintf (stderr, "ERROR: redo failed at step %d\n", i + 1);
+          fprintf (stderr, "ERROR: cannot redo further\n");
           break;
         }
     }
 
   if (config && config->verbose)
     fprintf (stdout, "[INFO] Successfully restored %d move(s).\n", redo_num);
-
-  *game = game_copy;
   return 0;
 }
 

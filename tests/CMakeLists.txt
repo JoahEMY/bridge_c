@@ -86,3 +86,8 @@ target_link_libraries(test_bidding
     GTest::gtest_main
 )
 add_test(NAME test_bidding COMMAND test_bidding)
+
+# Tests for undo/redo (F13)
+add_executable(test_undo_redo test_undo_redo.cpp)
+target_link_libraries(test_undo_redo PRIVATE bridge_core GTest::gtest_main)
+add_test(NAME test_undo_redo COMMAND test_undo_redo)
