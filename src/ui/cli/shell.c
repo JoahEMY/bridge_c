@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include "core/game.h"
+#include "core/save.h"
 #include "ui/cli/cli.h"
 #include "ui/cli/command.h"
 #include "ui/utils/utils.h"
@@ -219,7 +220,13 @@ launch_cli (config_info_t *config)
     }
   else
     {
-      game = game_load (config->game_name);
+      game = game_new ();
+      if (game != NULL && !load_from_file (game, config->game_name))
+        {
+          fprintf (stderr, "ERROR: Failed to load '%s'. Starting new game.\n",
+                   config->game_name);
+          game_init (game);
+        }
     }
 
   rl_attempted_completion_function = command_completion;

@@ -7,6 +7,8 @@ add_library(bridge_core STATIC
     core/game.c
     core/history.c
     core/bidding.c
+    core/save.c
+    core/format.c
 )
 
 add_library(bridge_ui_utils STATIC

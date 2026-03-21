@@ -15,18 +15,6 @@
 typedef struct game game_t;
 
 /**
- * @enum bid_type_t
- * @brief Type of bid action.
- */
-typedef enum bid_type
-{
-  BID_PASS,
-  BID_CALL,
-  BID_DOUBLE,
-  BID_REDOUBLE
-} bid_type_t;
-
-/**
  * @struct bid_t
  * @brief Represents a single bid during the auction phase (F37).
  */
@@ -40,27 +28,17 @@ typedef struct bid
 } bid_t;
 
 /**
- * @enum vulnerability_t
- * @brief Vulnerability state for the current deal (F24).
+ * @struct settings_t
+ * @brief Global game engine settings (F23).
  */
-typedef enum vulnerability
+typedef struct settings
 {
-  VULN_NONE, /** Neither side vulnerable. */
-  VULN_NS,   /** North-South vulnerable. */
-  VULN_EW,   /** East-West vulnerable. */
-  VULN_ALL   /** Both sides vulnerable. */
-} vulnerability_t;
-
-/**
- * @enum game_phase_t
- * @brief Current phase of the game (F24).
- */
-typedef enum game_phase
-{
-  PHASE_BIDDING, /** Auction phase. */
-  PHASE_PLAY,    /** Play phase: cards being played. */
-  PHASE_FINISHED /** All 13 tricks played. */
-} game_phase_t;
+  bool debug;               /** Enable debug mode. */
+  unsigned int random_seed; /** Seed for RNG. */
+  int turns_limit;          /** Maximum turns. */
+  int ai_time;              /** AI thinking time. */
+  ai_mode_t ai_mode;        /** AI strategy. */
+} settings_t;
 
 /**
  * @struct played_trick_t
@@ -88,21 +66,34 @@ typedef played_trick_t trick_t;
  */
 struct game
 {
-  player_t player_list[4];    /** The four players. */
-  direction_t current_player; /** Whose turn it is to play or bid. */
-  direction_t dealer;         /** Who dealt this hand. */
-  direction_t declarer; /** Declarer of the contract (set after auction). */
-  direction_t dummy;    /** The dummy player (partner of declarer). */
-  color_t trump;        /** The contract's trump suit. */
-  vulnerability_t vulnerability;    /** Vulnerability state (F24). */
-  game_phase_t phase;               /** Current game phase. */
-  int contract_level;               /** Contract level 1-7. */
-  trick_t current_trick;            /** Trick currently on the table. */
-  played_trick_t played_tricks[13]; /** Completed tricks for history (F25). */
-  int played_trick_count;           /** Number of completed tricks. */
-  game_t *history;                  /** Previous state for undo (F13). */
-  bid_t bids[BRIDGE_MAX_BIDS];      /** All bids made during auction (F37). */
-  int bid_count;                    /** Number of bids in auction. */
+  /* --- Players & Rotation --- */
+  player_t player_list[4];    /**< The four physical players. */
+  direction_t current_player; /**< Whose turn it is (bid or play). */
+  direction_t dealer;         /**< Who dealt this hand. */
+
+  /* --- Global Context & Phase --- */
+  game_phase_t phase;            /**< Current game phase (F24). */
+  vulnerability_t vulnerability; /**< Vulnerability state (F24). */
+  settings_t settings;           /**< Global engine settings (F23). */
+
+  /* --- Auction (Bidding) --- */
+  bid_t bids[BRIDGE_MAX_BIDS]; /**< All bids made during auction (F37). */
+  int bid_count;               /**< Number of bids in auction. */
+
+  /* --- Contract & Setup --- */
+  color_t trump;           /**< The contract's trump suit. */
+  int contract_level;      /**< Contract level 1-7. */
+  direction_t declarer;    /**< Declarer (set after auction). */
+  direction_t dummy;       /**< The dummy (partner of declarer). */
+  hand_t initial_hands[4]; /**< Snapshot of hands after dealing (F25). */
+
+  /* --- Play Phase (Tricks) --- */
+  trick_t current_trick;            /**< Trick currently on the table. */
+  played_trick_t played_tricks[13]; /**< Completed tricks for history (F25). */
+  int played_trick_count;           /**< Number of completed tricks. */
+
+  /* --- History & Undo/Redo --- */
+  game_t *history; /**< Previous state for undo (F13). */
 };
 
 // ============================================================================
@@ -266,25 +257,5 @@ bool game_undo (game_t **state);
  * @return true if redo was possible, false otherwise
  */
 bool game_redo (game_t **state);
-
-// ============================================================================
-// Persistence (F21)
-// ============================================================================
-
-/**
- * @brief Load a game from a save file
- * @param filename Path to the save file
- * @return Pointer to loaded game_t, or NULL on failure
- * @note Caller must call game_free() when done
- */
-game_t *game_load (const char *filename);
-
-/**
- * @brief Save a game to a file
- * @param state Game to save
- * @param filename Path to the save file
- * @return true on success, false on failure
- */
-bool game_save (const game_t *state, const char *filename);
 
 #endif // GAME_H

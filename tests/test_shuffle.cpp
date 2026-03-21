@@ -169,34 +169,82 @@ TEST (ShuffleTest, FisherYatesUniformDistribution)
 }
 
 // ============================================================================
-// Performance comparison
+// Shuffle actually changes order
 // ============================================================================
 
-TEST (ShuffleTest, PerformanceComparison)
+TEST (ShuffleTest, FisherYatesChangesOrder)
 {
-  const int num_trials = 10000;
+  /* With 52! permutations the probability of the deck being identical after
+   * shuffling with a fixed non-trivial seed is astronomically small. */
   card_t deck[52];
+  int original_ids[52];
+  int index = 0;
 
   for (int color = CLUB; color <= SPADE; color++)
-    {
-      for (int value = TWO; value <= ACE; value++)
-        {
-          deck[(color - CLUB) * 13 + (value - TWO)]
-              = card_create ((color_t)color, (value_t)value);
-        }
-    }
+    for (int value = TWO; value <= ACE; value++)
+      {
+        deck[index] = card_create ((color_t)color, (value_t)value);
+        original_ids[index] = deck[index].id;
+        index++;
+      }
 
-  /* Just verify both complete without errors */
-  for (int i = 0; i < num_trials; i++)
-    {
-      fisher_yates_shuffle (deck, i);
-    }
+  fisher_yates_shuffle (deck, 99999);
 
-  for (int i = 0; i < num_trials; i++)
-    {
-      naive_shuffle (deck, i);
-    }
+  int differences = 0;
+  for (int i = 0; i < 52; i++)
+    if (deck[i].id != original_ids[i])
+      differences++;
 
-  /* Test passes if both complete */
-  SUCCEED ();
+  EXPECT_GT (differences, 0) << "Shuffle did not change any card position";
+}
+
+TEST (ShuffleTest, NaiveShuffleChangesOrder)
+{
+  card_t deck[52];
+  int original_ids[52];
+  int index = 0;
+
+  for (int color = CLUB; color <= SPADE; color++)
+    for (int value = TWO; value <= ACE; value++)
+      {
+        deck[index] = card_create ((color_t)color, (value_t)value);
+        original_ids[index] = deck[index].id;
+        index++;
+      }
+
+  naive_shuffle (deck, 99999);
+
+  int differences = 0;
+  for (int i = 0; i < 52; i++)
+    if (deck[i].id != original_ids[i])
+      differences++;
+
+  EXPECT_GT (differences, 0) << "Naive shuffle did not change any card position";
+}
+
+TEST (ShuffleTest, DifferentSeedsDifferentResults)
+{
+  /* Two different seeds should (with overwhelming probability) produce
+   * different orderings. */
+  card_t deck1[52], deck2[52];
+  int index = 0;
+
+  for (int color = CLUB; color <= SPADE; color++)
+    for (int value = TWO; value <= ACE; value++)
+      {
+        deck1[index] = card_create ((color_t)color, (value_t)value);
+        deck2[index] = deck1[index];
+        index++;
+      }
+
+  fisher_yates_shuffle (deck1, 1);
+  fisher_yates_shuffle (deck2, 2);
+
+  int differences = 0;
+  for (int i = 0; i < 52; i++)
+    if (deck1[i].id != deck2[i].id)
+      differences++;
+
+  EXPECT_GT (differences, 0)
+      << "Seeds 1 and 2 produced identical orderings";
 }

@@ -7,6 +7,8 @@
 #include "core/bidding.h"
 #include "core/card.h"
 #include "core/player.h"
+#include "core/random.h"
+#include "core/save.h"
 #include "core/sort.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -92,6 +94,13 @@ game_init (game_t *state)
 
   // Empty auction (F37)
   state->bid_count = 0;
+
+  /* Default settings */
+  state->settings.debug = false;
+  state->settings.random_seed = 0;
+  state->settings.turns_limit = 52;
+  state->settings.ai_time = 2;
+  state->settings.ai_mode = AI_EXPECTIMINIMAX;
 }
 
 /**
@@ -159,14 +168,23 @@ game_deal (game_t *state)
     }
 
   // Shuffle deck using Fisher-Yates (F7)
-  // Note: Seed should be set by caller using seed_random()
-  fisher_yates_shuffle (deck, 0); // Seed 0 = use global RNG state
+  if (state->settings.random_seed == 0)
+    {
+      state->settings.random_seed = random_init (0);
+    }
+  fisher_yates_shuffle (deck, state->settings.random_seed);
 
   // Distribute cards to players (13 each, rotating)
   for (int i = 0; i < 52; i++)
     {
       direction_t player = (direction_t)(i % 4);
       player_add_card (&state->player_list[player], deck[i]);
+    }
+
+  // Snapshot initial hands for F25
+  for (int i = 0; i < 4; i++)
+    {
+      state->initial_hands[i] = state->player_list[i].hand;
     }
 }
 
@@ -550,39 +568,5 @@ game_redo (game_t **state)
 {
   // TODO F13: Implement redo (requires forward history pointer)
   (void)state;
-  return false;
-}
-
-// ============================================================================
-// Save / Load (F21)
-// ============================================================================
-
-/**
- * @brief Load a game from a save file
- * @param filename Path to the save file
- * @return Pointer to loaded game_t, or NULL on failure
- * @todo F21: Implement full save format parsing
- */
-game_t *
-game_load (const char *filename)
-{
-  // TODO F21: Parse save file format (INI-like sections)
-  (void)filename;
-  return NULL;
-}
-
-/**
- * @brief Save a game to a file
- * @param state Game to save
- * @param filename Path to the save file
- * @return true on success, false on failure
- * @todo F21: Implement full save format serialization
- */
-bool
-game_save (const game_t *state, const char *filename)
-{
-  // TODO F21: Serialize game state to save file format
-  (void)state;
-  (void)filename;
   return false;
 }

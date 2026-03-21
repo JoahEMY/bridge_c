@@ -16,11 +16,11 @@ TEST (CommandTest, Lifecycle)
   game_t *game = nullptr;
   config_info_t config = { true, true, (char *)"TestGame" };
 
-  // Test New (couvre l'initialisation et le cas game != NULL)
+  // Test New (covers initialization and game != NULL case)
   EXPECT_EQ (cmd_new (1, nullptr, &game, &config), 0);
   ASSERT_NE (game, nullptr);
   EXPECT_EQ (cmd_new (1, nullptr, &game, &config),
-             0); // Re-new pour le coverage du free
+             0); // Re-new for free coverage
 
   // Test Help, Shuffle, Hint
   EXPECT_EQ (cmd_help (1, nullptr, &game, &config), 0);
@@ -63,14 +63,14 @@ TEST (CommandTest, History)
   char *argv_val[] = { (char *)"undo", (char *)"1", nullptr };
   char *argv_err[] = { (char *)"undo", (char *)"-1", nullptr };
 
-  // On teste les appels directs et avec arguments
+  // Testing direct calls and with arguments
   EXPECT_EQ (cmd_undo (1, nullptr, &game, &config), 0);
   EXPECT_EQ (cmd_redo (1, nullptr, &game, &config), 0);
 
   EXPECT_EQ (cmd_undo (2, argv_val, &game, &config), 0);
   EXPECT_EQ (cmd_redo (2, argv_val, &game, &config), 0);
 
-  // Couvre la branche d'erreur (undo_num <= 0)
+  // Covers the error branch (undo_num <= 0)
   EXPECT_EQ (cmd_undo (2, argv_err, &game, &config), 0);
   EXPECT_EQ (cmd_redo (2, argv_err, &game, &config), 0);
 
@@ -91,13 +91,13 @@ TEST (CommandTest, Show)
                       { (char *)"show", (char *)"history" },
                       { (char *)"show", (char *)"config" } };
 
-  // Parcours des sous-commandes valides
+  // Iterate through valid sub-commands
   for (int i = 0; i < 4; i++)
     {
       EXPECT_EQ (cmd_show (2, args[i], &game, &config), 0);
     }
 
-  // Erreurs (argc et option invalide)
+  // Errors (argc and invalid option)
   char *err_argc[] = { (char *)"show", nullptr };
   char *err_opt[] = { (char *)"show", (char *)"unknown", nullptr };
 
@@ -116,7 +116,7 @@ TEST (CommandTest, Set)
   game_t *game = nullptr;
   config_info_t config = { false, false, (char *)"Test" };
 
-  // Utilisation de buffers modifiables pour éviter le Segfault avec strtok
+  // Using modifiable buffers to avoid Segfault with strtok
   char buf_debug[] = "debug=1";
   char buf_verb[] = "verbose=1";
   char buf_err[] = "invalid";
@@ -125,14 +125,14 @@ TEST (CommandTest, Set)
   char *argv_verb[] = { (char *)"set", buf_verb, nullptr };
   char *argv_err[] = { (char *)"set", buf_err, nullptr };
 
-  // Test des succès
+  // Test successes
   EXPECT_EQ (cmd_set (2, argv_debug, &game, &config), 0);
   EXPECT_TRUE (config.debug);
 
   EXPECT_EQ (cmd_set (2, argv_verb, &game, &config), 0);
   EXPECT_TRUE (config.verbose);
 
-  // Test des échecs (argc et format)
+  // Test failures (argc and format)
   EXPECT_EQ (cmd_set (1, argv_debug, &game, &config), 0);
   EXPECT_EQ (cmd_set (2, argv_err, &game, &config), 0);
 }
@@ -146,26 +146,26 @@ TEST (CommandTest, QuitLogic)
   game_t *game = game_new ();
   config_info_t config = { true, true, (char *)"TestGame" };
 
-  // Astuce : On redirige stdin vers un fichier temporaire ou un pipe
-  // pour que fgets ne bloque pas et lise 'n' (No save)
+  // Trick: Redirect stdin to a temporary file or pipe
+  // so that fgets doesn't block and reads 'n' (No save)
   FILE *tmp = tmpfile ();
   fputs ("n\n", tmp);
   rewind (tmp);
 
-  // Sauvegarde de l'ancien stdin pour le restaurer après
+  // Save the old stdin to restore it later
   FILE *old_stdin = stdin;
   stdin = tmp;
 
-  // Maintenant on peut appeler cmd_quit en toute sécurité
-  // Il doit retourner -1 (ton nouveau code de sortie)
+  // Now we can safely call cmd_quit
+  // It should return -1 (your new exit code)
   EXPECT_EQ (cmd_quit (1, nullptr, &game, &config), -1);
 
-  // Restauration
+  // Restoration
   stdin = old_stdin;
   fclose (tmp);
 
-  // Note : cmd_quit ne fait plus game_free si on répond 'n',
-  // donc on nettoie nous-mêmes pour le test
+  // Note: cmd_quit no longer calls game_free if we answer 'n',
+  // so we clean up ourselves for the test
   if (game)
     game_free (game);
 }

@@ -10,8 +10,9 @@
 /**
  * @brief Initialize random number generator with seed.
  * @param seed Seed value (0 = use default/time-based).
+ * @return The seed actually used for initialization.
  */
-void random_init (unsigned int seed);
+unsigned int random_init (unsigned int seed);
 
 /**
  * @brief Generate random integer in range [min, max] inclusive.

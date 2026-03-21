@@ -19,11 +19,11 @@ TEST (ShellTest, ExecuteCommandDispatch)
   game_t *game = game_new ();
   config_info_t config = { true, true, (char *)"Test" };
 
-  // Test d'une commande connue
+  // Test a known command
   char cmd_help[] = "help";
   EXPECT_EQ (execute_command (cmd_help, &game, &config), 0);
 
-  // Test d'une commande inconnue
+  // Test an unknown command
   char cmd_unknown[] = "foobar";
   EXPECT_EQ (execute_command (cmd_unknown, &game, &config), 0);
 
@@ -32,10 +32,10 @@ TEST (ShellTest, ExecuteCommandDispatch)
 
 TEST (ShellTest, HandleGameActions)
 {
-  game_t *game = game_new (); // Phase par défaut: BIDDING
+  game_t *game = game_new (); // Default phase: BIDDING
   config_info_t config = { true, true, nullptr };
 
-  // Test Enchère via execute_command (passe par handle_game_action)
+  // Test Bid via execute_command (goes through handle_game_action)
   char bid_pass[] = "P";
   EXPECT_EQ (execute_command (bid_pass, &game, &config), 0);
 
@@ -50,23 +50,23 @@ TEST (ShellTest, PlayPhaseCoverage)
   game_t *game = game_new ();
   config_info_t config = { false, false, nullptr };
 
-  // 1. On force la phase de jeu
+  // 1. Force the play phase
   game->phase = PHASE_PLAY;
 
-  // 2. Injecter l'As de Pique
+  // 2. Inject the Ace of Spades
   card_t card = card_create (SPADE, ACE);
   player_t player = game->player_list[game->current_player];
   player_add_card (&player, card);
 
-  // On accède au tableau de mains du joueur actuel pour la couleur Pique
+  // Access the current player's hand array for the Spade suit
   char card_valid[] = "AS";
   EXPECT_EQ (execute_command (card_valid, &game, &config),
-             0); // Doit renvoyer 0 (succès)
+             0); // Should return 0 (success)
 
-  // 3. Test d'une carte invalide (mauvais format)
+  // 3. Test an invalid card (bad format)
   char card_invalid[] = "ZZ";
   EXPECT_EQ (execute_command (card_invalid, &game, &config),
-             0); // Sort par Unknown Command ou return -1
+             0); // Exits by Unknown Command or return -1
 
   game_free (game);
 }
@@ -79,24 +79,24 @@ TEST (ShellTest, LaunchCliSession)
 {
   config_info_t config = { false, false, nullptr };
 
-  // 1. On crée un fichier temporaire pour simuler l'entrée utilisateur
+  // 1. Create a temporary file to simulate user input
   FILE *fake_input = tmpfile ();
-  // On tape "help", puis "quit" pour sortir de la boucle proprement
-  // Le "\n" est crucial pour que readline valide la ligne
+  // Type "help", then "quit" to exit the loop cleanly
+  // The "\n" is crucial for readline to validate the line
   fputs ("help\n", fake_input);
   fputs ("quit\nn\n",
-         fake_input); // 'quit' puis 'n' pour la question de sauvegarde
+         fake_input); // 'quit' then 'n' for the save prompt
   rewind (fake_input);
 
-  // 2. On détourne l'entrée standard
+  // 2. Hijack standard input
   FILE *old_stdin = stdin;
   stdin = fake_input;
 
-  // 3. On lance le shell
-  // Comme cmd_quit renvoie -1, launch_cli va s'arrêter après la 2ème commande
+  // 3. Launch the shell
+  // Since cmd_quit returns -1, launch_cli will stop after the 2nd command
   EXPECT_EQ (launch_cli (&config), 0);
 
-  // 4. Nettoyage
+  // 4. Cleanup
   stdin = old_stdin;
   fclose (fake_input);
 }
@@ -115,8 +115,8 @@ TEST (ShellInternalTest, HistoryAndGenerators)
   EXPECT_EQ (search_in_history ("unknown"), nullptr);
   EXPECT_EQ (search_in_history (nullptr), nullptr);
 
-  // Test command_generator (Simule l'appui sur Tab)
-  // state 0 = début de recherche, state 1 = recherche suivante
+  // Test command_generator (Simulate pressing Tab)
+  // state 0 = start search, state 1 = next search
   char *res1 = command_generator ("hel", 0);
   EXPECT_STREQ (res1, "help");
   free (res1);
@@ -132,11 +132,11 @@ TEST (ShellInternalTest, HistoryAndGenerators)
 
 TEST (ShellInternalTest, CompletionCallback)
 {
-  // On teste le dispatcher d'auto-complétion
-  // On simule "sho" au début de la ligne (start=0)
+  // Test the auto-completion dispatcher
+  // Simulate "sho" at the beginning of the line (start=0)
   char **matches = command_completion ("sho", 0, 3);
   ASSERT_NE (matches, nullptr);
-  // Libération des matches (format spécifique à readline)
+  // Free matches (readline specific format)
   for (int i = 0; matches[i] != nullptr; i++)
     free (matches[i]);
   free (matches);

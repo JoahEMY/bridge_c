@@ -64,17 +64,17 @@ TEST (ParseBid, CoverageFull)
   color_t suit;
   config_info_t config_d = { false, true, nullptr }; // Debug ON
 
-  // Allume les branches de succès
+  // Cover success branches
   EXPECT_EQ (parse_bid ((char *)"1H", &level, &suit, &config_d), 1);
   EXPECT_EQ (parse_bid ((char *)"7NT", &level, &suit, &config_d), 1);
 
-  // Allume la branche "too short"
+  // Cover "too short" branch
   EXPECT_EQ (parse_bid ((char *)"1", &level, &suit, &config_d), 0);
 
-  // Allume la branche "invalid level"
+  // Cover "invalid level" branch
   EXPECT_EQ (parse_bid ((char *)"9H", &level, &suit, &config_d), 0);
 
-  // Allume la branche "invalid strain"
+  // Cover "invalid strain" branch
   EXPECT_EQ (parse_bid ((char *)"1Z", &level, &suit, &config_d), 0);
 }
 
@@ -268,12 +268,12 @@ TEST (ToStringTest, ValueMapping)
 
 TEST (DisplayTest, PrintHandAndCard)
 {
-  // Couvre print_card et print_hand (Lignes 132 à 157)
+  // Covers print_card and print_hand (Lines 132 to 157)
   card_t card = card_create (HEART, ACE);
   hand_t hand = { { 0 } };
   hand.suits[HEART] = (1 << (ACE - 2)) | (1 << (KING - 2));
 
-  // On appelle les fonctions pour le coverage (on ne peut pas facilement ASSERT
+  // We call the functions for coverage (we cannot easily ASSERT
   // stdout)
   print_card (card);
   print_hand (hand);
@@ -288,7 +288,7 @@ TEST (SystemTest, InitSymbolsCoverage)
   config_info_t config_v = { true, false, nullptr };
   config_info_t config_s = { false, false, nullptr };
 
-  // Couvre init_symbols, support_utf8 et les logs verbose (Lignes 11 à 45)
+  // Covers init_symbols, support_utf8 and verbose logs (Lines 11 to 45)
   init_symbols (&config_v);
   init_symbols (&config_s);
 }
