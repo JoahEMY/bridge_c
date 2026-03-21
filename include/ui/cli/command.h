@@ -1,6 +1,7 @@
 #ifndef COMMAND_H
 #define COMMAND_H
 
+#include "config.h"
 #include "core/game.h"
 
 /** @brief Maximum number of arguments allowed for a single shell command. */
@@ -11,7 +12,8 @@
  * * Each command function returns an integer status code:
  * 0 to continue, 2 to quit, etc.
  */
-typedef int (*command_func_t) (int argc, char **argv, game_t **game);
+typedef int (*command_func_t) (int argc, char **argv, game_t **game,
+                               config_info_t *config);
 
 /**
  * @brief Structure representing a top-level shell command.
@@ -29,23 +31,23 @@ extern command_t sub_cmds[];
 
 /* --- Main Command Handlers --- */
 
-int cmd_new (int argc, char *argv[], game_t **game);
-int cmd_help (int argc, char *argv[], game_t **game);
-int cmd_quit (int argc, char *argv[], game_t **game);
-int cmd_load (int argc, char *argv[], game_t **game);
-int cmd_save (int argc, char *argv[], game_t **game);
-int cmd_shuffle (int argc, char *argv[], game_t **game);
-int cmd_hint (int argc, char *argv[], game_t **game);
-int cmd_undo (int argc, char *argv[], game_t **game);
-int cmd_redo (int argc, char *argv[], game_t **game);
-int cmd_show (int argc, char *argv[], game_t **game);
-int cmd_set (int argc, char *argv[], game_t **game);
+int cmd_new (int argc, char *argv[], game_t **game, config_info_t *config);
+int cmd_help (int argc, char *argv[], game_t **game, config_info_t *config);
+int cmd_quit (int argc, char *argv[], game_t **game, config_info_t *config);
+int cmd_load (int argc, char *argv[], game_t **game, config_info_t *config);
+int cmd_save (int argc, char *argv[], game_t **game, config_info_t *config);
+int cmd_shuffle (int argc, char *argv[], game_t **game, config_info_t *config);
+int cmd_hint (int argc, char *argv[], game_t **game, config_info_t *config);
+int cmd_undo (int argc, char *argv[], game_t **game, config_info_t *config);
+int cmd_redo (int argc, char *argv[], game_t **game, config_info_t *config);
+int cmd_show (int argc, char *argv[], game_t **game, config_info_t *config);
+int cmd_set (int argc, char *argv[], game_t **game, config_info_t *config);
 
 /* --- Sub-command Handlers (e.g., for 'show') --- */
 
-int show_hand (int argc, char **argv, game_t **game);
-int show_score (int argc, char **argv, game_t **game);
-int show_history (int argc, char **argv, game_t **game);
-int show_config (int argc, char **argv, game_t **game);
+int show_hand (int argc, char **argv, game_t **game, config_info_t *config);
+int show_score (int argc, char **argv, game_t **game, config_info_t *config);
+int show_history (int argc, char **argv, game_t **game, config_info_t *config);
+int show_config (int argc, char **argv, game_t **game, config_info_t *config);
 
 #endif // COMMAND_H
