@@ -1,6 +1,5 @@
 # Bridge in C {#mainpage}
 
-**Authors:** Mathieu MOSCHETTO, Gregory SOLA, Kyrian BALAVOINE, Joah EMY  
 **Institution:** University of Bordeaux (Master 1 Informatique)  
 **Year:** 2025-2026  
 

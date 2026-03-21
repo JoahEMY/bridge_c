@@ -1,3 +1,9 @@
+/**
+ * @file utils.h
+ * @brief Utilities for CLI UI, including string conversion and printing
+ * formats.
+ */
+
 #ifndef UTILS_H
 #define UTILS_H
 
@@ -77,7 +83,6 @@ void print_card (card_t card);
  * @param play The raw input string from the shell.
  * @param played_card Pointer to the card structure where the result will be
  * stored.
- * @param config Program configuration for logging.
  * @return 1 if parsing succeeded, 0 if the format is invalid.
  */
 int parse_card (char *play, card_t *played_card);
@@ -88,6 +93,12 @@ int parse_card (char *play, card_t *played_card);
  */
 int parse_bid (char *str, int *level, color_t *strain);
 
+/**
+ * @brief Tokenizes a string line into an argument vector.
+ * @param line The string to tokenize.
+ * @param argv Array where the pointers to the tokens will be stored.
+ * @return Number of arguments parsed.
+ */
 int tokenize (char *line, char **argv);
 
-#endif // UTILS_H
+#endif
