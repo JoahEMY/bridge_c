@@ -9,6 +9,7 @@
 #include "core/card.h"
 #include "core/player.h"
 #include "core/type.h"
+#include "ui/cli/config.h"
 
 /** * @brief Global pointers for card suit symbols.
  * These are initialized as ASCII strings ("C", "D", "H", "S")
@@ -30,7 +31,7 @@ int support_utf8 (void);
  * @brief Detects terminal capabilities and sets global suit symbols
  * accordingly. Must be called once at the start of the program.
  */
-void init_symbols (void);
+void init_symbols (config_info_t *config);
 
 /* --- String Conversion Utilities --- */
 
@@ -79,14 +80,15 @@ void print_card (card_t card);
  * stored.
  * @return 1 if parsing succeeded, 0 if the format is invalid.
  */
-int parse_card (char *play, card_t *played_card);
+int parse_card (char *play, card_t *played_card, config_info_t *config);
 
 /**
  * @brief Parses a bid string like "1H", "7NT", "3D".
  * @return 1 if valid, 0 otherwise.
  */
-int parse_bid (char *str, int *level, color_t *strain);
+int parse_bid (char *str, int *level, color_t *strain, config_info_t *config);
 
-int tokenize (char *line, char **argv);
+int tokenize (char *line, char **argv, const char *separator,
+              config_info_t *config);
 
 #endif // UTILS_H

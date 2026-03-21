@@ -21,7 +21,7 @@ int
 main (int argc, char *argv[])
 {
   config_info_t config = { false, false, NULL };
-  init_symbols ();
+  init_symbols (&config);
   random_init (0);
 
   int opt;
@@ -57,5 +57,5 @@ main (int argc, char *argv[])
 
   printf ("Welcome to Bridge. Use -h for help.\n");
 
-  return launch_cli (config);
+  return launch_cli (&config);
 }

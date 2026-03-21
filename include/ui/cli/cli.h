@@ -7,9 +7,15 @@
 #ifndef CLI_H
 #define CLI_H
 
-#include "core/config.h"
+#include "config.h"
+#include "core/game.h"
 
 /* Launches the command line interface */
-int launch_cli (config_info_t config);
+int launch_cli (config_info_t *config);
+int execute_command (char *line, game_t **game, config_info_t *config);
+char *search_in_history (const char *search);
+char *command_generator (const char *text, int state);
+char *sub_command_generator (const char *text, int state);
+char **command_completion (const char *text, int start, int end);
 
 #endif // CLI_H

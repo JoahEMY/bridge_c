@@ -35,29 +35,36 @@ command_t command_table[] = {
 };
 
 int
-cmd_new (int argc, char **argv, game_t **game)
+cmd_new (int argc, char **argv, game_t **game, config_info_t *config)
 {
   (void)argc;
   (void)argv;
 
-  fprintf (stdout, "new game started !\n");
+  if (config && config->debug)
+    fprintf (stdout, "[DEBUG] Executing cmd_new\n");
 
   if (*game != NULL)
     {
+      if (config && config->verbose)
+        fprintf (stdout, "[INFO] Freeing previous game session.\n");
       game_free (*game);
     }
 
   *game = game_new ();
 
+  if (config && config->verbose)
+    fprintf (stdout, "[INFO] New bridge game initialized.\n");
+
   return 0;
 }
 
 int
-cmd_help (int argc, char **argv, game_t **game)
+cmd_help (int argc, char **argv, game_t **game, config_info_t *config)
 {
   (void)argc;
   (void)argv;
   (void)game;
+  (void)config;
 
   for (int i = 0; command_table[i].description != NULL; i++)
     {
@@ -68,10 +75,13 @@ cmd_help (int argc, char **argv, game_t **game)
 }
 
 int
-cmd_quit (int argc, char **argv, game_t **game)
+cmd_quit (int argc, char **argv, game_t **game, config_info_t *config)
 {
   (void)argc;
   (void)argv;
+
+  if (config && config->debug)
+    fprintf (stdout, "[DEBUG] Executing cmd_quit\n");
 
   char input[32];
   fprintf (stdout, "Save the game before quitting ? [y/N] ");
@@ -113,19 +123,33 @@ cmd_quit (int argc, char **argv, game_t **game)
                     }
                 }
             }
-          game_free (*game);
         }
     }
-  exit (0);
+
+  if (*game != NULL)
+    {
+      if (config && config->verbose)
+        fprintf (stdout, "[INFO] Cleaning up game memory before exit.\n");
+      game_free (*game);
+      *game = NULL;
+    }
+
+  return -1;
 }
 
 int
-cmd_load (int argc, char **argv, game_t **game)
+cmd_load (int argc, char **argv, game_t **game, config_info_t *config)
 {
   if (argc != 2)
     {
       fprintf (stderr, "ERROR : %d argument given (2 expected)\n", argc);
       return 0;
+    }
+
+  if (config && config->debug)
+    {
+      fprintf (stdout, "[DEBUG] Executing cmd_load\n");
+      fprintf (stdout, "[DEBUG] Attempting to load %s\n", argv[1]);
     }
 
   game_t *temp_game = game_new ();
@@ -135,7 +159,6 @@ cmd_load (int argc, char **argv, game_t **game)
       return 0;
     }
 
-  fprintf (stdout, "%s\n", argv[0]);
   if (load_from_file (temp_game, argv[1]))
     {
       /* SUCCESS : Pointer Swap */
@@ -155,7 +178,7 @@ cmd_load (int argc, char **argv, game_t **game)
 }
 
 int
-cmd_save (int argc, char **argv, game_t **game)
+cmd_save (int argc, char **argv, game_t **game, config_info_t *config)
 {
   if (argc != 2)
     {
@@ -163,95 +186,111 @@ cmd_save (int argc, char **argv, game_t **game)
       return 0;
     }
 
-  fprintf (stdout, "%s\n", argv[0]);
-  return save_to_file (*game, argv[1]);
+  if (config && config->debug)
+    {
+      fprintf (stdout, "[DEBUG] Executing cmd_save\n");
+      fprintf (stdout, "[DEBUG] Attempting to save to: %s\n", argv[1]);
+    }
+
+  int res = save_to_file (*game, argv[1]);
+
+  if (res && config && config->verbose)
+    fprintf (stdout, "[INFO] Game successfully saved to '%s'.\n", argv[1]);
+
+  return 0;
 }
 
 int
-cmd_shuffle (int argc, char **argv, game_t **game)
+cmd_shuffle (int argc, char **argv, game_t **game, config_info_t *config)
 {
   (void)argc;
-  fprintf (stdout, "%s\n", argv[0]);
+  (void)argv;
+
+  if (config && config->debug)
+    fprintf (stdout, "[DEBUG] Executing cmd_shuffle\n");
+
   game_deal (*game);
   return 0;
 }
 
 // TODO
 int
-cmd_hint (int argc, char **argv, game_t **game)
+cmd_hint (int argc, char **argv, game_t **game, config_info_t *config)
 {
   (void)argc;
+  (void)argv;
   (void)game;
-  fprintf (stdout, "%s\n", argv[0]);
+
+  if (config && config->debug)
+    fprintf (stdout, "[DEBUG] Executing cmd_hint\n");
+
   return 0;
 }
 
 int
-cmd_undo (int argc, char **argv, game_t **game)
+cmd_undo (int argc, char **argv, game_t **game, config_info_t *config)
 {
-  fprintf (stdout, "%s\n", argv[0]);
+  int undo_num = (argc == 1) ? 1 : atoi (argv[1]);
 
-  int undo_num;
-
-  if (argc == 1)
+  if (undo_num <= 0)
     {
-      undo_num = 1;
+      fprintf (stderr, "ERROR: invalid number of undo\n");
+      return 0;
     }
-  else
-    {
-      undo_num = atoi (argv[1]);
 
-      if (undo_num <= 0)
-        {
-          fprintf (stderr, "ERROR: invalid number of undo\n");
-        }
+  if (config && config->debug)
+    {
+      fprintf (stdout, "[DEBUG] Executing cmd_undo\n");
+      fprintf (stdout, "[DEBUG] Undoing %d move(s)\n", undo_num);
     }
 
   game_t *game_copy = *game;
-
   for (int i = 0; i < undo_num; i++)
     {
       if (game_undo (&game_copy) != 0)
         {
-          fprintf (stderr, "ERROR: something went wrong in the undo\n");
+          fprintf (stderr, "ERROR: undo failed at step %d\n", i + 1);
           break;
         }
     }
+
+  if (config && config->verbose)
+    fprintf (stdout, "[INFO] Successfully rewound %d move(s).\n", undo_num);
+
   *game = game_copy;
   return 0;
 }
 
 int
-cmd_redo (int argc, char **argv, game_t **game)
+cmd_redo (int argc, char **argv, game_t **game, config_info_t *config)
 {
-  fprintf (stdout, "%s\n", argv[0]);
+  int redo_num = (argc == 1) ? 1 : atoi (argv[1]);
 
-  int redo_num;
-
-  if (argc == 1)
+  if (redo_num <= 0)
     {
-      redo_num = 1;
+      fprintf (stderr, "ERROR: invalid number of redo\n");
+      return 0;
     }
-  else
-    {
-      redo_num = atoi (argv[1]);
 
-      if (redo_num <= 0)
-        {
-          fprintf (stderr, "ERROR: invalid number of redo\n");
-        }
+  if (config && config->debug)
+    {
+      fprintf (stdout, "[DEBUG] Executing cmd_redo\n");
+      fprintf (stdout, "[DEBUG] Redoing %d move(s)\n", redo_num);
     }
 
   game_t *game_copy = *game;
-
   for (int i = 0; i < redo_num; i++)
     {
       if (game_redo (&game_copy) != 0)
         {
-          fprintf (stderr, "ERROR: something went wrong in the redo\n");
+          fprintf (stderr, "ERROR: redo failed at step %d\n", i + 1);
           break;
         }
     }
+
+  if (config && config->verbose)
+    fprintf (stdout, "[INFO] Successfully restored %d move(s).\n", redo_num);
+
   *game = game_copy;
   return 0;
 }
@@ -264,11 +303,15 @@ command_t sub_cmds[] = { { "hand", show_hand, NULL },
 
 // WIP
 int
-show_hand (int argc, char **argv, game_t **game)
+show_hand (int argc, char **argv, game_t **game, config_info_t *config)
 {
   // For now, displays the current player's hand
   (void)argc;
   (void)argv;
+
+  if (config && config->debug)
+    fprintf (stdout, "[DEBUG] Executing show_hand\n");
+
   fprintf (stdout, "current player hand (%s):\n",
            direction_to_string (game_get_current_player (*game)));
   print_hand (*game_get_hand (*game, game_get_current_player (*game)));
@@ -277,10 +320,14 @@ show_hand (int argc, char **argv, game_t **game)
 }
 
 int
-show_score (int argc, char **argv, game_t **game)
+show_score (int argc, char **argv, game_t **game, config_info_t *config)
 {
   (void)argc;
   (void)argv;
+
+  if (config && config->debug)
+    fprintf (stdout, "[DEBUG] Executing show_score\n");
+
   fprintf (stdout, "current scores are:\n");
   fprintf (stdout, "NORTH : %d\n", (*game)->player_list[NORTH].tricks_won);
   fprintf (stdout, "EAST : %d\n", (*game)->player_list[EAST].tricks_won);
@@ -291,27 +338,40 @@ show_score (int argc, char **argv, game_t **game)
 
 // TODO
 int
-show_history (int argc, char **argv, game_t **game)
+show_history (int argc, char **argv, game_t **game, config_info_t *config)
 {
   (void)argc;
   (void)argv;
   (void)game;
+
+  if (config && config->debug)
+    fprintf (stdout, "[DEBUG] Executing show_history\n");
+
   return 0;
 }
 
-// TODO
 int
-show_config (int argc, char **argv, game_t **game)
+show_config (int argc, char **argv, game_t **game, config_info_t *config)
 {
   (void)argc;
   (void)argv;
   (void)game;
+  if (config && config->debug)
+    fprintf (stdout, "[DEBUG] Executing show_config\n");
+
+  fprintf (stdout, "Config :\n");
+  fprintf (stdout, "Verbose = %d\n", config->verbose);
+  fprintf (stdout, "Debug = %d\n", config->debug);
+  fprintf (stdout, "Game name = %s\n", config->game_name);
   return 0;
 }
 
 int
-cmd_show (int argc, char **argv, game_t **game)
+cmd_show (int argc, char **argv, game_t **game, config_info_t *config)
 {
+  if (config && config->debug)
+    fprintf (stdout, "[DEBUG] Executing cmd_show\n");
+
   if (argc != 2)
     {
       fprintf (stderr, "Usage: show [hand|score|history|configuration]\n");
@@ -322,7 +382,7 @@ cmd_show (int argc, char **argv, game_t **game)
     {
       if (strcmp (argv[1], sub_cmds[i].name) == 0)
         {
-          sub_cmds[i].function (argc, argv, game);
+          sub_cmds[i].function (argc, argv, game, config);
           return 0;
         }
     }
@@ -331,12 +391,41 @@ cmd_show (int argc, char **argv, game_t **game)
   return 0;
 }
 
-// TODO
 int
-cmd_set (int argc, char **argv, game_t **game)
+cmd_set (int argc, char **argv, game_t **game, config_info_t *config)
 {
-  (void)argc;
   (void)game;
-  fprintf (stdout, "%s\n", argv[0]);
+  if (argc != 2)
+    {
+      fprintf (stderr, "Usage : set PARAM=VALUE\n");
+      return 0;
+    }
+
+  char *set_config[2];
+  int count = tokenize (argv[1], set_config, "=", config);
+
+  if (count == 2)
+    {
+      int val = atoi (set_config[1]);
+      if (strcmp (set_config[0], "debug") == 0)
+        {
+          config->debug = val;
+          if (config->verbose)
+            fprintf (stdout, "[INFO] Debug mode set to %d\n", val);
+          return 0;
+        }
+      else if (strcmp (set_config[0], "verbose") == 0)
+        {
+          config->verbose = val;
+          if (config->verbose)
+            fprintf (stdout, "[INFO] Verbose mode set to %d\n", val);
+          return 0;
+        }
+    }
+
+  if (config && config->debug)
+    fprintf (stdout, "[DEBUG] Set command failed for input: %s\n", argv[1]);
+
+  fprintf (stderr, "ERROR : Invalid parameters\n");
   return 0;
 }

@@ -2,7 +2,7 @@
  * @file config.h
  * @brief configuration information
  * @details this file manages the configuration information for every part of
- * the game, be it interfaces, games, ia, etc.
+ * the shell
  */
 
 #ifndef CONFIG_H

@@ -22,6 +22,28 @@ support_utf8 (void)
   return 0;
 }
 
+void
+init_symbols (config_info_t *config)
+{
+  if (support_utf8 ())
+    {
+      S_CLUB = "♣️";
+      S_DIAMOND = "♦️";
+      S_HEART = "♥️";
+      S_SPADE = "♠️";
+      if (config && config->verbose)
+        {
+          printf ("[INFO] UTF-8 detected. Using graphical suit symbols.\n");
+        }
+    }
+  else
+    {
+      if (config && config->verbose)
+        printf (
+            "[INFO] UTF-8 not supported. Falling back to ASCII (C,D,H,S).\n");
+    }
+}
+
 char *
 direction_to_string (direction_t direction)
 {
@@ -41,18 +63,6 @@ direction_to_string (direction_t direction)
 
     default:
       return "NAN";
-    }
-}
-
-void
-init_symbols (void)
-{
-  if (support_utf8 ())
-    {
-      S_CLUB = "♣️";
-      S_DIAMOND = "♦️";
-      S_HEART = "♥️";
-      S_SPADE = "♠️";
     }
 }
 
@@ -125,7 +135,7 @@ print_hand (hand_t hand)
     {
       if (hand.suits[color] != 0)
         {
-          fprintf (stdout, "%s:", color_to_string (color));
+          fprintf (stdout, "%s :", color_to_string (color));
           for (value_t value = TWO; value <= ACE; value++)
             {
 
@@ -147,117 +157,204 @@ print_card (card_t card)
 }
 
 int
-parse_card (char *str, card_t *card)
+parse_card (char *play, card_t *played_card, config_info_t *config)
 {
-  size_t len = strlen (str);
-  if (len < 2 || len > 3)
+  if (!play || !played_card)
     return 0;
 
-  char val_part[3] = { 0 };
-  char suit_char;
-
-  if (len == 3)
+  size_t len = strlen (play);
+  if (len < 2 || len > 3)
     {
-      strncpy (val_part, str, 2);
-      suit_char = str[2];
-    }
-  else
-    {
-      val_part[0] = str[0];
-      suit_char = str[1];
-    }
-
-  if (strcmp (val_part, "J") == 0)
-    card->value = JACK;
-  else if (strcmp (val_part, "Q") == 0)
-    card->value = QUEEN;
-  else if (strcmp (val_part, "K") == 0)
-    card->value = KING;
-  else if (strcmp (val_part, "A") == 0)
-    card->value = ACE;
-  else
-    {
-      int v = atoi (val_part);
-      if (v >= 2 && v <= 10)
-        card->value = v;
-      else
-        return 0;
-    }
-
-  switch (toupper (suit_char))
-    {
-    case 'H':
-      card->color = HEART;
-      break;
-    case 'D':
-      card->color = DIAMOND;
-      break;
-    case 'C':
-      card->color = CLUB;
-      break;
-    case 'S':
-      card->color = SPADE;
-      break;
-    default:
+      if (config && config->debug)
+        fprintf (stdout, "[DEBUG] parse_card: '%s' invalid length\n", play);
       return 0;
     }
 
-  return 1;
+  /* 1. Parse Value */
+  value_t val = 0;
+  int suit_index = 1;
+
+  if (isdigit (play[0]))
+    {
+      if (play[0] == '1' && play[1] == '0')
+        {
+          val = (value_t)10;
+          suit_index = 2;
+        }
+      else
+        {
+          val = (value_t)(play[0] - '0');
+        }
+    }
+  else
+    {
+      switch (toupper (play[0]))
+        {
+        case 'J':
+          val = JACK;
+          break;
+        case 'Q':
+          val = QUEEN;
+          break;
+        case 'K':
+          val = KING;
+          break;
+        case 'A':
+          val = ACE;
+          break;
+        default:
+          val = 0;
+          break;
+        }
+    }
+
+  // Validation of the value (cards start at 2)
+  if (val < 2 || val > 14)
+    {
+      if (config && config->debug)
+        fprintf (stdout, "[DEBUG] parse_card: '%s' invalid value\n", play);
+      return 0;
+    }
+
+  /* 2. Parse Suit */
+  char suit_char = toupper (play[suit_index]);
+  color_t col;
+  int success = 1;
+
+  switch (suit_char)
+    {
+    case 'H':
+      col = HEART;
+      break;
+    case 'D':
+      col = DIAMOND;
+      break;
+    case 'C':
+      col = CLUB;
+      break;
+    case 'S':
+      col = SPADE;
+      break;
+    default:
+      success = 0;
+      break;
+    }
+
+  if (success)
+    {
+      played_card->value = val;
+      played_card->color = col;
+    }
+
+  /* 3. Debug Output */
+  if (config && config->debug)
+    {
+      if (success)
+        fprintf (stdout, "[DEBUG] parse_card: '%s' OK (V:%d, C:%d)\n", play,
+                 val, col);
+      else
+        fprintf (stdout, "[DEBUG] parse_card: '%s' invalid suit '%c'\n", play,
+                 suit_char);
+    }
+
+  return success;
 }
 
 int
-parse_bid (char *str, int *level, color_t *strain)
+parse_bid (char *str, int *level, color_t *strain, config_info_t *config)
 {
-  if (strlen (str) < 2)
+  if (!str)
     return 0;
+
+  if (strlen (str) < 2)
+    {
+      if (config && config->debug)
+        fprintf (stdout, "[DEBUG] parse_bid: '%s' too short\n", str);
+      return 0;
+    }
 
   /* Level is the first char: '1' to '7' */
   int l = str[0] - '0';
   if (l < 1 || l > 7)
-    return 0;
+    {
+      if (config && config->debug)
+        fprintf (stdout, "[DEBUG] parse_bid: invalid level '%c'\n", str[0]);
+      return 0;
+    }
   *level = l;
 
   /* Strain (Suit) is the rest of the string */
   char *suit_part = str + 1;
+  int success = 1;
+
   if (strcmp (suit_part, "H") == 0)
-    {
-      *strain = HEART;
-      return 1;
-    }
+    *strain = HEART;
   else if (strcmp (suit_part, "D") == 0)
-    {
-      *strain = DIAMOND;
-      return 1;
-    }
+    *strain = DIAMOND;
   else if (strcmp (suit_part, "C") == 0)
-    {
-      *strain = CLUB;
-      return 1;
-    }
+    *strain = CLUB;
   else if (strcmp (suit_part, "S") == 0)
-    {
-      *strain = SPADE;
-      return 1;
-    }
+    *strain = SPADE;
   else if (strcmp (suit_part, "NT") == 0)
+    *strain = NO_TRUMP;
+  else
     {
-      *strain = NO_TRUMP;
-      return 1;
+      success = 0;
     }
 
-  return 0;
+  if (config && config->debug)
+    {
+      if (success)
+        fprintf (stdout, "[DEBUG] parse_bid: '%s' OK (Level %d, Strain %d)\n",
+                 str, *level, *strain);
+      else
+        fprintf (stdout, "[DEBUG] parse_bid: '%s' invalid strain '%s'\n", str,
+                 suit_part);
+    }
+
+  return success;
 }
 
 int
-tokenize (char *line, char **argv)
+tokenize (char *line, char **argv, const char *separators,
+          config_info_t *config)
 {
+  // Safety check for pointer
+  if (!config)
+    return 0;
+
+  // VERBOSE: Just acknowledge that we are processing a line
+  if (config->verbose && line && line[0] != '\0')
+    {
+      fprintf (stdout, "[INFO] Processing command line...\n");
+    }
+
+  // DEBUG: Show exactly what was received before strtok modifies it
+  if (config->debug)
+    {
+      fprintf (stdout, "[DEBUG] Tokenize: Raw input '%s'\n", line);
+    }
+
   int argc = 0;
-  char *token = strtok (line, " \n");
+  char *token = strtok (line, separators);
+
   while (token && argc < MAX_ARGS - 1)
     {
       argv[argc++] = token;
-      token = strtok (NULL, " \n");
+      token = strtok (NULL, separators);
     }
   argv[argc] = NULL;
+
+  // DEBUG: Show the resulting tokens
+  if (config->debug)
+    {
+      fprintf (stdout, "[DEBUG] Tokenize: Found %d tokens:", argc);
+      for (int i = 0; i < argc; i++)
+        {
+          fprintf (stdout, " [%s]%s", argv[i], (i == argc - 1) ? "" : ",");
+        }
+      fprintf (stdout, "\n");
+    }
+
   return argc;
 }
