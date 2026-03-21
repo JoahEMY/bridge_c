@@ -11,7 +11,7 @@
 
 /**
  * @brief Initialize random number generator.
- * @param seed Seed value. If 0, uses time(NULL) ^ getpid() for variety.
+ *
  */
 unsigned int
 random_init (unsigned int seed)

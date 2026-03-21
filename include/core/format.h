@@ -36,7 +36,11 @@ void format_suit_to_str (char *buf, size_t size, suit_bitboard_t bb);
 
 /**
  * @brief Format a card as a compact string "ValueSuit" into buf (max 5 bytes).
- * @example card_to_compact_str(card_create(HEART, TEN), buf) → "10H"
+ *
+ * Example: `card_to_compact_str(card_create(HEART, TEN), buf)` → "10H"
+ *
+ * @param card  The card to format
+ * @param buf   The buffer to write to (at least 5 bytes)
  * @return buf for convenience
  */
 char *card_to_compact_str (card_t card, char buf[5]);

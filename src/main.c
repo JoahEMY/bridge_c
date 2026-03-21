@@ -9,12 +9,18 @@
 void
 print_help ()
 {
-  printf ("Usage: bridge [options] [arguments]\n");
+  printf ("Usage: bridge [options]\n");
   printf ("Options:\n");
-  printf ("  -h, --help     Show this help message\n");
-  printf ("  -V, --version  Show version information\n");
-  printf ("  -v, --verbose  Enable verbose mode\n");
-  printf ("  -d, --debug    Show debug messages\n");
+  printf ("  -h, --help                 Show this help message\n");
+  printf ("  -V, --version              Show version information\n");
+  printf ("  -v, --verbose              Enable verbose mode\n");
+  printf ("  -d, --debug                Show debug messages\n");
+  printf ("  -s, --seed                 Set random seed \n");
+  printf ("  --open-game                Start an open game\n");
+  printf ("  --max-games N              Set maximum number of games\n");
+  printf ("  -a, --ai MODE              Set AI mode (e.g., minimax, random)\n");
+  printf ("  --ai-time SECONDS          Set AI maximum thinking time\n");
+  printf ("  --ai-expecti-depth DEPTH   Set ExpectiMinimax search depth\n");
 }
 
 int

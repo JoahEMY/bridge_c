@@ -74,9 +74,10 @@ void print_card (card_t card);
 /**
  * @brief Parses a user input string into a card structure.
  * Expected format: [Value][Suit] (e.g., "10H", "AS", "2C").
- * * @param play The raw input string from the shell.
+ * @param play The raw input string from the shell.
  * @param played_card Pointer to the card structure where the result will be
  * stored.
+ * @param config Program configuration for logging.
  * @return 1 if parsing succeeded, 0 if the format is invalid.
  */
 int parse_card (char *play, card_t *played_card);
