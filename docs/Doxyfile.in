@@ -2,6 +2,7 @@
 PROJECT_NAME           = "Bridge in C"
 PROJECT_NUMBER         = 1.0
 PROJECT_BRIEF          = "Bridge Software implementation in C11 (PDP 2025-2026)"
+OUTPUT_LANGUAGE        = English
 
 # Input and output settings
 INPUT            = @CMAKE_CURRENT_SOURCE_DIR@/src/     \

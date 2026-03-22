@@ -54,7 +54,6 @@ typedef enum color
 } color_t;
 
 /**
- * @enum vulnerability_t
  * @brief Vulnerability state for the current deal (F24).
  */
 typedef enum vulnerability
@@ -66,7 +65,6 @@ typedef enum vulnerability
 } vulnerability_t;
 
 /**
- * @enum ai_mode_t
  * @brief Algorithm used by the AI (F23)
  */
 typedef enum ai_mode
@@ -77,7 +75,6 @@ typedef enum ai_mode
 } ai_mode_t;
 
 /**
- * @enum bid_type_t
  * @brief Type of bid action relative to the auction.
  */
 typedef enum bid_type
@@ -89,7 +86,6 @@ typedef enum bid_type
 } bid_type_t;
 
 /**
- * @enum game_phase_t
  * @brief Current phase of the game (F24).
  */
 typedef enum game_phase
