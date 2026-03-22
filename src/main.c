@@ -92,6 +92,18 @@ main (int argc, char *argv[])
           config.max_games = atoi (optarg);
           break;
         case 'a':
+          if (optarg[1] != '\0'
+              || (optarg[0] != 'n' && optarg[0] != 'N' && optarg[0] != 's'
+                  && optarg[0] != 'S' && optarg[0] != 'e' && optarg[0] != 'E'
+                  && optarg[0] != 'w' && optarg[0] != 'W' && optarg[0] != 'a'
+                  && optarg[0] != 'A'))
+            {
+              fprintf (stderr,
+                       "Error: Invalid AI player '%s'. Must be one of n, e, "
+                       "s, w, a (case insensitive).\n",
+                       optarg);
+              exit (EXIT_FAILURE);
+            }
           config.ai_player = optarg;
           break;
         case 't':
