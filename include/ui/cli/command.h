@@ -1,8 +1,8 @@
 #ifndef COMMAND_H
 #define COMMAND_H
 
-#include "config.h"
 #include "core/game.h"
+#include "ui/utils/config.h"
 
 /** @brief Maximum number of arguments allowed for a single shell command. */
 #define MAX_ARGS 32

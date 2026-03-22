@@ -18,19 +18,22 @@ add_library(bridge_ui_cli STATIC
     ui/cli/shell.c
 )
 
+add_library(bridge_ui_gui STATIC
+    ui/gui/gui.c
+    ui/gui/window.c
+)
+
+# 1. On définit le dossier include UNE SEULE FOIS, sur la lib de base
 target_include_directories(bridge_core PUBLIC
     ${CMAKE_SOURCE_DIR}/include
 )
 
-target_include_directories(bridge_ui_utils PUBLIC
-    ${CMAKE_SOURCE_DIR}/include
-)
+# 2. Les autres libs héritent de bridge_core, donc elles ont automatiquement accès à include/
+target_link_libraries(bridge_ui_utils PRIVATE bridge_core PkgConfig::GTK4)
+target_link_libraries(bridge_ui_cli PRIVATE bridge_core)
+target_link_libraries(bridge_ui_gui PRIVATE bridge_core PkgConfig::GTK4)
 
-target_include_directories(bridge_ui_cli PUBLIC
-    ${CMAKE_SOURCE_DIR}/include
-)
-
-# Main executable (CLI)
+# 3. On crée l'exécutable
 add_executable(bridge
     main.c
     ui/cli/shell.c
@@ -38,20 +41,20 @@ add_executable(bridge
     ui/utils/utils.c
 )
 
-target_include_directories(bridge PRIVATE
-    ${CMAKE_SOURCE_DIR}/include
-)
-
-# Force readline linkage (shell.c uses it unconditionally)
-target_link_libraries(bridge
+# 4. On le lie. Il hérite automatiquement de include/ via ses dépendances !
+target_link_libraries(bridge PRIVATE
     bridge_core
     bridge_ui_cli
+    bridge_ui_gui
     ${GTK4_LIBRARIES}
     readline
 )
+
 target_compile_definitions(bridge PRIVATE HAVE_READLINE)
 
 if(TENSORFLOW_LIB)
     target_link_libraries(bridge ${TENSORFLOW_LIB})
     add_definitions(-DHAVE_TENSORFLOW)
 endif()
+
+

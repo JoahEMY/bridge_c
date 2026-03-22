@@ -2,14 +2,19 @@
 #define UTILS_H
 
 #include <ctype.h>
+#include <gtk/gtk.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "config.h"
 #include "core/card.h"
 #include "core/player.h"
 #include "core/type.h"
-#include "ui/cli/config.h"
+
+// ============================================================================
+// CLI
+// ============================================================================
 
 /** * @brief Global pointers for card suit symbols.
  * These are initialized as ASCII strings ("C", "D", "H", "S")
@@ -90,5 +95,13 @@ int parse_bid (char *str, int *level, color_t *strain, config_info_t *config);
 
 int tokenize (char *line, char **argv, const char *separator,
               config_info_t *config);
+
+// ============================================================================
+// GUI
+// ============================================================================
+
+char *get_suit_full_name (color_t color);
+
+GtkWidget *create_card_from_png (const char *suit, const char *value);
 
 #endif // UTILS_H

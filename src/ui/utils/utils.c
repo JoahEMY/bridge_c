@@ -1,6 +1,10 @@
 #include "ui/utils/utils.h"
 #include "ui/cli/command.h"
 
+// ============================================================================
+// CLI
+// ============================================================================
+
 const char *S_CLUB = "C";
 const char *S_DIAMOND = "D";
 const char *S_HEART = "H";
@@ -357,4 +361,54 @@ tokenize (char *line, char **argv, const char *separators,
     }
 
   return argc;
+}
+
+// ============================================================================
+// GUI
+// ============================================================================
+
+char *
+get_suit_full_name (color_t color)
+{
+  switch (color)
+    {
+    case CLUB:
+      return "club";
+      break;
+    case DIAMOND:
+      return "diamond";
+      break;
+    case HEART:
+      return "heart";
+      break;
+    case SPADE:
+      return "spade";
+      break;
+
+    default:
+      return "";
+      break;
+    }
+}
+
+GtkWidget *
+create_card_from_png (const char *suit, const char *value)
+{
+  char path[256];
+  // On construit le chemin, ex: "assets/spade/A.png"
+  snprintf (path, sizeof (path), "../data/assets/img/card/%s/%s.png", suit,
+            value);
+
+  printf ("Tentative d'ouverture : %s\n", path);
+
+  GtkWidget *picture = gtk_picture_new_for_filename (path);
+
+  gtk_widget_set_size_request (picture, 80, 120);
+  gtk_picture_set_content_fit (GTK_PICTURE (picture), GTK_CONTENT_FIT_CONTAIN);
+  gtk_picture_set_can_shrink (GTK_PICTURE (picture), TRUE);
+
+  gtk_widget_set_halign (picture, GTK_ALIGN_CENTER);
+  gtk_widget_set_valign (picture, GTK_ALIGN_CENTER);
+
+  return picture;
 }
