@@ -14,7 +14,7 @@ extern "C"
 TEST (CommandTest, Lifecycle)
 {
   game_t *game = nullptr;
-  config_info_t config = { true, true, (char *)"TestGame", 0, false, 0, nullptr, 0, 0 };
+  config_info_t config = { true, true, (char *)"TestGame", 0, false, 0, nullptr, 0, 0 , nullptr, false, nullptr, 0, nullptr, 0, false };
 
   // Test New (covers initialization and game != NULL case)
   EXPECT_EQ (cmd_new (1, nullptr, &game, &config), 0);
@@ -37,7 +37,7 @@ TEST (CommandTest, Lifecycle)
 TEST (CommandTest, Persistence)
 {
   game_t *game = game_new ();
-  config_info_t config = { true, true, (char *)"TestGame", 0, false, 0, nullptr, 0, 0 };
+  config_info_t config = { true, true, (char *)"TestGame", 0, false, 0, nullptr, 0, 0 , nullptr, false, nullptr, 0, nullptr, 0, false };
   char *argv_valid[] = { (char *)"cmd", (char *)"test_save.brg", nullptr };
   char *argv_invalid[] = { (char *)"cmd", nullptr };
 
@@ -59,7 +59,7 @@ TEST (CommandTest, Persistence)
 TEST (CommandTest, History)
 {
   game_t *game = game_new ();
-  config_info_t config = { true, true, (char *)"TestGame", 0, false, 0, nullptr, 0, 0 };
+  config_info_t config = { true, true, (char *)"TestGame", 0, false, 0, nullptr, 0, 0 , nullptr, false, nullptr, 0, nullptr, 0, false };
   char *argv_val[] = { (char *)"undo", (char *)"1", nullptr };
   char *argv_err[] = { (char *)"undo", (char *)"-1", nullptr };
 
@@ -84,7 +84,7 @@ TEST (CommandTest, History)
 TEST (CommandTest, Show)
 {
   game_t *game = game_new ();
-  config_info_t config = { true, true, (char *)"TestGame", 0, false, 0, nullptr, 0, 0 };
+  config_info_t config = { true, true, (char *)"TestGame", 0, false, 0, nullptr, 0, 0 , nullptr, false, nullptr, 0, nullptr, 0, false };
 
   char *args[][2] = { { (char *)"show", (char *)"hand" },
                       { (char *)"show", (char *)"score" },
@@ -114,7 +114,7 @@ TEST (CommandTest, Show)
 TEST (CommandTest, Set)
 {
   game_t *game = nullptr;
-  config_info_t config = { false, false, (char *)"Test", 0, false, 0, nullptr, 0, 0 };
+  config_info_t config = { false, false, (char *)"Test", 0, false, 0, nullptr, 0, 0 , nullptr, false, nullptr, 0, nullptr, 0, false };
 
   // Using modifiable buffers to avoid Segfault with strtok
   char buf_debug[] = "debug=1";
@@ -144,7 +144,7 @@ TEST (CommandTest, Set)
 TEST (CommandTest, QuitLogic)
 {
   game_t *game = game_new ();
-  config_info_t config = { true, true, (char *)"TestGame", 0, false, 0, nullptr, 0, 0 };
+  config_info_t config = { true, true, (char *)"TestGame", 0, false, 0, nullptr, 0, 0 , nullptr, false, nullptr, 0, nullptr, 0, false };
 
   // Trick: Redirect stdin to a temporary file or pipe
   // so that fgets doesn't block and reads 'n' (No save)

@@ -21,6 +21,15 @@ typedef struct config_info
   char *ai_player;
   int ai_time;
   int ai_expecti_depth;
+
+  // Added for CLI specs
+  char *shuffle_algo;
+  bool gui;
+  char *ai_mode;
+  int ai_pimc_samples;
+  char *ai_expecti_scoring;
+  int server_port;
+  bool daemon;
 } config_info_t;
 
 void load_bridgerc (config_info_t *config);

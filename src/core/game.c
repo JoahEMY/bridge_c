@@ -12,6 +12,7 @@
 #include "core/sort.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 // ============================================================================
 // Utilities
@@ -188,7 +189,17 @@ game_deal (game_t *state)
     {
       state->settings.random_seed = random_init (0);
     }
-  fisher_yates_shuffle (deck, state->settings.random_seed);
+
+  if (state->settings.shuffle_algo[0] != '\0'
+      && strcmp (state->settings.shuffle_algo, "naive") == 0)
+    {
+      naive_shuffle (deck, state->settings.random_seed);
+    }
+  else
+    {
+      // Default is fisher-yates
+      fisher_yates_shuffle (deck, state->settings.random_seed);
+    }
 
   // Distribute cards to players (13 each, rotating)
   for (int i = 0; i < 52; i++)

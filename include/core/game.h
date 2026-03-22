@@ -38,6 +38,8 @@ typedef struct settings
   int turns_limit;          /** Maximum turns. */
   int ai_time;              /** AI thinking time. */
   ai_mode_t ai_mode;        /** AI strategy. */
+  char shuffle_algo[32];    /** Shuffle algorithm (F7) e.g., "naive" or
+                               "fisher-yates" */
 } settings_t;
 
 /**

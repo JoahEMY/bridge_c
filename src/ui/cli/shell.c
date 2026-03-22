@@ -231,6 +231,19 @@ launch_cli (config_info_t *config)
         }
     }
 
+  if (game != NULL && config != NULL)
+    {
+      game->settings.random_seed = config->seed;
+      game->settings.debug = config->debug;
+      if (config->shuffle_algo != NULL)
+        {
+          strncpy (game->settings.shuffle_algo, config->shuffle_algo,
+                   sizeof (game->settings.shuffle_algo) - 1);
+          game->settings.shuffle_algo[sizeof (game->settings.shuffle_algo) - 1]
+              = '\0';
+        }
+    }
+
   rl_attempted_completion_function = command_completion;
   while (!stop)
     {

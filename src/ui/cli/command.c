@@ -54,6 +54,21 @@ cmd_new (int argc, char **argv, game_t **game, config_info_t *config)
 
   *game = game_new ();
 
+  if (*game != NULL && config != NULL)
+    {
+      (*game)->settings.random_seed = config->seed;
+      (*game)->settings.debug = config->debug;
+      if (config->shuffle_algo != NULL)
+        {
+          strncpy ((*game)->settings.shuffle_algo, config->shuffle_algo,
+                   sizeof ((*game)->settings.shuffle_algo) - 1);
+          (*game)
+              ->settings
+              .shuffle_algo[sizeof ((*game)->settings.shuffle_algo) - 1]
+              = '\0';
+        }
+    }
+
   if (config && config->verbose)
     fprintf (stdout, "[INFO] New bridge game initialized.\n");
 
