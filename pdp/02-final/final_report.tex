@@ -1,0 +1,61 @@
+% pdflatex -shell-escape report.tex 
+\documentclass[a4paper,11pt]{article}
+
+%------------------------------------------------------------------------------
+% PACKAGES AND CONFIGURATION
+%------------------------------------------------------------------------------
+\usepackage{pdp} 
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{minted}    % For colored source code
+\usepackage{geometry}  % To adjust margins if needed
+\usepackage{amsmath}   % For mathematical formulas
+\usepackage{amssymb}   % For mathematical symbols
+\usepackage{enumitem}  % To customize lists
+
+% Link configuration
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    filecolor=magenta,      
+    urlcolor=blue,
+    citecolor=black
+}
+
+% Adjust margins to save space
+\geometry{top=2cm, bottom=2cm, left=2.5cm, right=2.5cm}
+
+%------------------------------------------------------------------------------
+% REPORT INFORMATION
+%------------------------------------------------------------------------------
+
+\title{Implementation of a Bridge Engine\\in C}
+\subtitle{Final Report - Implementation and Results}
+\author{Gregory Sola, Kyrian Balavoine, Mathieu Moschetto, Joah Emy}
+
+\begin{document}
+
+%------------------------------------------------------------------------------
+% TITLE PAGE
+%------------------------------------------------------------------------------
+
+\maketitle
+\thispagestyle{empty}
+\newpage
+
+%------------------------------------------------------------------------------
+% TABLE OF CONTENTS
+%------------------------------------------------------------------------------
+\tableofcontents
+\newpage
+
+% WRITE YOUR FINAL REPORT HERE
+
+\section{Introduction}
+
+bibliographystyle{plain}
+\bibliography{bibliography}
+\end{document}
