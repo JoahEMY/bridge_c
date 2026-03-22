@@ -18,6 +18,7 @@ add_library(bridge_ui_utils STATIC
 add_library(bridge_ui_cli STATIC
     ui/cli/command.c
     ui/cli/shell.c
+    ui/cli/config.c
 )
 
 target_include_directories(bridge_core PUBLIC
@@ -37,6 +38,7 @@ add_executable(bridge
     main.c
     ui/cli/shell.c
     ui/cli/command.c
+    ui/cli/config.c
     ui/utils/utils.c
 )
 

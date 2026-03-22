@@ -23,4 +23,6 @@ typedef struct config_info
   int ai_expecti_depth;
 } config_info_t;
 
-#endif // CONFIG_H
+void load_bridgerc (config_info_t *config);
+
+#endif

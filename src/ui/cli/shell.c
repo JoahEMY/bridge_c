@@ -200,7 +200,6 @@ command_completion (const char *text, int start, int end)
   return NULL;
 }
 
-// WIP
 int
 launch_cli (config_info_t *config)
 {

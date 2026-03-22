@@ -1,5 +1,6 @@
 #include "ui/cli/command.h"
 #include "core/game.h"
+#include "core/history.h"
 #include "core/save.h"
 #include "ui/cli/cli.h"
 #include "ui/utils/utils.h"
@@ -214,7 +215,6 @@ cmd_shuffle (int argc, char **argv, game_t **game, config_info_t *config)
   return 0;
 }
 
-// TODO
 int
 cmd_hint (int argc, char **argv, game_t **game, config_info_t *config)
 {
@@ -322,7 +322,6 @@ command_t sub_cmds[] = { { "hand", show_hand, NULL },
                          { "config", show_config, NULL },
                          { NULL, NULL, NULL } };
 
-// WIP
 int
 show_hand (int argc, char **argv, game_t **game, config_info_t *config)
 {
@@ -332,7 +331,7 @@ show_hand (int argc, char **argv, game_t **game, config_info_t *config)
   if (config && config->debug)
     fprintf (stdout, "[DEBUG] Executing show_hand\n");
 
-  if (config && config->open_game)
+  if (config && config->open_game && config->debug)
     {
       fprintf (stdout, "--- OPEN GAME: Showing all hands ---\n");
       for (int i = 0; i < 4; i++)
@@ -371,16 +370,24 @@ show_score (int argc, char **argv, game_t **game, config_info_t *config)
   return 0;
 }
 
-// TODO
 int
 show_history (int argc, char **argv, game_t **game, config_info_t *config)
 {
   (void)argc;
   (void)argv;
-  (void)game;
 
   if (config && config->debug)
     fprintf (stdout, "[DEBUG] Executing show_history\n");
+
+  if (*game == NULL)
+    {
+      fprintf (stderr, "ERROR: no game in progress\n");
+      return 0;
+    }
+
+  // Affiche l'historique directement dans stdout. Deal number = 0 by default
+  // for CLI
+  history_write (stdout, *game, 0);
 
   return 0;
 }

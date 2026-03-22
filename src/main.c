@@ -28,6 +28,10 @@ int
 main (int argc, char *argv[])
 {
   config_info_t config = { false, false, NULL, 0, false, 0, NULL, 0, 0 };
+
+  // F2: Load config from ~/.bridgerc
+  load_bridgerc (&config);
+
   init_symbols (&config);
 
   int opt;
@@ -85,6 +89,12 @@ main (int argc, char *argv[])
           print_help ();
           return EXIT_FAILURE;
         }
+    }
+
+  // L'option open-game n'est active qu'en mode debug
+  if (!config.debug)
+    {
+      config.open_game = false;
     }
 
   random_init (config.seed);
