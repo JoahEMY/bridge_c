@@ -404,7 +404,8 @@ create_card_from_png (const char *suit, const char *value)
   GtkWidget *picture = gtk_picture_new_for_filename (path);
 
   gtk_widget_set_size_request (picture, 80, 120);
-  gtk_picture_set_content_fit (GTK_PICTURE (picture), GTK_CONTENT_FIT_CONTAIN);
+  gtk_picture_set_content_fit (GTK_PICTURE (picture),
+                               GTK_CONTENT_FIT_SCALE_DOWN);
   gtk_picture_set_can_shrink (GTK_PICTURE (picture), TRUE);
 
   gtk_widget_set_halign (picture, GTK_ALIGN_CENTER);
