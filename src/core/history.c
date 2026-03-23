@@ -389,7 +389,8 @@ write_play (FILE *f, const game_t *state)
       for (int i = 0; i < 4; i++)
         {
           direction_t d = (direction_t)((leader + i) % 4);
-          fprintf (f, " %c:%s", dir_char (d), card_compact (pt->cards[d], buf));
+          fprintf (f, " %c:%s", dir_char (d),
+                   card_compact (pt->cards[d], buf));
         }
 
       fprintf (f, "\n");
@@ -403,8 +404,8 @@ write_play (FILE *f, const game_t *state)
 static void
 write_final_score (FILE *f, const game_t *state)
 {
-  int ns
-      = game_get_tricks_won (state, NORTH) + game_get_tricks_won (state, SOUTH);
+  int ns = game_get_tricks_won (state, NORTH)
+           + game_get_tricks_won (state, SOUTH);
   int ew
       = game_get_tricks_won (state, EAST) + game_get_tricks_won (state, WEST);
 

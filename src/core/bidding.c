@@ -73,7 +73,8 @@ bidding_is_valid (const bid_t *history, int count, bid_t new_bid)
 
     case BID_REDOUBLE:
       {
-        /* The last non-pass bid must be a BID_DOUBLE from the opposing team. */
+        /* The last non-pass bid must be a BID_DOUBLE from the opposing team.
+         */
         if (!last_active || last_active->type != BID_DOUBLE)
           return false;
 

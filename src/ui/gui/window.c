@@ -6,7 +6,8 @@ apply_green_tapis_style (GtkWidget *widget)
 {
   GtkCssProvider *provider = gtk_css_provider_new ();
 
-  // 1. Utilisation de 'load_from_string' (la version moderne de load_from_data)
+  // 1. Utilisation de 'load_from_string' (la version moderne de
+  // load_from_data)
   gtk_css_provider_load_from_string (
       provider, ".tapis-vert { "
                 "   background-color: #2e7d32; "
@@ -153,8 +154,8 @@ launch_window (config_info_t *config)
       = gtk_application_new ("com.bridge.test", G_APPLICATION_DEFAULT_FLAGS);
   int status;
 
-  g_signal_connect (G_APPLICATION (game_app), "activate", G_CALLBACK (activate),
-                    NULL);
+  g_signal_connect (G_APPLICATION (game_app), "activate",
+                    G_CALLBACK (activate), NULL);
 
   status = g_application_run (G_APPLICATION (game_app), argc, argv);
 

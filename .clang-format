@@ -1,6 +1,5 @@
 Language: Cpp
 BasedOnStyle: GNU
 Standard: c++11
-ColumnLimit: 80
 # On force le tri des includes pour la propreté exigée par Doxygen
 SortIncludes: true 

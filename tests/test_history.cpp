@@ -77,7 +77,8 @@ protected:
   }
 };
 
-/* ─── Header line tests ───────────────────────────────────────────────────────
+/* ─── Header line tests
+ * ───────────────────────────────────────────────────────
  */
 
 TEST_F (HistoryTest, HeaderContainsDealNumber)
@@ -214,7 +215,8 @@ TEST_F (HistoryTest, InitialHandsNorthBeforeEast)
       << "North should appear before East";
 }
 
-/* ─── Play section tests ──────────────────────────────────────────────────────
+/* ─── Play section tests
+ * ──────────────────────────────────────────────────────
  */
 
 TEST_F (HistoryTest, NoPlaySectionWhenNoTricksPlayed)
@@ -309,7 +311,8 @@ TEST_F (HistoryTest, LeadCardIsFirstCardOfFirstTrick)
                                              << out;
 }
 
-/* ─── Bidding section tests ──────────────────────────────────────────────── */
+/* ─── Bidding section tests ────────────────────────────────────────────────
+ */
 
 TEST_F (HistoryTest, NoBiddingSectionWhenNoBids)
 {
@@ -393,7 +396,8 @@ TEST_F (HistoryTest, FinalScoreNS)
   std::string out = capture (g);
   EXPECT_TRUE (contains (out, "North/South=10")) << "NS score incorrect:\n"
                                                  << out;
-  EXPECT_TRUE (contains (out, "East/West=3")) << "EW score incorrect:\n" << out;
+  EXPECT_TRUE (contains (out, "East/West=3")) << "EW score incorrect:\n"
+                                              << out;
 }
 
 TEST_F (HistoryTest, FinalScoreAfterNorthAndSouth)

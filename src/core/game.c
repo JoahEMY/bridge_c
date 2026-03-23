@@ -469,7 +469,8 @@ game_add_bid (game_t *state, bid_t bid)
 
       if (c.passed_out)
         {
-          /* 4 passes: no contract. Use dealer as sentinel for history (F25). */
+          /* 4 passes: no contract. Use dealer as sentinel for history (F25).
+           */
           state->declarer = state->dealer;
           state->phase = PHASE_FINISHED;
         }

@@ -273,8 +273,8 @@ TEST (DisplayTest, PrintHandAndCard)
   hand_t hand = { { 0 } };
   hand.suits[HEART] = (1 << (ACE - 2)) | (1 << (KING - 2));
 
-  // On appelle les fonctions pour le coverage (on ne peut pas facilement ASSERT
-  // stdout)
+  // On appelle les fonctions pour le coverage (on ne peut pas facilement
+  // ASSERT stdout)
   print_card (card);
   print_hand (hand);
 }

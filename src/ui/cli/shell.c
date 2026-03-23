@@ -79,7 +79,8 @@ execute_command (char *line, game_t **game, config_info_t *config)
       return 0;
     }
 
-  /* 1. Check if the first argument matches a known command in the command table
+  /* 1. Check if the first argument matches a known command in the command
+   * table
    */
   for (int i = 0; command_table[i].name != NULL; i++)
     {
