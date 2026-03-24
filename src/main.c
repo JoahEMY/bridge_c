@@ -1,9 +1,12 @@
+#define _POSIX_C_SOURCE 200809L
 #include <getopt.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "core/random.h"
 #include "ui/cli/cli.h"
+#include "ui/cli/config.h"
 #include "ui/utils/utils.h"
 
 void
@@ -108,7 +111,8 @@ main (int argc, char *argv[])
                        optarg);
               exit (EXIT_FAILURE);
             }
-          config.ai_player = optarg;
+          free (config.ai_player);
+          config.ai_player = strdup (optarg);
           break;
         case 't':
           config.ai_time = atoi (optarg);
@@ -123,19 +127,22 @@ main (int argc, char *argv[])
           config.ai_expecti_depth = atoi (optarg);
           break;
         case 'x':
-          config.shuffle_algo = optarg;
+          free (config.shuffle_algo);
+          config.shuffle_algo = strdup (optarg);
           break;
         case 'g':
           config.gui = true;
           break;
         case 1001:
-          config.ai_mode = optarg;
+          free (config.ai_mode);
+          config.ai_mode = strdup (optarg);
           break;
         case 1002:
           config.ai_pimc_samples = atoi (optarg);
           break;
         case 1003:
-          config.ai_expecti_scoring = optarg;
+          free (config.ai_expecti_scoring);
+          config.ai_expecti_scoring = strdup (optarg);
           break;
         case 1004:
           config.server_port = atoi (optarg);
@@ -149,7 +156,7 @@ main (int argc, char *argv[])
         }
     }
 
-  // L'option open-game n'est active qu'en mode debug
+  // open-game is only active in debug mode
   if (!config.debug)
     {
       config.open_game = false;
@@ -177,5 +184,7 @@ main (int argc, char *argv[])
 
   printf ("Welcome to Bridge. Use -h for help.\n");
 
-  return launch_cli (&config);
+  int ret = launch_cli (&config);
+  free_config (&config);
+  return ret;
 }

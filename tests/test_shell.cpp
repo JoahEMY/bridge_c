@@ -17,7 +17,10 @@ extern "C"
 TEST (ShellTest, ExecuteCommandDispatch)
 {
   game_t *game = game_new ();
-  config_info_t config = { true, true, (char *)"Test", 0, false, 0, nullptr, 0, 0, 0 , nullptr, false, nullptr, 0, nullptr, 0, false, false };
+  config_info_t config = {};
+  config.verbose = true;
+  config.debug = true;
+  config.game_name = (char *)"Test";
 
   // Test a known command
   char cmd_help[] = "help";
@@ -33,7 +36,9 @@ TEST (ShellTest, ExecuteCommandDispatch)
 TEST (ShellTest, HandleGameActions)
 {
   game_t *game = game_new (); // Default phase: BIDDING
-  config_info_t config = { true, true, nullptr, 0, false, 0, nullptr, 0, 0, 0 , nullptr, false, nullptr, 0, nullptr, 0, false, false };
+  config_info_t config = {};
+  config.verbose = true;
+  config.debug = true;
 
   // Test Bid via execute_command (goes through handle_game_action)
   char bid_pass[] = "P";
@@ -48,7 +53,7 @@ TEST (ShellTest, HandleGameActions)
 TEST (ShellTest, PlayPhaseCoverage)
 {
   game_t *game = game_new ();
-  config_info_t config = { false, false, nullptr, 0, false, 0, nullptr, 0, 0, 0 , nullptr, false, nullptr, 0, nullptr, 0, false, false };
+  config_info_t config = {};
 
   // 1. Force the play phase
   game->phase = PHASE_PLAY;
@@ -77,7 +82,7 @@ TEST (ShellTest, PlayPhaseCoverage)
 
 TEST (ShellTest, LaunchCliSession)
 {
-  config_info_t config = { false, false, nullptr, 0, false, 0, nullptr, 0, 0, 0 , nullptr, false, nullptr, 0, nullptr, 0, false, false };
+  config_info_t config = {};
 
   // 1. Create a temporary file to simulate user input
   FILE *fake_input = tmpfile ();

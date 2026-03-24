@@ -151,3 +151,16 @@ load_bridgerc (config_info_t *config)
 
   fclose (file);
 }
+
+void
+free_config (config_info_t *config)
+{
+  free (config->ai_player);
+  free (config->shuffle_algo);
+  free (config->ai_mode);
+  free (config->ai_expecti_scoring);
+  config->ai_player = NULL;
+  config->shuffle_algo = NULL;
+  config->ai_mode = NULL;
+  config->ai_expecti_scoring = NULL;
+}

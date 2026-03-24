@@ -35,5 +35,6 @@ typedef struct config_info
 } config_info_t;
 
 void load_bridgerc (config_info_t *config);
+void free_config (config_info_t *config);
 
 #endif

@@ -462,8 +462,7 @@ show_history (int argc, char **argv, game_t **game, config_info_t *config)
       return 0;
     }
 
-  // Affiche l'historique directement dans stdout. Deal number = 0 by default
-  // for CLI
+  // Print history to stdout. Deal number = 0 by default for CLI.
   history_write (stdout, *game, 0);
 
   return 0;
