@@ -58,6 +58,17 @@ cmd_new (int argc, char **argv, game_t **game, config_info_t *config)
     {
       (*game)->settings.random_seed = config->seed;
       (*game)->settings.debug = config->debug;
+      if (config->ai_time > 0)
+        (*game)->settings.ai_time = config->ai_time;
+      if (config->ai_mode != NULL)
+        {
+          if (strcmp (config->ai_mode, "pimc") == 0)
+            (*game)->settings.ai_mode = AI_PIMC;
+          else if (strcmp (config->ai_mode, "random") == 0)
+            (*game)->settings.ai_mode = AI_RANDOM;
+          else
+            (*game)->settings.ai_mode = AI_EXPECTIMINIMAX;
+        }
       if (config->shuffle_algo != NULL)
         {
           strncpy ((*game)->settings.shuffle_algo, config->shuffle_algo,

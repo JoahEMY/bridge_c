@@ -374,7 +374,10 @@ write_settings (FILE *f, const settings_t *s)
     mode_str = "random";
   else if (s->ai_mode == AI_PIMC)
     mode_str = "pimc";
-  fprintf (f, "ai-mode=%s\n\n", mode_str);
+  fprintf (f, "ai-mode=%s\n", mode_str);
+  if (s->shuffle_algo[0] != '\0')
+    fprintf (f, "shuffle-algo=%s\n", s->shuffle_algo);
+  fprintf (f, "\n");
 }
 
 static void write_game (FILE *f, const game_t *state);
@@ -727,6 +730,13 @@ parse_settings_line (game_t *state, const char *line, int line_num)
           fprintf (stderr, "Line %d: Invalid ai-mode '%s'\n", line_num, value);
           return false;
         }
+    }
+  else if (strcmp (key, "shuffle-algo") == 0)
+    {
+      strncpy (state->settings.shuffle_algo, value,
+               sizeof (state->settings.shuffle_algo) - 1);
+      state->settings.shuffle_algo[sizeof (state->settings.shuffle_algo) - 1]
+          = '\0';
     }
   else
     {
