@@ -33,6 +33,20 @@ GameEquals (const game_t *a, const game_t *b)
     return testing::AssertionFailure () << "Settings ai_time mismatch.";
   if (a->settings.ai_mode != b->settings.ai_mode)
     return testing::AssertionFailure () << "Settings ai_mode mismatch.";
+  if (strcmp (a->settings.shuffle_algo, b->settings.shuffle_algo) != 0)
+    return testing::AssertionFailure () << "Settings shuffle_algo mismatch.";
+  if (a->settings.ai_expecti_depth != b->settings.ai_expecti_depth)
+    return testing::AssertionFailure ()
+           << "Settings ai_expecti_depth mismatch.";
+  if (a->settings.ai_pimc_samples != b->settings.ai_pimc_samples)
+    return testing::AssertionFailure ()
+           << "Settings ai_pimc_samples mismatch.";
+  if (strcmp (a->settings.ai_expecti_scoring, b->settings.ai_expecti_scoring)
+      != 0)
+    return testing::AssertionFailure ()
+           << "Settings ai_expecti_scoring mismatch.";
+  if (a->settings.blitz != b->settings.blitz)
+    return testing::AssertionFailure () << "Settings blitz mismatch.";
 
   // Game State Meta (F24)
   if (a->current_player != b->current_player)
@@ -78,6 +92,9 @@ GameEquals (const game_t *a, const game_t *b)
       if (a->player_list[d].tricks_won != b->player_list[d].tricks_won)
         return testing::AssertionFailure ()
                << "Tricks won mismatch for player " << i;
+      if (a->player_list[d].is_ai != b->player_list[d].is_ai)
+        return testing::AssertionFailure ()
+               << "is_ai mismatch for player " << i;
     }
 
   // Bidding History
