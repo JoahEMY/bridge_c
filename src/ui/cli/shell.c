@@ -24,6 +24,22 @@ handle_game_action (game_t *g, char *arg, config_info_t *config)
               g, (bid_t){ game_get_current_player (g), BID_PASS, 0, 0 });
         }
 
+      if (!strcmp (arg, "X"))
+        {
+          bid_t b = { game_get_current_player (g), BID_DOUBLE, 0, 0 };
+          if (!game_add_bid (g, b))
+            return fprintf (stderr, "ERROR: invalid double\n"), 0;
+          return 1;
+        }
+
+      if (!strcmp (arg, "XX"))
+        {
+          bid_t b = { game_get_current_player (g), BID_REDOUBLE, 0, 0 };
+          if (!game_add_bid (g, b))
+            return fprintf (stderr, "ERROR: invalid redouble\n"), 0;
+          return 1;
+        }
+
       if (parse_bid (arg, &lvl, &suit, config))
         {
           bid_t b = { game_get_current_player (g), BID_CALL, lvl, suit };
@@ -223,6 +239,10 @@ print_turn_context (const game_t *g, bool open_game)
               bid_t b = bids[i];
               if (b.type == BID_PASS)
                 printf ("  %s:P", direction_to_string (b.bidder));
+              else if (b.type == BID_DOUBLE)
+                printf ("  %s:X", direction_to_string (b.bidder));
+              else if (b.type == BID_REDOUBLE)
+                printf ("  %s:XX", direction_to_string (b.bidder));
               else
                 printf ("  %s:%d%s", direction_to_string (b.bidder), b.level,
                         color_to_string (b.strain));
