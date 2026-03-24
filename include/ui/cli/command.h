@@ -41,6 +41,13 @@ typedef struct command
 extern command_t command_table[];
 extern command_t sub_cmds[];
 
+/**
+ * @brief Apply CLI config settings to a game instance.
+ * @param game   Pointer to the game to configure.
+ * @param config Pointer to the config block (read-only).
+ */
+void apply_config_to_game (game_t *game, const config_info_t *config);
+
 /* --- Main Command Handlers --- */
 
 /**

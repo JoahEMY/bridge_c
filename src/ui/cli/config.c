@@ -79,8 +79,7 @@ load_bridgerc (config_info_t *config)
           config->debug
               = (strcmp (value, "true") == 0 || strcmp (value, "1") == 0);
         }
-      else if (strcmp (key, "open_game") == 0 || strcmp (key, "open") == 0
-               || strcmp (key, "blitz") == 0)
+      else if (strcmp (key, "open_game") == 0 || strcmp (key, "open") == 0)
         {
           config->open_game
               = (strcmp (value, "true") == 0 || strcmp (value, "1") == 0);
