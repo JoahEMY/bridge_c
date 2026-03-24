@@ -20,6 +20,7 @@ typedef struct config_info
   int max_games;
   char *ai_player;
   int ai_time;
+  int turns_limit;
   int ai_expecti_depth;
 
   // Added for CLI specs
@@ -30,6 +31,7 @@ typedef struct config_info
   char *ai_expecti_scoring;
   int server_port;
   bool daemon;
+  bool blitz;
 } config_info_t;
 
 void load_bridgerc (config_info_t *config);

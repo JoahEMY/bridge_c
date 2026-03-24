@@ -100,9 +100,14 @@ game_init (game_t *state)
   /* Default settings */
   state->settings.debug = false;
   state->settings.random_seed = 0;
-  state->settings.turns_limit = 52;
-  state->settings.ai_time = 2;
+  state->settings.turns_limit = 100;
+  state->settings.ai_time = 5;
   state->settings.ai_mode = AI_EXPECTIMINIMAX;
+  state->settings.shuffle_algo[0] = '\0';
+  state->settings.ai_expecti_depth = 4;
+  state->settings.ai_pimc_samples = 100;
+  state->settings.ai_expecti_scoring[0] = '\0';
+  state->settings.blitz = false;
 }
 
 /**

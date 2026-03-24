@@ -20,6 +20,8 @@ print_help ()
   printf ("  -m, --max-games N        Maximum number of games (F9)\n");
   printf ("  -a, --ai-player PLAYER   Set AI player (F10)\n");
   printf ("      --ai-time SEC        Set AI bounded time (F29)\n");
+  printf ("      --turns-limit N      Set time limit per turn in blitz\n");
+  printf ("  -b, --blitz              Enable blitz mode\n");
   printf (
       "      --ai-expecti-depth N Set ExpectiMinimax search depth (F32)\n");
   printf ("  -x, --shuffle ALGO       Set shuffle algorithm (F7)\n");
@@ -52,6 +54,8 @@ main (int argc, char *argv[])
           { "max-games", required_argument, 0, 'm' },
           { "ai-player", required_argument, 0, 'a' },
           { "ai-time", required_argument, 0, 't' },
+          { "turns-limit", required_argument, 0, 1006 },
+          { "blitz", no_argument, 0, 'b' },
           { "ai-expecti-depth", required_argument, 0, 'e' },
           { "shuffle", required_argument, 0, 'x' },
           { "gui", no_argument, 0, 'g' },
@@ -62,8 +66,8 @@ main (int argc, char *argv[])
           { "daemon", no_argument, 0, 1005 },
           { 0, 0, 0, 0 } };
 
-  while ((opt
-          = getopt_long (argc, argv, "hVvds:om:a:x:gt:e:", long_options, NULL))
+  while ((opt = getopt_long (argc, argv, "hVvds:om:a:x:gt:e:b", long_options,
+                             NULL))
          != -1)
     {
       switch (opt)
@@ -108,6 +112,12 @@ main (int argc, char *argv[])
           break;
         case 't':
           config.ai_time = atoi (optarg);
+          break;
+        case 1006:
+          config.turns_limit = atoi (optarg);
+          break;
+        case 'b':
+          config.blitz = true;
           break;
         case 'e':
           config.ai_expecti_depth = atoi (optarg);

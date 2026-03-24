@@ -105,6 +105,10 @@ load_bridgerc (config_info_t *config)
         {
           config->ai_time = atoi (value);
         }
+      else if (strcmp (key, "turns_limit") == 0)
+        {
+          config->turns_limit = atoi (value);
+        }
       else if (strcmp (key, "ai_expecti_depth") == 0)
         {
           config->ai_expecti_depth = atoi (value);
@@ -137,6 +141,11 @@ load_bridgerc (config_info_t *config)
       else if (strcmp (key, "gui") == 0)
         {
           config->gui
+              = (strcmp (value, "true") == 0 || strcmp (value, "1") == 0);
+        }
+      else if (strcmp (key, "blitz") == 0)
+        {
+          config->blitz
               = (strcmp (value, "true") == 0 || strcmp (value, "1") == 0);
         }
     }

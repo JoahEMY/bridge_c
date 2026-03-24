@@ -237,6 +237,10 @@ launch_cli (config_info_t *config)
       game->settings.debug = config->debug;
       if (config->ai_time > 0)
         game->settings.ai_time = config->ai_time;
+      if (config->turns_limit > 0)
+        game->settings.turns_limit = config->turns_limit;
+      if (config->blitz)
+        game->settings.blitz = true;
       if (config->ai_mode != NULL)
         {
           if (strcmp (config->ai_mode, "pimc") == 0)
@@ -246,12 +250,38 @@ launch_cli (config_info_t *config)
           else
             game->settings.ai_mode = AI_EXPECTIMINIMAX;
         }
+      if (config->ai_expecti_depth > 0)
+        game->settings.ai_expecti_depth = config->ai_expecti_depth;
+      if (config->ai_pimc_samples > 0)
+        game->settings.ai_pimc_samples = config->ai_pimc_samples;
+      if (config->ai_expecti_scoring != NULL)
+        {
+          strncpy (game->settings.ai_expecti_scoring,
+                   config->ai_expecti_scoring,
+                   sizeof (game->settings.ai_expecti_scoring) - 1);
+          game->settings
+              .ai_expecti_scoring[sizeof (game->settings.ai_expecti_scoring)
+                                  - 1]
+              = '\0';
+        }
       if (config->shuffle_algo != NULL)
         {
           strncpy (game->settings.shuffle_algo, config->shuffle_algo,
                    sizeof (game->settings.shuffle_algo) - 1);
           game->settings.shuffle_algo[sizeof (game->settings.shuffle_algo) - 1]
               = '\0';
+        }
+      if (config->ai_player != NULL)
+        {
+          char p = config->ai_player[0];
+          game->player_list[NORTH].is_ai
+              = (p == 'a' || p == 'A' || p == 'n' || p == 'N');
+          game->player_list[SOUTH].is_ai
+              = (p == 'a' || p == 'A' || p == 's' || p == 'S');
+          game->player_list[EAST].is_ai
+              = (p == 'a' || p == 'A' || p == 'e' || p == 'E');
+          game->player_list[WEST].is_ai
+              = (p == 'a' || p == 'A' || p == 'w' || p == 'W');
         }
     }
 
