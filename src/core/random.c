@@ -1,7 +1,7 @@
 /**
  * @file random.c
  * @brief Random number generator with proper seeding (F6).
- * @note F6 TODO by Gregory
+ * @note Implementation meets rule F6
  */
 
 #include "core/random.h"
@@ -11,7 +11,7 @@
 
 /**
  * @brief Initialize random number generator.
- * @param seed Seed value. If 0, uses time(NULL) ^ getpid() for variety.
+ *
  */
 unsigned int
 random_init (unsigned int seed)

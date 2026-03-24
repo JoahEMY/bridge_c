@@ -51,7 +51,7 @@ get_next_player (direction_t player)
 
 /**
  * @brief Initializes a new Bridge game
- * @param state Pointer to the game state to initialize
+ *
  *
  * Sets up a fresh game with:
  * - 4 players with empty hands
@@ -122,7 +122,7 @@ game_new (void)
 
 /**
  * @brief Free a heap-allocated game
- * @param state Game to free (NULL-safe)
+ *
  * @note Frees history chain recursively when F13 implemented
  */
 void
@@ -163,7 +163,7 @@ game_free (game_t *state)
 
 /**
  * @brief Distributes 52 cards to 4 players using Fisher-Yates shuffle
- * @param state Pointer to the game state
+ *
  *
  * Creates a full deck, shuffles it using the Fisher-Yates algorithm (F7),
  * and distributes 13 cards to each player in rotation.
@@ -599,8 +599,8 @@ game_get_declarer_score (const game_t *state)
 
 /**
  * @brief Set the trump suit for the current contract
- * @param state Game state to update
- * @param trump  Trump suit chosen during bidding
+ *
+ *
  */
 void
 game_set_trump (game_t *state, color_t trump)
@@ -731,8 +731,8 @@ game_get_bids (const game_t *state, int *count)
 
 /**
  * @brief Call a function for each card in a hand
- * @param hand     Hand to iterate over
- * @param callback Function called with each card
+ *
+ *
  * @note  No allocation — preferred for AI/performance paths and can be used
  * for display with print function
  */

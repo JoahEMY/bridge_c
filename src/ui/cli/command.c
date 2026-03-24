@@ -230,6 +230,10 @@ cmd_shuffle (int argc, char **argv, game_t **game, config_info_t *config)
   return 0;
 }
 
+<<<<<<< HEAD
+=======
+/* To be implemented */
+>>>>>>> main
 int
 cmd_hint (int argc, char **argv, game_t **game, config_info_t *config)
 {
@@ -385,6 +389,10 @@ show_score (int argc, char **argv, game_t **game, config_info_t *config)
   return 0;
 }
 
+<<<<<<< HEAD
+=======
+/* To be implemented */
+>>>>>>> main
 int
 show_history (int argc, char **argv, game_t **game, config_info_t *config)
 {
@@ -407,6 +415,7 @@ show_history (int argc, char **argv, game_t **game, config_info_t *config)
   return 0;
 }
 
+/* To be implemented */
 int
 show_config (int argc, char **argv, game_t **game, config_info_t *config)
 {
@@ -448,6 +457,7 @@ cmd_show (int argc, char **argv, game_t **game, config_info_t *config)
   return 0;
 }
 
+/* To be implemented */
 int
 cmd_set (int argc, char **argv, game_t **game, config_info_t *config)
 {
