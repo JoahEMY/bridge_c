@@ -131,17 +131,17 @@ value_to_string (value_t value)
 void
 print_hand (hand_t hand)
 {
-  for (color_t color = CLUB; color <= SPADE; color++)
+  for (int c = SPADE; c >= CLUB; c--)
     {
+      color_t color = (color_t)c;
       if (hand.suits[color] != 0)
         {
           fprintf (stdout, "%s :", color_to_string (color));
-          for (value_t value = TWO; value <= ACE; value++)
+          for (int v = ACE; v >= TWO; v--)
             {
-
-              if (hand.suits[color] & (1 << (value - 2)))
+              if (hand.suits[color] & (1 << (v - 2)))
                 {
-                  fprintf (stdout, " %s", value_to_string (value));
+                  fprintf (stdout, " %s", value_to_string ((value_t)v));
                 }
             }
           fprintf (stdout, "\n");

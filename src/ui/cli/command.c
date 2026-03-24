@@ -230,10 +230,6 @@ cmd_shuffle (int argc, char **argv, game_t **game, config_info_t *config)
   return 0;
 }
 
-<<<<<<< HEAD
-=======
-/* To be implemented */
->>>>>>> main
 int
 cmd_hint (int argc, char **argv, game_t **game, config_info_t *config)
 {
@@ -360,14 +356,16 @@ show_hand (int argc, char **argv, game_t **game, config_info_t *config)
           print_hand (*game_get_hand (*game, d));
           fprintf (stdout, "\n");
         }
-      printf ("trump is %s\n", color_to_string ((*game)->trump));
+      if ((*game)->phase != PHASE_BIDDING)
+        printf ("trump is %s\n", color_to_string ((*game)->trump));
     }
   else
     {
       fprintf (stdout, "current player hand (%s):\n",
                direction_to_string (game_get_current_player (*game)));
       print_hand (*game_get_hand (*game, game_get_current_player (*game)));
-      printf ("trump is %s\n", color_to_string ((*game)->trump));
+      if ((*game)->phase != PHASE_BIDDING)
+        printf ("trump is %s\n", color_to_string ((*game)->trump));
     }
   return 0;
 }
@@ -381,18 +379,32 @@ show_score (int argc, char **argv, game_t **game, config_info_t *config)
   if (config && config->debug)
     fprintf (stdout, "[DEBUG] Executing show_score\n");
 
-  fprintf (stdout, "current scores are:\n");
-  fprintf (stdout, "NORTH : %d\n", (*game)->player_list[NORTH].tricks_won);
-  fprintf (stdout, "EAST : %d\n", (*game)->player_list[EAST].tricks_won);
-  fprintf (stdout, "SOUTH : %d\n", (*game)->player_list[SOUTH].tricks_won);
-  fprintf (stdout, "WEST : %d\n", (*game)->player_list[WEST].tricks_won);
+  int ns = game_get_tricks_won (*game, NORTH)
+           + game_get_tricks_won (*game, SOUTH);
+  int ew
+      = game_get_tricks_won (*game, EAST) + game_get_tricks_won (*game, WEST);
+  fprintf (stdout, "Tricks — NS: %d  EW: %d\n", ns, ew);
+
+  if ((*game)->phase == PHASE_FINISHED)
+    {
+      score_result_t s = game_calculate_score (*game);
+      const char *declarer_side
+          = ((*game)->declarer == NORTH || (*game)->declarer == SOUTH) ? "NS"
+                                                                       : "EW";
+      fprintf (stdout, "Contract: %d%s by %s\n", (*game)->contract_level,
+               color_to_string ((*game)->trump),
+               direction_to_string ((*game)->declarer));
+      fprintf (stdout, "Tricks made: %d / needed: %d\n", s.tricks_made,
+               s.tricks_needed);
+      if (s.overtricks >= 0)
+        fprintf (stdout, "Overtricks: +%d\n", s.overtricks);
+      else
+        fprintf (stdout, "Undertricks: %d\n", s.overtricks);
+      fprintf (stdout, "Score %s: %d\n", declarer_side, s.declarer_total);
+    }
   return 0;
 }
 
-<<<<<<< HEAD
-=======
-/* To be implemented */
->>>>>>> main
 int
 show_history (int argc, char **argv, game_t **game, config_info_t *config)
 {

@@ -1,3 +1,4 @@
+#define _POSIX_C_SOURCE 200809L
 #include "ui/cli/config.h"
 #include "ui/cli/command.h"
 #include "ui/utils/utils.h"
@@ -13,7 +14,7 @@ load_bridgerc (config_info_t *config)
     return;
 
   char filepath[512];
-  snprintf (filepath, sizeof (filepath), "%s/bridgerc", home);
+  snprintf (filepath, sizeof (filepath), "%s/.bridgerc", home);
 
   FILE *file = fopen (filepath, "r");
   if (!file)
@@ -107,6 +108,36 @@ load_bridgerc (config_info_t *config)
       else if (strcmp (key, "ai_expecti_depth") == 0)
         {
           config->ai_expecti_depth = atoi (value);
+        }
+      else if (strcmp (key, "shuffle_algo") == 0)
+        {
+          config->shuffle_algo = strdup (value);
+        }
+      else if (strcmp (key, "ai_mode") == 0)
+        {
+          config->ai_mode = strdup (value);
+        }
+      else if (strcmp (key, "ai_pimc_samples") == 0)
+        {
+          config->ai_pimc_samples = atoi (value);
+        }
+      else if (strcmp (key, "ai_expecti_scoring") == 0)
+        {
+          config->ai_expecti_scoring = strdup (value);
+        }
+      else if (strcmp (key, "server_port") == 0)
+        {
+          config->server_port = atoi (value);
+        }
+      else if (strcmp (key, "daemon") == 0)
+        {
+          config->daemon
+              = (strcmp (value, "true") == 0 || strcmp (value, "1") == 0);
+        }
+      else if (strcmp (key, "gui") == 0)
+        {
+          config->gui
+              = (strcmp (value, "true") == 0 || strcmp (value, "1") == 0);
         }
     }
 

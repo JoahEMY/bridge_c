@@ -260,8 +260,21 @@ launch_cli (config_info_t *config)
                           config->max_games);
                   break;
                 }
-              printf (
-                  "\n[INFO] Game is finished! Type 'new' to start another.\n");
+              printf ("\n[INFO] Game is finished!\n");
+              score_result_t s = game_calculate_score (game);
+              int ns = game_get_tricks_won (game, NORTH)
+                       + game_get_tricks_won (game, SOUTH);
+              int ew = game_get_tricks_won (game, EAST)
+                       + game_get_tricks_won (game, WEST);
+              const char *declarer_side
+                  = (game->declarer == NORTH || game->declarer == SOUTH)
+                        ? "NS"
+                        : "EW";
+              printf ("Contract: %d%s by %s — Tricks NS: %d  EW: %d\n",
+                      game->contract_level, color_to_string (game->trump),
+                      direction_to_string (game->declarer), ns, ew);
+              printf ("Score %s: %d\n", declarer_side, s.declarer_total);
+              printf ("Type 'new' to start another.\n");
             }
         }
       else
@@ -269,7 +282,7 @@ launch_cli (config_info_t *config)
           was_finished = false;
         }
 
-      line = readline ("bridge> ");
+      line = readline (">> ");
 
       if (!line)
         {
