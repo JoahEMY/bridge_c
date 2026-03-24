@@ -67,6 +67,7 @@ game_init (game_t *state)
   for (int i = 0; i < 4; i++)
     {
       hand_init (&state->player_list[i].hand);
+      hand_init (&state->initial_hands[i]);
       state->player_list[i].placement = (direction_t)i;
       state->player_list[i].is_ai = false;
       state->player_list[i].tricks_won = 0;
