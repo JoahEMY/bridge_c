@@ -21,7 +21,7 @@
  */
 typedef struct ai_result
 {
-  card_t best_card;  /** Best card to play according to the algorithm. */
+  card_t best_card;     /** Best card to play according to the algorithm. */
   float expected_value; /** Expected value (score) of this move. */
   int nodes_explored;   /** Number of nodes explored (for statistics). */
 } ai_result_t;
@@ -32,10 +32,9 @@ typedef struct ai_result
  */
 typedef enum node_type
 {
-  NODE_MAX,    /** Maximizing node (AI or partner). */
-  NODE_MIN,    /** Minimizing node (opponents). */
-  NODE_CHANCE  /** Chance node (unknown card distribution). */
+  NODE_MAX,   /** Maximizing node (AI or partner). */
+  NODE_MIN,   /** Minimizing node (opponents). */
+  NODE_CHANCE /** Chance node (unknown card distribution). */
 } node_type_t;
-
 
 #endif /* EXPECTIMINIMAX_H */
