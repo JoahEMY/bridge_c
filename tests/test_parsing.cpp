@@ -15,7 +15,7 @@ TEST (ParseBid, ValidBids)
 {
   int level;
   color_t suit;
-  config_info_t config = { false, false, nullptr };
+  config_info_t config = {};
 
   // Test of a classic bid
   EXPECT_EQ (parse_bid ((char *)"1H", &level, &suit, &config), 1);
@@ -43,7 +43,7 @@ TEST (ParseBid, InvalidBids)
 {
   int level;
   color_t suit;
-  config_info_t config = { false, false, nullptr };
+  config_info_t config = {};
 
   // Level out of bounds
   EXPECT_EQ (parse_bid ((char *)"8H", &level, &suit, &config), 0);
@@ -62,7 +62,8 @@ TEST (ParseBid, CoverageFull)
 {
   int level;
   color_t suit;
-  config_info_t config_d = { false, true, nullptr }; // Debug ON
+  config_info_t config_d = {};
+  config_d.debug = true;
 
   // Cover success branches
   EXPECT_EQ (parse_bid ((char *)"1H", &level, &suit, &config_d), 1);
@@ -85,7 +86,7 @@ TEST (ParseBid, CoverageFull)
 TEST (ParseCard, ValidCards)
 {
   card_t card;
-  config_info_t config = { false, false, nullptr };
+  config_info_t config = {};
 
   // Test of a normal card
   EXPECT_EQ (parse_card ((char *)"2S", &card, &config), 1);
@@ -115,7 +116,7 @@ TEST (ParseCard, ValidCards)
 TEST (ParseCard, InvalidCards)
 {
   card_t card;
-  config_info_t config = { false, false, nullptr };
+  config_info_t config = {};
 
   // Card that doesn't exist
   EXPECT_EQ (parse_card ((char *)"1H", &card, &config), 0);
@@ -133,7 +134,8 @@ TEST (ParseCard, InvalidCards)
 TEST (ParseCard, CoverageFull)
 {
   card_t card;
-  config_info_t config_d = { false, true, nullptr }; // Debug ON
+  config_info_t config_d = {};
+  config_d.debug = true;
 
   // Valid cases
   EXPECT_EQ (parse_card ((char *)"2S", &card, &config_d), 1);
@@ -161,7 +163,7 @@ TEST (ParseCard, CoverageFull)
 TEST (ParsingTest, TokenizeSimple)
 {
   // 1. Create a default config for the test
-  config_info_t config = { false, false, nullptr };
+  config_info_t config = {};
   char input[] = "bid 1H";
   char *argv[MAX_ARGS];
   const char *separators = " \n\r\t";
@@ -177,7 +179,7 @@ TEST (ParsingTest, TokenizeSimple)
 
 TEST (ParsingTest, TokenizeComplexSpaces)
 {
-  config_info_t config = { false, false, nullptr };
+  config_info_t config = {};
   char input[] = "   show    hand   ";
   char *argv[MAX_ARGS];
   const char *separators = " \n\r\t";
@@ -195,17 +197,19 @@ TEST (ParsingTest, TokenizeCoverageAndModes)
   const char *separators = " \n\r\t";
 
   // Test Debug mode
-  config_info_t config_d = { false, true, nullptr };
+  config_info_t config_d = {};
+  config_d.debug = true;
   char input_d[] = "set debug on";
   EXPECT_EQ (tokenize (input_d, argv, separators, &config_d), 3);
 
   // Test Verbose mode
-  config_info_t config_v = { true, false, nullptr };
+  config_info_t config_v = {};
+  config_v.verbose = true;
   char input_v[] = "show hand";
   EXPECT_EQ (tokenize (input_v, argv, separators, &config_v), 2);
 
   // Edge case: Empty string
-  config_info_t config_n = { false, false, nullptr };
+  config_info_t config_n = {};
   char input_e[] = "";
   EXPECT_EQ (tokenize (input_e, argv, separators, &config_n), 0);
 
@@ -285,8 +289,9 @@ TEST (DisplayTest, PrintHandAndCard)
 
 TEST (SystemTest, InitSymbolsCoverage)
 {
-  config_info_t config_v = { true, false, nullptr };
-  config_info_t config_s = { false, false, nullptr };
+  config_info_t config_v = {};
+  config_v.verbose = true;
+  config_info_t config_s = {};
 
   // Covers init_symbols, support_utf8 and verbose logs (Lines 11 to 45)
   init_symbols (&config_v);

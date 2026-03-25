@@ -80,10 +80,16 @@ TEST (SaveTest, LoadSettingsSnapshotIsCorrect)
                           "\n"
                           "[settings]   # This is an inline comment\n"
                           "debug=true\n"
+                          "blitz=true\n"
                           "random-seed=123456\n"
                           "turns-limit=100 {inline block}\n"
                           "ai-time=5\n"
                           "ai-mode=expectiminimax\n"
+                          "shuffle-algo=naive\n"
+                          "ai-expecti-depth=4\n"
+                          "ai-pimc-samples=50\n"
+                          "ai-expecti-scoring=heuristic\n"
+                          "ai-players=NS\n"
                           "\n"
                           "[game]\n"
                           "# Joueur courant\n"
@@ -134,10 +140,19 @@ TEST (SaveTest, LoadSettingsSnapshotIsCorrect)
   if (result)
     {
       EXPECT_TRUE (g->settings.debug);
+      EXPECT_TRUE (g->settings.blitz);
       EXPECT_EQ (g->settings.random_seed, 123456);
       EXPECT_EQ (g->settings.turns_limit, 100);
       EXPECT_EQ (g->settings.ai_time, 5);
       EXPECT_EQ (g->settings.ai_mode, AI_EXPECTIMINIMAX);
+      EXPECT_STREQ (g->settings.shuffle_algo, "naive");
+      EXPECT_EQ (g->settings.ai_expecti_depth, 4);
+      EXPECT_EQ (g->settings.ai_pimc_samples, 50);
+      EXPECT_STREQ (g->settings.ai_expecti_scoring, "heuristic");
+      EXPECT_TRUE (g->player_list[NORTH].is_ai);
+      EXPECT_TRUE (g->player_list[SOUTH].is_ai);
+      EXPECT_FALSE (g->player_list[EAST].is_ai);
+      EXPECT_FALSE (g->player_list[WEST].is_ai);
     }
 
   game_free (g);
