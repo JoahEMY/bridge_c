@@ -1,0 +1,94 @@
+stages:
+  - lint
+  - build
+  - test
+  - coverage
+
+variables:
+  BUILD_DIR: build
+  COVERAGE_DIR: coverage
+
+# Cache GoogleTest entre les pipelines pour éviter de le re-télécharger
+cache:
+  key: gtest-cache
+  paths:
+    - $BUILD_DIR/_deps/
+
+# Common deps macro
+.install_deps: &install_deps
+  apt-get update -qq && apt-get install -y -qq cmake libreadline-dev gettext clang-format valgrind
+
+# ── Lint (clang-format) ───────────────────────────────────────────────────────
+format-check:
+  stage: lint
+  image: gcc:latest
+  before_script:
+    - *install_deps
+  script:
+    - cmake -B $BUILD_DIR -DCMAKE_BUILD_TYPE=Debug
+    - cmake --build $BUILD_DIR --target format
+    - git diff --exit-code
+
+# ── Build ─────────────────────────────────────────────────────────────────────
+build:
+  stage: build
+  image: gcc:latest
+  before_script:
+    - *install_deps
+  script:
+    - cmake -B $BUILD_DIR -DCMAKE_BUILD_TYPE=Debug
+    - cmake --build $BUILD_DIR -- -j$(nproc)
+  artifacts:
+    paths:
+      - $BUILD_DIR/
+    expire_in: 1 hour
+
+# ── Tests ─────────────────────────────────────────────────────────────────────
+test:
+  stage: test
+  image: gcc:latest
+  before_script:
+    - *install_deps
+  needs: [build]
+  script:
+    - ctest --test-dir $BUILD_DIR --output-on-failure --output-junit test-results.xml
+  artifacts:
+    when: always
+    reports:
+      junit: $BUILD_DIR/test-results.xml
+
+memcheck:
+  stage: test
+  image: gcc:latest
+  before_script:
+    - *install_deps
+  needs: [build]
+  script:
+    - ctest --test-dir $BUILD_DIR -T memcheck --output-on-failure
+  artifacts:
+    when: always
+    paths:
+      - $BUILD_DIR/Testing/Temporary/
+    expire_in: 1 week
+
+# ── Coverage ──────────────────────────────────────────────────────────────────
+coverage:
+  stage: coverage
+  image: gcc:latest
+  before_script:
+    - *install_deps
+    - apt-get install -y -qq gcovr
+  script:
+    - cmake -B $COVERAGE_DIR -DCMAKE_BUILD_TYPE=Coverage
+    - cmake --build $COVERAGE_DIR -- -j$(nproc)
+    - ctest --test-dir $COVERAGE_DIR --output-on-failure
+    - gcovr -r .
+    - gcovr -r . --html --html-nested -o $COVERAGE_DIR/index.html
+  coverage: '/^TOTAL.*\s+(\d+%)$/'
+  artifacts:
+    paths:
+      - $COVERAGE_DIR/
+    expire_in: 1 week
+  only:
+    - main
+    - merge_requests

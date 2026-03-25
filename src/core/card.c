@@ -25,19 +25,19 @@ card_create (color_t color, value_t value)
 // ============================================================================
 
 bool
-is_equal (card_t card1, card_t card2)
+card_is_equal (card_t card1, card_t card2)
 {
   return card1.id == card2.id;
 }
 
 bool
-value_is_superior (card_t card1, card_t card2)
+card_value_superior (card_t card1, card_t card2)
 {
   return card1.value > card2.value;
 }
 
 bool
-best_card (card_t card1, card_t card2, color_t trump)
+card_best (card_t card1, card_t card2, color_t trump)
 {
   // Determine which card wins according to Bridge rules
   // trump is the trump suit for this game
@@ -53,7 +53,7 @@ best_card (card_t card1, card_t card2, color_t trump)
 
   // Both trump or both same color → higher value wins
   if (card1.color == card2.color)
-    return value_is_superior (card1, card2);
+    return card_value_superior (card1, card2);
 
   // Different colors, neither trump → first card wins (card1)
   return true;
@@ -111,64 +111,4 @@ hand_count (const hand_t *hand)
       total += __builtin_popcount (hand->suits[i]);
     }
   return total;
-}
-
-// ============================================================================
-// Display
-// ============================================================================
-
-const char *
-color_to_string (color_t color)
-{
-  switch (color)
-    {
-    case CLUB:
-      return "Club";
-    case DIAMOND:
-      return "Diamond";
-    case HEART:
-      return "Heart";
-    case SPADE:
-      return "Spade";
-    case NO_TRUMP:
-      return "No Trump";
-    default:
-      return "?";
-    }
-}
-
-char
-value_to_char (value_t value)
-{
-  switch (value)
-    {
-    case TWO:
-      return '2';
-    case THREE:
-      return '3';
-    case FOUR:
-      return '4';
-    case FIVE:
-      return '5';
-    case SIX:
-      return '6';
-    case SEVEN:
-      return '7';
-    case EIGHT:
-      return '8';
-    case NINE:
-      return '9';
-    case TEN:
-      return 'T';
-    case JACK:
-      return 'J';
-    case QUEEN:
-      return 'Q';
-    case KING:
-      return 'K';
-    case ACE:
-      return 'A';
-    default:
-      return '?';
-    }
 }

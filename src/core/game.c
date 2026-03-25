@@ -4,13 +4,18 @@
  */
 
 #include "core/game.h"
+#include "core/bidding.h"
 #include "core/card.h"
 #include "core/player.h"
+#include "core/random.h"
+#include "core/save.h"
 #include "core/sort.h"
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 // ============================================================================
-// Utilitaires
+// Utilities
 // ============================================================================
 
 /**
@@ -41,12 +46,12 @@ get_next_player (direction_t player)
 }
 
 // ============================================================================
-// Initialisation
+// Initialization
 // ============================================================================
 
 /**
  * @brief Initializes a new Bridge game
- * @param state Pointer to the game state to initialize
+ *
  *
  * Sets up a fresh game with:
  * - 4 players with empty hands
@@ -69,20 +74,40 @@ game_init (game_t *state)
 
   // Game state defaults
   state->current_player = NORTH;
-  state->dummy = NORTH; // Will be set after bidding in full version
-  state->trump = NO_TRUMP;
+  state->dealer = NORTH;
+  state->dummy = NORTH;
+  state->trump = 0;
+  state->vulnerability = VULN_NONE;
+  state->phase = PHASE_BIDDING;
+  state->contract_level = 0;
 
   // Empty current trick (mark cards as invalid)
   for (int i = 0; i < 4; i++)
-    {
-      state->current_trick.cards[i].id = -1;
-    }
+    state->current_trick.cards[i].id = -1;
+  state->current_trick.leader = NORTH; /* overwritten on first card */
+  state->current_trick.winner = NORTH; /* overwritten when trick completes */
 
-  // No history for F11 (undo/redo in F13)
+  // No completed tricks yet (F25)
+  state->played_trick_count = 0;
+
+  // No undo history
   state->history = NULL;
+  state->future = NULL;
 
   // Empty auction (F37)
   state->bid_count = 0;
+
+  /* Default settings */
+  state->settings.debug = false;
+  state->settings.random_seed = 0;
+  state->settings.turns_limit = 100;
+  state->settings.ai_time = 5;
+  state->settings.ai_mode = AI_EXPECTIMINIMAX;
+  state->settings.shuffle_algo[0] = '\0';
+  state->settings.ai_expecti_depth = 4;
+  state->settings.ai_pimc_samples = 100;
+  state->settings.ai_expecti_scoring[0] = '\0';
+  state->settings.blitz = false;
 }
 
 /**
@@ -102,7 +127,7 @@ game_new (void)
 
 /**
  * @brief Free a heap-allocated game
- * @param state Game to free (NULL-safe)
+ *
  * @note Frees history chain recursively when F13 implemented
  */
 void
@@ -111,13 +136,28 @@ game_free (game_t *state)
   if (!state)
     return;
 
-  // TODO F13: Free history chain
-  // game_t *current = state->history;
-  // while (current) {
-  //   game_t *next = current->history;
-  //   free(current);
-  //   current = next;
-  // }
+  /* Free the undo (history) chain */
+  game_t *h = state->history;
+  while (h)
+    {
+      game_t *prev = h->history;
+      /* Break links to avoid double-free when chains reference each other */
+      h->history = NULL;
+      h->future = NULL;
+      free (h);
+      h = prev;
+    }
+
+  /* Free the redo (future) chain */
+  game_t *f = state->future;
+  while (f)
+    {
+      game_t *next = f->future;
+      f->history = NULL;
+      f->future = NULL;
+      free (f);
+      f = next;
+    }
 
   free (state);
 }
@@ -128,7 +168,7 @@ game_free (game_t *state)
 
 /**
  * @brief Distributes 52 cards to 4 players using Fisher-Yates shuffle
- * @param state Pointer to the game state
+ *
  *
  * Creates a full deck, shuffles it using the Fisher-Yates algorithm (F7),
  * and distributes 13 cards to each player in rotation.
@@ -150,8 +190,21 @@ game_deal (game_t *state)
     }
 
   // Shuffle deck using Fisher-Yates (F7)
-  // Note: Seed should be set by caller using seed_random()
-  fisher_yates_shuffle (deck, 0); // Seed 0 = use global RNG state
+  if (state->settings.random_seed == 0)
+    {
+      state->settings.random_seed = random_init (0);
+    }
+
+  if (state->settings.shuffle_algo[0] != '\0'
+      && strcmp (state->settings.shuffle_algo, "naive") == 0)
+    {
+      naive_shuffle (deck, state->settings.random_seed);
+    }
+  else
+    {
+      // Default is fisher-yates
+      fisher_yates_shuffle (deck, state->settings.random_seed);
+    }
 
   // Distribute cards to players (13 each, rotating)
   for (int i = 0; i < 52; i++)
@@ -159,10 +212,16 @@ game_deal (game_t *state)
       direction_t player = (direction_t)(i % 4);
       player_add_card (&state->player_list[player], deck[i]);
     }
+
+  // Snapshot initial hands for F25
+  for (int i = 0; i < 4; i++)
+    {
+      state->initial_hands[i] = state->player_list[i].hand;
+    }
 }
 
 // ============================================================================
-// Validation des coups
+// Move Validation
 // ============================================================================
 
 /**
@@ -217,7 +276,7 @@ game_is_legal_move (const game_t *state, direction_t player, card_t card)
 }
 
 // ============================================================================
-// Jouer une carte
+// Play a Card
 // ============================================================================
 
 /**
@@ -235,38 +294,51 @@ game_play_card (game_t *state, direction_t player, card_t card)
   if (!game_is_legal_move (state, player, card))
     return false;
 
+  // 1b. Snapshot state before mutation (F13)
+  game_push_state (state);
+
   // 2. Remove card from hand
   player_remove_card (&state->player_list[player], card);
 
-  // 3. Add to current trick
-  state->current_trick.cards[player] = card;
-
-  // 4. Check if trick is complete (4 cards)
+  // 3. Count cards already in the trick (one loop does two jobs)
   int cards_in_trick = 0;
   for (int i = 0; i < 4; i++)
-    {
-      if (state->current_trick.cards[i].id != -1)
-        cards_in_trick++;
-    }
+    if (state->current_trick.cards[i].id != -1)
+      cards_in_trick++;
 
-  if (cards_in_trick == 4)
+  // 4. First card of trick → record leader directly on current_trick (F25)
+  if (cards_in_trick == 0)
+    state->current_trick.leader = player;
+
+  // 5. Add card to trick
+  state->current_trick.cards[player] = card;
+
+  // 6. Trick complete when 4th card is played
+  if (cards_in_trick == 3)
     {
-      // Trick complete! Determine winner
       direction_t winner = game_trick_winner (state);
       state->player_list[winner].tricks_won++;
 
-      // Clear trick for next one
-      for (int i = 0; i < 4; i++)
+      // Copy whole struct then set winner (F25) — no manual card loop
+      if (state->played_trick_count < 13)
         {
-          state->current_trick.cards[i].id = -1;
+          state->played_tricks[state->played_trick_count]
+              = state->current_trick;
+          state->played_tricks[state->played_trick_count].winner = winner;
+          state->played_trick_count++;
         }
 
-      // Winner leads next trick
+      // Clear trick for next one
+      for (int i = 0; i < 4; i++)
+        state->current_trick.cards[i].id = -1;
+
       state->current_player = winner;
+
+      if (state->played_trick_count == 13)
+        state->phase = PHASE_FINISHED;
     }
   else
     {
-      // Advance to next player
       state->current_player = get_next_player (player);
     }
 
@@ -274,7 +346,7 @@ game_play_card (game_t *state, direction_t player, card_t card)
 }
 
 // ============================================================================
-// Déterminer le gagnant du pli
+// Determine Trick Winner
 // ============================================================================
 
 /**
@@ -282,37 +354,26 @@ game_play_card (game_t *state, direction_t player, card_t card)
  * @param state Current game state
  * @return Direction of the player who won the trick
  *
- * Compares all 4 cards in the current trick using best_card()
+ * Compares all 4 cards in the current trick using card_best()
  * from card.c, which implements Bridge rules (trump precedence,
  * higher value in same suit, lead card wins if different suits).
  */
 direction_t
 game_trick_winner (const game_t *state)
 {
-  // Find first card played (lead player)
-  direction_t lead_player = NORTH;
-  for (int i = 0; i < 4; i++)
-    {
-      if (state->current_trick.cards[i].id != -1)
-        {
-          lead_player = (direction_t)i;
-          break;
-        }
-    }
+  // Leader already recorded in current_trick — no scan needed
+  direction_t lead_player = state->current_trick.leader;
 
   card_t winning_card = state->current_trick.cards[lead_player];
   direction_t winner = lead_player;
 
-  // Compare with other cards
   for (int i = 0; i < 4; i++)
     {
       if ((direction_t)i == lead_player)
         continue;
       if (state->current_trick.cards[i].id == -1)
         continue;
-
-      // best_card returns true if first card wins
-      if (!best_card (winning_card, state->current_trick.cards[i],
+      if (!card_best (winning_card, state->current_trick.cards[i],
                       state->trump))
         {
           winning_card = state->current_trick.cards[i];
@@ -324,7 +385,7 @@ game_trick_winner (const game_t *state)
 }
 
 // ============================================================================
-// État de la partie
+// Game State
 // ============================================================================
 
 /**
@@ -338,31 +399,203 @@ game_trick_winner (const game_t *state)
 bool
 game_is_finished (const game_t *state)
 {
-  // Game over when all players have 0 cards
-  for (int i = 0; i < 4; i++)
+  return state->phase == PHASE_FINISHED;
+}
+/**
+ * @brief Determine the doubled state from the bid history.
+ * @return 0 = undoubled, 1 = doubled, 2 = redoubled
+ */
+static int
+get_doubled_state (const game_t *state)
+{
+  for (int i = state->bid_count - 1; i >= 0; i--)
     {
-      if (hand_count (&state->player_list[i].hand) > 0)
-        return false;
+      if (state->bids[i].type == BID_CALL)
+        return 0;
+      if (state->bids[i].type == BID_DOUBLE)
+        return 1;
+      if (state->bids[i].type == BID_REDOUBLE)
+        return 2;
     }
-  return true;
+  return 0;
 }
 
 /**
- * @brief Calculates the score for a team
- * @param state Current game state
- * @return Score for North-South team (simplified for F11)
- *
- * F11 simplified version: returns tricks won by NS team.
- * Full Bridge scoring (contract, vulnerability, bonuses)
- * will be implemented later with bidding system (F37).
+ * @brief Check if declarer's side is vulnerable.
  */
-int
+static bool
+is_declarer_vulnerable (const game_t *state)
+{
+  direction_t d = state->declarer;
+  if (state->vulnerability == VULN_ALL)
+    return true;
+  if (state->vulnerability == VULN_NONE)
+    return false;
+  if (state->vulnerability == VULN_NS)
+    return (d == NORTH || d == SOUTH);
+  /* VULN_EW */
+  return (d == EAST || d == WEST);
+}
+
+/**
+ * @brief Compute the per-trick value for contract tricks (below the line).
+ *
+ * Clubs/Diamonds (minor): 20 per trick
+ * Hearts/Spades (major):  30 per trick
+ * No Trump:               40 for the first trick, 30 for each subsequent
+ */
+static int
+trick_value (color_t strain, int trick_index)
+{
+  if (strain == CLUB || strain == DIAMOND)
+    return 20;
+  if (strain == HEART || strain == SPADE)
+    return 30;
+  /* NO_TRUMP */
+  return (trick_index == 0) ? 40 : 30;
+}
+
+/**
+ * @brief Calculate the full Bridge score for the current deal.
+ *
+ * Standard duplicate Bridge scoring (Chicago / IMP style).
+ */
+score_result_t
 game_calculate_score (const game_t *state)
 {
-  // TODO change this to the real scoring system but keep the tricks trakcer somewhere else
-  // Full scoring requires contract, vulnerability, overtricks, etc.
-  return state->player_list[NORTH].tricks_won
-         + state->player_list[SOUTH].tricks_won;
+  score_result_t r = { 0 };
+
+  if (state->contract_level == 0)
+    return r; /* Passed out: score is 0 */
+
+  int doubled = get_doubled_state (state);
+  bool vul = is_declarer_vulnerable (state);
+
+  /* Tricks won by declarer's side */
+  direction_t partner = get_partner (state->declarer);
+  r.tricks_made = state->player_list[state->declarer].tricks_won
+                  + state->player_list[partner].tricks_won;
+  r.tricks_needed = 6 + state->contract_level;
+  r.overtricks = r.tricks_made - r.tricks_needed;
+
+  /* ================================================================
+   * CONTRACT MADE (overtricks >= 0)
+   * ================================================================ */
+  if (r.overtricks >= 0)
+    {
+      /* --- Below the line (contract trick points) --- */
+      for (int i = 0; i < state->contract_level; i++)
+        r.below_the_line += trick_value (state->trump, i);
+
+      if (doubled == 1)
+        r.below_the_line *= 2;
+      else if (doubled == 2)
+        r.below_the_line *= 4;
+
+      /* --- Overtrick bonus --- */
+      if (doubled == 0)
+        {
+          /* Undoubled: same value as contract tricks */
+          for (int i = 0; i < r.overtricks; i++)
+            r.overtrick_bonus
+                += trick_value (state->trump, state->contract_level + i);
+        }
+      else if (doubled == 1)
+        {
+          r.overtrick_bonus = r.overtricks * (vul ? 200 : 100);
+        }
+      else /* redoubled */
+        {
+          r.overtrick_bonus = r.overtricks * (vul ? 400 : 200);
+        }
+
+      /* --- Insult bonus (making doubled/redoubled) --- */
+      if (doubled > 0)
+        r.insult_bonus = 50;
+
+      /* --- Game bonus --- */
+      if (r.below_the_line >= 100)
+        r.game_bonus = vul ? 500 : 300;
+      else
+        r.partscore_bonus = 50;
+
+      /* --- Slam bonus --- */
+      if (state->contract_level == 6)
+        r.slam_bonus = vul ? 750 : 500; /* small slam */
+      else if (state->contract_level == 7)
+        r.slam_bonus = vul ? 1500 : 1000; /* grand slam */
+
+      /* --- Total --- */
+      r.declarer_total = r.below_the_line + r.overtrick_bonus + r.insult_bonus
+                         + r.game_bonus + r.partscore_bonus + r.slam_bonus;
+    }
+  /* ================================================================
+   * CONTRACT DEFEATED (overtricks < 0 → undertricks)
+   * ================================================================ */
+  else
+    {
+      int undertricks = -r.overtricks;
+      int pen = 0;
+
+      if (doubled == 0)
+        {
+          /* Undoubled: 50 (not-vul) or 100 (vul) per undertrick */
+          pen = undertricks * (vul ? 100 : 50);
+        }
+      else if (doubled == 1)
+        {
+          /* Doubled undertrick schedule */
+          if (vul)
+            {
+              /* Vul doubled: 200 + 300 each subsequent */
+              pen = 200; /* 1st */
+              if (undertricks > 1)
+                pen += (undertricks - 1) * 300;
+            }
+          else
+            {
+              /* Not-vul doubled: 100, 200, 200, 300 each subsequent */
+              pen = 100; /* 1st */
+              if (undertricks > 1)
+                pen += 200; /* 2nd */
+              if (undertricks > 2)
+                pen += 200; /* 3rd */
+              if (undertricks > 3)
+                pen += (undertricks - 3) * 300; /* 4th+ */
+            }
+        }
+      else /* redoubled */
+        {
+          /* Redoubled: double the doubled penalties */
+          if (vul)
+            {
+              pen = 400;
+              if (undertricks > 1)
+                pen += (undertricks - 1) * 600;
+            }
+          else
+            {
+              pen = 200;
+              if (undertricks > 1)
+                pen += 400;
+              if (undertricks > 2)
+                pen += 400;
+              if (undertricks > 3)
+                pen += (undertricks - 3) * 600;
+            }
+        }
+
+      r.undertrick_pen = pen;
+      r.declarer_total = -pen;
+    }
+
+  return r;
+}
+
+int
+game_get_declarer_score (const game_t *state)
+{
+  return game_calculate_score (state).declarer_total;
 }
 
 // ============================================================================
@@ -371,8 +604,8 @@ game_calculate_score (const game_t *state)
 
 /**
  * @brief Set the trump suit for the current contract
- * @param state Game state to update
- * @param trump  Trump suit chosen during bidding
+ *
+ *
  */
 void
 game_set_trump (game_t *state, color_t trump)
@@ -414,7 +647,88 @@ game_get_tricks_won (const game_t *state, direction_t player)
   return state->player_list[player].tricks_won;
 }
 
+const played_trick_t *
+game_get_played_tricks (const game_t *state, int *count)
+{
+  if (count)
+    *count = state->played_trick_count;
+  return state->played_tricks;
+}
 
+// ============================================================================
+// Bidding Orchestration (F37)
+// ============================================================================
+
+/**
+ * @brief Submit a bid during the auction phase.
+ *
+ * Validates the bid, records it, advances current_player. When
+ * bidding_is_over() triggers, extracts the contract and updates
+ * phase / trump / contract_level / declarer / dummy / current_player.
+ *
+ * Passed-out convention: declarer = dealer (meaningful sentinel for F25).
+ */
+bool
+game_add_bid (game_t *state, bid_t bid)
+{
+  if (state->phase != PHASE_BIDDING)
+    {
+      fprintf (stderr, "ERROR : not bidding phase\n");
+      return false;
+    }
+
+  if (state->bid_count >= BRIDGE_MAX_BIDS)
+    {
+      fprintf (stderr, "ERROR : max bid exceded\n");
+      return false;
+    }
+
+  bid.bidder = state->current_player;
+  if (!bidding_is_valid (state->bids, state->bid_count, bid))
+    {
+      fprintf (stderr, "ERROR : bid invalid\n");
+      return false;
+    }
+
+  // Snapshot state before mutation (F13)
+  game_push_state (state);
+
+  state->bids[state->bid_count++] = bid;
+  state->current_player = get_next_player (state->current_player);
+
+  if (bidding_is_over (state->bids, state->bid_count))
+    {
+      contract_t c = bidding_get_contract (state->bids, state->bid_count);
+
+      if (c.passed_out)
+        {
+          /* 4 passes: no contract. Use dealer as sentinel for history (F25).
+           */
+          state->declarer = state->dealer;
+          state->phase = PHASE_FINISHED;
+        }
+      else
+        {
+          state->trump = c.strain;
+          state->contract_level = c.level;
+          state->declarer = c.declarer;
+          state->dummy = get_partner (c.declarer);
+          /* First lead = player left of declarer (clockwise) */
+          state->current_player = get_next_player (c.declarer);
+          state->phase = PHASE_PLAY;
+        }
+    }
+
+  return true;
+}
+
+const bid_t *
+game_get_bids (const game_t *state, int *count)
+{
+  if (count)
+    *count = state->bid_count;
+  return state->bids;
+}
 
 // ============================================================================
 // Hand Helpers
@@ -422,9 +736,10 @@ game_get_tricks_won (const game_t *state, direction_t player)
 
 /**
  * @brief Call a function for each card in a hand
- * @param hand     Hand to iterate over
- * @param callback Function called with each card
- * @note  No allocation — preferred for AI/performance paths and can be used for display with print function
+ *
+ *
+ * @note  No allocation — preferred for AI/performance paths and can be used
+ * for display with print function
  */
 void
 hand_foreach (const hand_t *hand, void (*callback) (card_t))
@@ -440,68 +755,102 @@ hand_foreach (const hand_t *hand, void (*callback) (card_t))
 // ============================================================================
 
 /**
- * @brief Undo the last move
- * @param state Double pointer to game (updated to previous state)
- * @return true if undo was possible, false otherwise
- * @todo F13: Implement full undo using history chain
+ * @brief Free the entire future (redo) chain from a given node.
  */
+static void
+free_future_chain (game_t *node)
+{
+  game_t *f = node;
+  while (f)
+    {
+      game_t *next = f->future;
+      f->history = NULL;
+      f->future = NULL;
+      free (f);
+      f = next;
+    }
+}
+
+void
+game_push_state (game_t *state)
+{
+  if (!state)
+    return;
+
+  /* Allocate a snapshot and copy the current state into it */
+  game_t *snapshot = (game_t *)malloc (sizeof (game_t));
+  if (!snapshot)
+    return; /* OOM: silently skip snapshot (graceful degradation) */
+
+  *snapshot = *state; /* shallow copy — all fields are value types */
+
+  /* The snapshot's future must be NULL (it is the old state, not a redo
+   * target) and its history chain stays as-is (previous snapshots). */
+  snapshot->future = NULL;
+
+  /* Clear the current redo chain: a new move invalidates all redo states */
+  if (state->future)
+    {
+      free_future_chain (state->future);
+      state->future = NULL;
+    }
+
+  /* Push: current state's history now points to the snapshot */
+  state->history = snapshot;
+}
+
 bool
 game_undo (game_t **state)
 {
-  if (!state || !*state || !(*state)->history)
+  if (!state || !*state)
     return false;
 
-  // TODO F13: Restore previous state from history chain
-  // game_t *prev = (*state)->history;
-  // free(*state);
-  // *state = prev;
-  return false;
+  game_t *cur = *state;
+
+  /* Must have at least one history node to undo to */
+  if (!cur->history)
+    return false;
+
+  /* Walk back through history, skipping AI-player states, until we reach
+   * a state where current_player is human (or we run out of history). */
+  do
+    {
+      game_t *prev = cur->history;
+
+      /* Link: prev <-> cur becomes prev as current, cur goes to future */
+      prev->future = cur;
+      cur = prev;
+    }
+  while (cur->history && cur->player_list[cur->current_player].is_ai);
+
+  *state = cur;
+  return true;
 }
 
-/**
- * @brief Redo the last undone move
- * @param state Double pointer to game (updated to next state)
- * @return true if redo was possible, false otherwise
- * @todo F13: Implement full redo using forward history chain
- */
 bool
 game_redo (game_t **state)
 {
-  // TODO F13: Implement redo (requires forward history pointer)
-  (void)state;
-  return false;
-}
+  if (!state || !*state)
+    return false;
 
-// ============================================================================
-// Save / Load (F21)
-// ============================================================================
+  game_t *cur = *state;
 
-/**
- * @brief Load a game from a save file
- * @param filename Path to the save file
- * @return Pointer to loaded game_t, or NULL on failure
- * @todo F21: Implement full save format parsing
- */
-game_t *
-game_load (const char *filename)
-{
-  // TODO F21: Parse save file format (INI-like sections)
-  (void)filename;
-  return NULL;
-}
+  /* Must have at least one future node to redo to */
+  if (!cur->future)
+    return false;
 
-/**
- * @brief Save a game to a file
- * @param state Game to save
- * @param filename Path to the save file
- * @return true on success, false on failure
- * @todo F21: Implement full save format serialization
- */
-bool
-game_save (const game_t *state, const char *filename)
-{
-  // TODO F21: Serialize game state to save file format
-  (void)state;
-  (void)filename;
-  return false;
+  /* Walk forward through future, skipping AI-player states */
+  do
+    {
+      game_t *next = cur->future;
+
+      /* Link: next->history should already point to cur from push_state,
+       * but ensure the back-link is correct after undo shuffling. */
+      next->history = cur;
+      cur = next;
+    }
+  while (cur->future && cur->player_list[cur->current_player].is_ai);
+
+  *state = cur;
+  return true;
 }

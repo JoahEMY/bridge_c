@@ -1,0 +1,17 @@
+#!/bin/sh
+# Git pre-commit hook: auto-format staged C/H files with clang-format (GNU style)
+# Install: cp .git/hooks/pre-commit.sample and replace, or run:
+#   cp scripts/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+
+FILES=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\.(c|h)$')
+
+if [ -z "$FILES" ]; then
+  exit 0
+fi
+
+for FILE in $FILES; do
+  clang-format -i "$FILE"
+  git add "$FILE"
+done
+
+echo "[pre-commit] clang-format applied on: $FILES"

@@ -37,16 +37,16 @@ typedef struct hand
 } hand_t;
 
 // ============================================================================
-// Fonctions de manipulation de cartes
+// Card manipulation functions
 // ============================================================================
 
 /**
- * @brief Crée une carte à partir de sa couleur et valeur
+ * @brief Create a card from its color and value
  */
 card_t card_create (color_t color, value_t value);
 
 /**
- * @brief Convertit une valeur de carte en bit pour bitboard
+ * @brief Convert a card value to a bit for bitboard
  */
 suit_bitboard_t card_to_bit (value_t value);
 
@@ -85,35 +85,25 @@ bool hand_has_color (const hand_t *hand, color_t color);
 int hand_count (const hand_t *hand);
 
 // ============================================================================
-// Display
+// Comparison
 // ============================================================================
 
 /**
- * @brief Return the name of the color (for display)
+ * @brief Check if two cards have the same color and value
  */
-const char *color_to_string (color_t color);
+
+bool card_is_equal (card_t card1, card_t card2);
 
 /**
- * @brief Retourne le caractère de la valeur (pour affichage)
+ * @brief Compare two card values for hand sorting
  */
-char value_to_char (value_t value);
+
+bool card_value_superior (card_t card1, card_t card2);
 
 /**
- * @brief Look at the value and the color of 2 card
+ * @brief Determine the best card for a trick considering the trump suit
  */
 
-bool is_equal (card_t card1, card_t card2);
-
-/**
- * @brief compare 2 card value, for hand sorting
- */
-
-bool value_is_superior (card_t card1, card_t card2);
-
-/**
- * @brief compare 2 card, for fold deciding
- */
-
-bool best_card (card_t card1, card_t card2, color_t trump);
+bool card_best (card_t card1, card_t card2, color_t trump);
 
 #endif // CARD_H

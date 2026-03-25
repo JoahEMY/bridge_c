@@ -11,13 +11,14 @@
 /**
  * @brief Naive shuffle algorithm.
  * @details Swaps each card with a random card from the entire deck.
- *          This creates a biased distribution (not all permutations equally likely).
- *          Included for educational comparison with Fisher-Yates.
+ *          This creates a biased distribution (not all permutations equally
+ * likely). Included for educational comparison with Fisher-Yates.
  */
 void
 naive_shuffle (card_t deck[52], unsigned int seed)
 {
-  random_init (seed);
+  if (seed != 0)
+    random_init (seed);
 
   for (int i = 0; i < 52; i++)
     {
@@ -40,7 +41,8 @@ naive_shuffle (card_t deck[52], unsigned int seed)
 void
 fisher_yates_shuffle (card_t deck[52], unsigned int seed)
 {
-  random_init (seed);
+  if (seed != 0)
+    random_init (seed);
 
   /* Iterate backward from last element */
   for (int i = 51; i > 0; i--)

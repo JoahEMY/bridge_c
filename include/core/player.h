@@ -17,7 +17,7 @@ typedef struct player
 {
   hand_t hand;           /** Bitboard representation of cards held. */
   direction_t placement; /** Position at the table (NORTH, etc.). */
-  bool is_ai;     /** True if the player is controlled by the computer (F10). */
+  bool is_ai; /** True if the player is controlled by the computer (F10). */
   int tricks_won; /** Number of tricks won in current game. */
 } player_t;
 
