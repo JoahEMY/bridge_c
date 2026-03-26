@@ -1,19 +1,57 @@
 #include "ui/gui/game_area.h"
 
+void
+clear_container (GtkWidget *container)
+{
+  GtkWidget *child;
+  // On récupère le premier enfant, et tant qu'il y en a un, on le supprime
+  while ((child = gtk_widget_get_first_child (container)) != NULL)
+    {
+      // Si c'est une Box
+      if (GTK_IS_BOX (container))
+        {
+          gtk_box_remove (GTK_BOX (container), child);
+        }
+      // Si c'est une Grid
+      else if (GTK_IS_GRID (container))
+        {
+          gtk_grid_remove (GTK_GRID (container), child);
+        }
+    }
+}
+
+void
+update_hands_display (GtkWidget *grid, game_t *game)
+{
+  clear_container (grid);
+  set_north_hand (grid, game);
+  set_west_hand (grid, game);
+  set_east_hand (grid, game);
+  set_south_hand (grid, game);
+}
+
 static void
 on_card_pressed (GtkGestureClick *gesture, int n_press, double x, double y,
-                 gpointer user_data)
+                 gpointer card_data)
 {
   (void)gesture;
   (void)n_press;
   (void)x;
   (void)y;
-  const char *card_id = (const char *)user_data;
+  card_data_t *data = (card_data_t *)card_data;
 
-  g_print ("Clic détecté ! Carte jouée : %s\n", card_id);
+  g_print ("Clic détecté ! Carte jouée : %s of %s\n",
+           value_to_string (data->card_played.value),
+           get_suit_full_name (data->card_played.color));
 
-  // Ici, tu pourras ajouter la logique pour retirer la carte de la main
-  // et l'afficher au centre du tapis.
+  if (!game_play_card (data->game, SOUTH, data->card_played))
+    {
+      fprintf (stderr, "ERROR : failed to play card\n");
+    }
+  else
+    {
+      update_hands_display (data->grid, data->game);
+    }
 }
 
 void
@@ -107,10 +145,17 @@ set_south_hand (GtkWidget *grid, game_t *game)
 
       GtkGesture *gesture = gtk_gesture_click_new ();
       gtk_widget_add_controller (card, GTK_EVENT_CONTROLLER (gesture));
-      char *card_name = g_strdup_printf ("spade_%s", value_to_string (value));
-      g_signal_connect (gesture, "pressed", G_CALLBACK (on_card_pressed),
-                        card_name);
 
+      card_data_t *card_data = g_new0 (card_data_t, 1);
+      card_data->game = game;
+      card_data->card_played = card_list[i];
+      card_data->grid = grid;
+
+      g_signal_connect (gesture, "pressed", G_CALLBACK (on_card_pressed),
+                        card_data);
+
+      g_object_set_data_full (G_OBJECT (gesture), "card-data", card_data,
+                              g_free);
       gtk_box_append (GTK_BOX (south_hand), card);
     }
 
@@ -142,8 +187,5 @@ set_game_area (GtkWidget *layout, game_t *game)
   gtk_grid_attach (GTK_GRID (grid), center_pile, 1, 1, 1, 1);
 
   // Création des zones (Placeholders pour les mains)
-  set_north_hand (grid, game);
-  set_west_hand (grid, game);
-  set_east_hand (grid, game);
-  set_south_hand (grid, game);
+  update_hands_display (grid, game);
 }
