@@ -9,6 +9,7 @@
 #define CONFIG_H
 
 #include "stdbool.h"
+#include <gtk/gtk.h>
 
 typedef struct config_info
 {

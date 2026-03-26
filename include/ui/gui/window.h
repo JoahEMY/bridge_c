@@ -1,9 +1,7 @@
 #ifndef WINDOW_H
 #define WINDOW_H
 
-#include "ui/utils/config.h"
-
-#include <gtk/gtk.h>
+#include "game_area.h"
 
 int launch_window (config_info_t *config);
 

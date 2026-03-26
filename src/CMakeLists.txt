@@ -21,6 +21,8 @@ add_library(bridge_ui_cli STATIC
 add_library(bridge_ui_gui STATIC
     ui/gui/gui.c
     ui/gui/window.c
+    ui/gui/game_area.c
+    ui/gui/info_area.c
 )
 
 # 1. On définit le dossier include UNE SEULE FOIS, sur la lib de base
@@ -57,4 +59,4 @@ if(TENSORFLOW_LIB)
     add_definitions(-DHAVE_TENSORFLOW)
 endif()
 
-
+configure_file(ui/gui/style/style.css style/style.css COPYONLY)
