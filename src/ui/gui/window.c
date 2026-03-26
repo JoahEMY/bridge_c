@@ -22,7 +22,7 @@ apply_global_table_style ()
 }
 
 void
-set_game_grid (GtkWindow *window)
+set_game_grid (GtkWindow *window, game_t *game)
 {
   apply_global_table_style ();
 
@@ -31,10 +31,10 @@ set_game_grid (GtkWindow *window)
   gtk_window_set_child (window, main_layout);
 
   // 2. LA ZONE DE JEU (À gauche)
-  set_game_area (main_layout);
+  set_game_area (main_layout, game);
 
   // 3. LE PANNEAU LATÉRAL (À droite)
-  set_info_panel (main_layout);
+  set_info_panel (main_layout, game);
 }
 
 void
@@ -46,15 +46,18 @@ activate (GtkApplication *game_app, gpointer data)
   gtk_window_set_title (GTK_WINDOW (window), "Bridge");
   gtk_window_maximize (GTK_WINDOW (window));
 
-  set_game_grid (GTK_WINDOW (window));
+  set_game_grid (GTK_WINDOW (window), data);
 
   gtk_window_present (GTK_WINDOW (window));
 }
 
 int
-launch_window (config_info_t *config)
+launch_window (config_info_t *config, game_t *game)
 {
   (void)config;
+
+  game_deal (game);
+
   int argc = 1;
   char *argv[argc];
   argv[0] = "./bridge";
@@ -63,7 +66,7 @@ launch_window (config_info_t *config)
   int status;
 
   g_signal_connect (G_APPLICATION (game_app), "activate",
-                    G_CALLBACK (activate), NULL);
+                    G_CALLBACK (activate), game);
 
   status = g_application_run (G_APPLICATION (game_app), argc, argv);
 

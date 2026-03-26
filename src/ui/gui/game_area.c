@@ -1,13 +1,31 @@
 #include "ui/gui/game_area.h"
 
+static void
+on_card_pressed (GtkGestureClick *gesture, int n_press, double x, double y,
+                 gpointer user_data)
+{
+  (void)gesture;
+  (void)n_press;
+  (void)x;
+  (void)y;
+  const char *card_id = (const char *)user_data;
+
+  g_print ("Clic détecté ! Carte jouée : %s\n", card_id);
+
+  // Ici, tu pourras ajouter la logique pour retirer la carte de la main
+  // et l'afficher au centre du tapis.
+}
+
 void
-set_north_hand (GtkWidget *grid)
+set_north_hand (GtkWidget *grid, game_t *game)
 {
   GtkWidget *north_hand = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   gtk_widget_set_margin_start (north_hand, 65);
   gtk_widget_set_valign (north_hand, GTK_ALIGN_END); // Collé au tapis
 
-  for (int i = 0; i < 13; i++)
+  hand_t hand = game->player_list[NORTH].hand;
+
+  for (int i = 0; i < hand_count (&hand); i++)
     {
       GtkWidget *card = create_card_from_png ("", "Back");
       gtk_widget_set_margin_start (card, -65);
@@ -17,12 +35,14 @@ set_north_hand (GtkWidget *grid)
 }
 
 void
-set_east_hand (GtkWidget *grid)
+set_east_hand (GtkWidget *grid, game_t *game)
 {
   GtkWidget *east_hand = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_set_halign (east_hand, GTK_ALIGN_START);
 
-  for (int i = 0; i < 13; i++)
+  hand_t hand = game->player_list[EAST].hand;
+
+  for (int i = 0; i < hand_count (&hand); i++)
     {
       GtkWidget *card = create_card_from_png ("", "Back");
       gtk_widget_add_css_class (card, "card-rotated"); // Rotation 90°
@@ -39,13 +59,15 @@ set_east_hand (GtkWidget *grid)
 }
 
 void
-set_west_hand (GtkWidget *grid)
+set_west_hand (GtkWidget *grid, game_t *game)
 {
   GtkWidget *west_hand = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_set_halign (west_hand,
                          GTK_ALIGN_END); // Collé au bord gauche du tapis
 
-  for (int i = 0; i < 13; i++)
+  hand_t hand = game->player_list[WEST].hand;
+
+  for (int i = 0; i < hand_count (&hand); i++)
     {
       GtkWidget *card = create_card_from_png ("", "Back");
       gtk_widget_add_css_class (card, "card-rotated"); // Rotation 90°
@@ -62,32 +84,42 @@ set_west_hand (GtkWidget *grid)
 }
 
 void
-set_south_hand (GtkWidget *grid)
+set_south_hand (GtkWidget *grid, game_t *game)
 {
   GtkWidget *south_hand = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   gtk_widget_set_margin_start (south_hand, 65);
   gtk_widget_set_halign (south_hand, GTK_ALIGN_CENTER);
   gtk_widget_set_margin_bottom (south_hand, 20);
 
-  // Exemple : On affiche tout le jeu de Pique (Spade)
-  const char *values[]
-      = { "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A" };
-  for (int i = 0; i < 13; i++)
+  hand_t hand = game->player_list[SOUTH].hand;
+  card_t *card_list = get_card_list_from_hand (hand);
+
+  for (int i = 0; i < hand_count (&hand); i++)
     {
-      GtkWidget *card = create_card_from_png ("spade", values[i]);
+      color_t suit = card_list[i].color;
+      value_t value = card_list[i].value;
+      GtkWidget *card = create_card_from_png (get_suit_full_name (suit),
+                                              value_to_string (value));
 
       gtk_widget_set_margin_start (card, -65);
 
       gtk_widget_add_css_class (card, "card-anim");
 
+      GtkGesture *gesture = gtk_gesture_click_new ();
+      gtk_widget_add_controller (card, GTK_EVENT_CONTROLLER (gesture));
+      char *card_name = g_strdup_printf ("spade_%s", value_to_string (value));
+      g_signal_connect (gesture, "pressed", G_CALLBACK (on_card_pressed),
+                        card_name);
+
       gtk_box_append (GTK_BOX (south_hand), card);
     }
 
+  free (card_list);
   gtk_grid_attach (GTK_GRID (grid), south_hand, 1, 2, 1, 1);
 }
 
 void
-set_game_area (GtkWidget *layout)
+set_game_area (GtkWidget *layout, game_t *game)
 {
   GtkWidget *game_area = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_add_css_class (game_area, "game-area"); // Le fond vert
@@ -110,8 +142,8 @@ set_game_area (GtkWidget *layout)
   gtk_grid_attach (GTK_GRID (grid), center_pile, 1, 1, 1, 1);
 
   // Création des zones (Placeholders pour les mains)
-  set_north_hand (grid);
-  set_west_hand (grid);
-  set_east_hand (grid);
-  set_south_hand (grid);
+  set_north_hand (grid, game);
+  set_west_hand (grid, game);
+  set_east_hand (grid, game);
+  set_south_hand (grid, game);
 }

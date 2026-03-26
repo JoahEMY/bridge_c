@@ -8,6 +8,7 @@
 
 #include "config.h"
 #include "core/card.h"
+#include "core/game.h"
 #include "core/player.h"
 #include "core/type.h"
 
@@ -98,6 +99,8 @@ int tokenize (char *line, char **argv, const char *separator,
 // ============================================================================
 // GUI
 // ============================================================================
+
+card_t *get_card_list_from_hand (hand_t hand);
 
 char *get_suit_full_name (color_t color);
 

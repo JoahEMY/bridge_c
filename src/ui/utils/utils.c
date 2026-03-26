@@ -367,6 +367,29 @@ tokenize (char *line, char **argv, const char *separators,
 // GUI
 // ============================================================================
 
+card_t *
+get_card_list_from_hand (hand_t hand)
+{
+  int num_card = hand_count (&hand);
+  card_t *card_list = malloc (num_card * sizeof (card_t));
+  int index = 0;
+
+  for (color_t color = CLUB; color <= SPADE; color++)
+    {
+      if (hand.suits[color] != 0)
+        {
+          for (value_t value = TWO; value <= ACE; value++)
+            {
+              if (hand.suits[color] & (1 << (value - 2)))
+                {
+                  card_list[index++] = card_create (color, value);
+                }
+            }
+        }
+    }
+  return card_list;
+}
+
 char *
 get_suit_full_name (color_t color)
 {

@@ -3,12 +3,12 @@
 
 #include "ui/utils/utils.h"
 
-void set_north_hand (GtkWidget *grid);
-void set_east_hand (GtkWidget *grid);
-void set_west_hand (GtkWidget *grid);
-void set_south_hand (GtkWidget *grid);
+void set_north_hand (GtkWidget *grid, game_t *game);
+void set_east_hand (GtkWidget *grid, game_t *game);
+void set_west_hand (GtkWidget *grid, game_t *game);
+void set_south_hand (GtkWidget *grid, game_t *game);
 
 // generate the whole game area, with hands, fold and all
-void set_game_area (GtkWidget *layout);
+void set_game_area (GtkWidget *layout, game_t *game);
 
 #endif // GAME_AREA_H

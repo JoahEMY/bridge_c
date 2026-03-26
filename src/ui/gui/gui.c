@@ -17,10 +17,9 @@ launch_gui (config_info_t *config)
       game = game_load (config->game_name);
     }
 
-  (void)game;
   int window_status;
 
-  window_status = launch_window (config);
+  window_status = launch_window (config, game);
 
   return window_status;
 }
