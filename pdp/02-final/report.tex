@@ -17,6 +17,14 @@
 \usepackage{enumitem}  % To customize lists
 \usepackage{tikz}      % For diagrams
 
+% Colored banners for functional (green) vs non-functional (orange) features
+\newcommand{\funcreq}[1]{%
+  \subsection{\texorpdfstring{\colorbox{green!25}{\makebox[\dimexpr\linewidth-2\fboxsep\relax][l]{\strut #1}}}{#1}}%
+}
+\newcommand{\nonfuncreq}[1]{%
+  \subsection{\texorpdfstring{\colorbox{orange!25}{\makebox[\dimexpr\linewidth-2\fboxsep\relax][l]{\strut #1}}}{#1}}%
+}
+
 % Link configuration
 \hypersetup{
     colorlinks=true,
@@ -38,13 +46,11 @@
 \author{Gregory Sola, Kyrian Balavoine, Mathieu Moschetto, Joah Emy}
 
 \begin{document}
-
-%------------------------------------------------------------------------------
-% TITLE PAGE
-%------------------------------------------------------------------------------
-
 \maketitle
 \thispagestyle{empty}
+\newpage
+
+\tableofcontents
 \newpage
 
 %------------------------------------------------------------------------------
@@ -52,39 +58,24 @@
 %------------------------------------------------------------------------------
 \section{Explication détaillée du sujet}
 
-\subsection{Historique, Contexte et Existant}
+\subsection{Historique et état de l'art}
 
-\paragraph{Qu'est-ce que le Bridge et d'où vient-il ?}
-\mbox{}\\
-Avant d'aborder son histoire, il convient de définir simplement ce qu'est le Bridge pour un néophyte. C'est un jeu de cartes de réflexion qui se joue avec un jeu standard de 52 cartes et oppose quatre joueurs répartis en deux équipes (ou paires). Sa grande particularité est de se dérouler en deux phases distinctes : une première phase d'« enchères » verbale, où les partenaires communiquent par codes stricts pour parier sur le nombre de plis qu'ils s'engagent à remporter, suivie d'une seconde phase de « jeu de la carte », où la déduction et la mémoire sont cruciales pour réaliser le contrat annoncé.
+\paragraph{Origines et évolution du Bridge}
+Le Bridge est un jeu de cartes à plis dont la forme moderne est apparue dans les années 1920. Dérivé du Whist anglais, il se distingue par l'intégration d'une phase préalable d'enchères définissant l'objectif du jeu. En 1925, Harold Vanderbilt a structuré les règles du \textit{Contract Bridge}~\cite{vanderbilt1928,francis1994}, en instaurant le principe selon lequel seules les levées officiellement annoncées rapportent des points significatifs. Cette évolution a renforcé la dimension mathématique et évaluative du jeu. Actuellement régi par la World Bridge Federation (WBF)~\cite{wbf_history}, le Bridge est classé comme sport de l'esprit, au même titre que les échecs ou le jeu de Go.
 
-Historiquement, le Bridge tire ses racines du Whist, un simple jeu de plis anglais populaire au XIXe siècle. La transition vers le Bridge s'est opérée par l'ajout progressif de la phase de déclaration, donnant naissance au Bridge-Whist puis au Plafond. 
+\paragraph{État de l'art de la résolution algorithmique}
+Contrairement aux échecs, le Bridge est un jeu à information imparfaite. Chaque joueur ne possède initialement qu'une connaissance partielle de l'état global (13 cartes sur 52). Cette caractéristique limite fortement l'application directe des algorithmes de recherche exhaustive formels, tels que Minimax ou Alpha-Beta, sur l'arbre complet du jeu.
 
-L'innovation décisive apparut en 1925 sous l'impulsion de Harold Vanderbilt, qui formula les règles du \textit{Contract Bridge} moderne lors d'une traversée transatlantique~\cite{francis1994,vanderbilt1928}. Sa contribution majeure fut d'imposer que seules les levées préalablement contractées lors des enchères permettent de marquer des points de victoire majeurs, rendant les enchères aussi vitales que le jeu de cartes lui-même. 
-
-Aujourd'hui, le Bridge exige un tel niveau d'analyse intellectuelle, de maîtrise des probabilités et d'anticipation qu'il est formellement reconnu comme un « Sport de l'Esprit » par le Comité International Olympique. Il se hisse ainsi exactement au même rang prestigieux que les Échecs ou le jeu de Go. La World Bridge Federation (WBF), fondée en 1958, fédère sa dimension compétitive mondiale~\cite{wbf_history}.
-
-\paragraph{L'état de l'art dans la résolution automatisée du Bridge}
-\mbox{}\\
-D'un point de vue informatique, les jeux de cartes à enchères constituent un domaine de recherche prolifique en intelligence artificielle. 
-
-Contrairement aux échecs ou au jeu de Go, le Bridge est un jeu à information imparfaite, ce qui rend caduques les approches déterministes classiques de type Minimax. L'une des premières percées historiques est attribuée à l'algorithme GIB (\textit{Ginsberg's Intelligent Bridgeplayer}), développé par Matthew Ginsberg en 1999~\cite{ginsberg1999}. GIB a été le premier programme capable de vaincre des experts humains lors de tournois mondiaux en s'appuyant sur la méthode PIMC (\textit{Perfect Information Monte Carlo}), qui consiste à simuler un grand nombre de distributions possibles des cartes cachées pour y résoudre le jeu en information parfaite via un algorithme Alpha-Beta~\cite{smith1998}. 
-
-Plus récemment, le programme français \textit{Wbridge5}, développé par Yves Costel, a dominé les championnats du monde d'ordinateurs pendant plusieurs années en perfectionnant ces techniques heuristiques~\cite{costel2005,ventos2017}. 
-
-Enfin, en 2022, l'intelligence artificielle NooK de la start-up NukkAI a marqué une étape fondamentale en battant des champions du monde grâce à des méthodes neuro-symboliques, combinant apprentissage profond et règles logiques pures, bien que ces affrontements se soient limités au seul jeu sans la phase préalable d'enchères~\cite{nukkai2022}. Aujourd'hui, des plateformes grand public comme \textit{Bridge Base Online} (BBO) permettent à des millions de joueurs d'affronter des agents synthétiques exploitant des bases de donne gigantesques~\cite{bbo}.
+Pour contourner ce problème, la recherche scientifique a logiquement privilégié les approximations heuristiques. Le développement de GIB (\textit{Ginsberg's Intelligent Bridgeplayer}) par Matthew Ginsberg en 1999~\cite{ginsberg1999} a modélisé l'utilisation de la méthode \textit{Perfect Information Monte Carlo} (PIMC)~\cite{smith1998}. Le principe consiste à générer aléatoirement des distributions possibles des cartes cachées, à les résoudre à information parfaite, puis à déduire statistiquement le coup optimal. Bien que le jeu dans sa globalité ne soit pas formellement résolu, l'agent français \textit{Wbridge5}~\cite{costel2005,ventos2017} a perfectionné cette méthode pour s'imposer en compétition. Plus récemment, le modèle neuro-symbolique \textit{NooK}~\cite{nukkai2022} a démontré sa supériorité sur les champions du monde dans la composante exclusive du jeu de la carte, combinant apprentissage profond et règles logiques pures. L'apprentissage par renforcement bénéficie également d'infrastructures massives de données, exploitées par des plateformes commerciales historiques tel que \textit{Bridge Base Online} (BBO)~\cite{bbo}.
 
 \subsection{Règles du jeu de Bridge}
 
-Afin d'aborder la complexité algorithmique d'un solveur, il est impératif de définir rigoureusement la mécanique d'une partie de Bridge.
+Afin d'appréhender la complexité algorithmique d'un simulateur, il est nécessaire de définir de manière complète le déroulement standard d'une partie.
 
-\paragraph{Position initiale et matériel}
-\mbox{}\\
-Le jeu oppose quatre joueurs répartis en deux équipes (Nord-Sud contre Est-Ouest) à l'aide d'un jeu de 52 cartes standard (sans jokers). 
+\paragraph{Matériel et position initiale}
+Le Bridge oppose quatre joueurs répartis en deux équipes de deux (Nord-Sud et Est-Ouest). Le matériel requis est un jeu standard de 52 cartes, dont les jokers ont été retirés. La force des cartes suit un ordre décroissant immuable : As, Roi, Dame, Valet, 10, jusqu'au 2. 
 
-Les cartes suivent une hiérarchie stricte dans chaque couleur : l'As est la carte la plus forte, suivie du Roi, de la Dame, du Valet, puis des cartes numériques jusqu'au Deux. En début de donne, après mélange, le joueur désigné comme donneur distribue treize cartes face cachée à chaque participant. 
-
-Contrairement à de nombreux jeux de plateau, la position initiale est donc asymétrique et dissimulée : aucun joueur n'a la certitude des cartes détenues par les autres.
+Lors de la distribution initiale, le donneur répartit uniformément et face cachée 13 cartes par joueur conférant au jeu sa nature asymétrique.
 
 \begin{figure}[h]
 \centering
@@ -100,111 +91,63 @@ Contrairement à de nombreux jeux de plateau, la position initiale est donc asym
   \draw[dashed, thin] (0, 1.3) -- (0,-1.3);
   \draw[dashed, thin] (-2, 0) -- (2, 0);
 \end{tikzpicture}
-\caption{Disposition des quatre joueurs autour de la table de Bridge.}
+\caption{Disposition asymétrique des joueurs et des partenariats à la table.}
 \label{fig:table_bridge}
 \end{figure}
 
-\paragraph{Phase 1 : Les enchères}
-\mbox{}\\
-Le jeu s'amorce par la phase d'enchères. En commençant par le donneur puis dans le sens des aiguilles d'une montre, chaque joueur doit proposer un contrat ou passer. 
+\paragraph{La phase d'enchères}
+Le donneur initie les enchères. Dans le sens horaire, chaque joueur déclare soit un "Passe", soit une proposition de contrat. Un contrat est défini par un niveau (de 1 à 7) et une dénomination (Trèfle $\clubsuit$, Carreau $\diamondsuit$, Cœur $\heartsuit$, Pique $\spadesuit$, ou Sans-Atout SA). Le niveau indique le nombre de levées, au-delà du seuil de base de six, que l'équipe s'engage à remporter.
 
-Un contrat se compose d'un "niveau" (allant de 1 à 7) et d'une "dénomination" (une couleur d'atout ou le choix "Sans-Atout" noté SA). Le niveau indique le nombre de levées que l'équipe s'engage à remporter en plus du seuil de base de six levées. Par exemple, une enchère de "4 Piques" (notée 4$\spadesuit$) signifie que l'équipe se fixe l'objectif de réaliser 10 levées avec la couleur Pique comme atout. 
+Toute nouvelle enchère doit être supérieure à la précédente, soit par un niveau plus élevé, soit par une dénomination prioritaire à niveau égal (selon l'ordre croissant : $\clubsuit$, $\diamondsuit$, $\heartsuit$, $\spadesuit$, SA)~\cite{sef2018}. Les enchères de "Contre" (X) et "Surcontre" (XX) permettent d'augmenter les pénalités et les primes en cas de désaccord sur la faisabilité du contrat. La phase se termine dès l'instant où trois "Passe" consécutifs sont annoncés. La dernière enchère définit le contrat final. Le joueur de l'équipe victorieuse ayant nommé en premier la couleur du contrat obtient le rôle de "Déclarant".
 
-Les dénominations suivent un ordre de priorité strict : Trèfle ($\clubsuit$), Carreau ($\diamondsuit$), Cœur ($\heartsuit$), Pique ($\spadesuit$), Sans-Atout. Une enchère n'est valide que si elle est supérieure à la précédente (soit par un niveau plus élevé, soit par un niveau égal mais une dénomination prioritaire)~\cite{sef2018}.                                                                                                   Des déclarations tactiques telles que le "Contre" (X) permettent de doubler les enjeux si l'on pense que l'adversaire échouera, ce à quoi l'équipe visée peut répondre par un "Surcontre" (XX). 
+\textit{Exemple d'enchère :} Nord propose $1\heartsuit$. Est annonce "Passe". Sud annonce $4\heartsuit$. Ouest, Nord et Est annoncent "Passe". Le contrat final est donc de $4\heartsuit$. L'équipe Nord-Sud doit réaliser 10 plis ($6+4$) avec le Cœur comme atout. Nord devient le Déclarant.
 
-La phase d'enchères prend fin dès lors que trois joueurs consécutifs choisissent de "Passer" (à l'exception du premier tour de table si personne n'a encore enchéri, auquel cas la donne est annulée sans être jouée). La plus haute enchère devient le contrat final à réaliser. Au sein du partenariat victorieux, le joueur ayant annoncé en premier la dénomination du contrat est désigné "déclarant".
+\paragraph{Le jeu de la carte}
+Le joueur situé à gauche du Déclarant joue la première carte (l'entame). Après cette entame, le partenaire du Déclarant (le "Mort") expose ses treize cartes sur la table. Le Déclarant choisit alors les cartes à jouer pour lui-même et pour le Mort.
 
-\paragraph{Phase 2 : Le jeu de la carte}
-\mbox{}\\
-Le joueur situé immédiatement à la gauche du déclarant entame, c'est-à-dire qu'il pose la toute première carte du premier pli. 
+Les règles de jeu imposent aux joueurs de "fournir", c'est-à-dire de jouer une carte de la couleur demandée s'ils en possèdent une. S'ils n'en ont pas, ils peuvent soit "couper" en jouant une carte d'atout, soit "se défausser" avec une carte d'une autre couleur. Le pli est remporté par le plus fort atout joué, ou, par défaut, par la plus forte carte de la couleur demandée. Le gagnant du pli obtient la main pour l'entame suivante.
 
-À cet instant précis, le partenaire du déclarant, appelé le "mort", étale l'intégralité de sa main face visible sur la table. Le déclarant manipulera par la suite à la fois ses propres cartes et celles du mort. 
+\textit{Exemple de pli (atout Cœur) :} Ouest entame avec l'As de Pique ($A\spadesuit$). Nord (le Mort) fournit le $3\spadesuit$. Est fournit le Valet de Pique ($V\spadesuit$). Sud, ne possédant plus de Pique, coupe avec le $2\heartsuit$. Sud remporte le pli grâce à l'atout.
 
-Le jeu de la carte obéit à l'obligation stricte de "fournir" : chaque joueur doit jouer une carte de la couleur appelée lors de l'entame s'il en a les moyens. 
+\paragraph{Conseils stratégiques}
+L'évaluation heuristique des actions repose en général sur deux concepts classiques du Bridge :
+\begin{enumerate}
+    \item \textbf{L'élimination des atouts :} Le Déclarant cherche souvent à épuiser les atouts adverses en début de partie pour protéger ses propres cartes maîtresses dans les autres couleurs.
+    \item \textbf{L'affranchissement :} Jouer de manière répétée une couleur longue force les adversaires à épuiser leurs cartes correspondantes. Les petites cartes de cette couleur finissent alors par devenir actives pour remporter des plis.
+\end{enumerate}
 
-Dans l'éventualité où il ne possède aucune carte de cette couleur, le joueur a deux options : "couper" en jouant un atout (qui gagne le pli sur n'importe quelle carte d'une autre couleur), ou "se défausser" en jouant une autre couleur (qui ne remportera pas le pli). 
+\paragraph{Score et vulnérabilité}
+Le score est comptabilisé à l'issue des treize plis. Les points varient selon l'état de vulnérabilité de l'équipe, un paramètre cyclique qui augmente les primes mais aggrave les pénalités de chute. Le calcul se divise en quatre catégories :
 
-Celui qui remporte le pli, soit par le plus fort atout, soit par la plus forte carte de la couleur d'entame, obtient le privilège (et l'obligation) d'entamer pour le pli suivant. Ce cycle se répète jusqu'à l'épuisement des treize plis.
-
-\paragraph{Exemple concret d'un pli et notations}
-\mbox{}\\
-La notation standard d'une carte associe sa valeur à son symbole de couleur : $\spadesuit$A désigne l'As de Pique, $\heartsuit$K le Roi de Cœur, $\diamondsuit$2 le Deux de Carreau. Les enchères sont notées par leur niveau suivi de leur dénomination (ex. : 4$\spadesuit$ = quatre Piques), et les actions spéciales par X (Contre) et XX (Surcontre).
-
-Supposons que le contrat final soit 4$\spadesuit$ par le joueur Sud, l'atout est donc le Pique.
-
-Ouest joue la carte qui entame, par exemple le Roi de cœur (noté $\heartsuit$K). 
-
-Nord (qui est le mort) possède le 3 de cœur ($\heartsuit$3), qu'il vient de poser sous l'ordre du déclarant. Est possède l'As de cœur ($\heartsuit$A) et le pose à son tour. 
-
-Sud regarde sa propre main, constate qu'il n'a aucun cœur, et utilise donc son droit de couper avec un faible atout : le 2 de Pique ($\spadesuit$2). 
-
-Dans cette situation, bien que $\heartsuit$A soit la plus haute carte fournie dans la couleur jouée, c'est Sud qui remporte le pli car il a fait usage de la couleur préalablement définie comme atout.
-
-\paragraph{La notion fondamentale de Vulnérabilité}
-\mbox{}\\
-Avant d'aborder le décompte exact des points, il est indispensable d'expliciter cette mécanique de "vulnérabilité" qui dicte la prise de décision. Au Bridge, chaque donne est jouée dans un état de risque et de récompense préalablement documenté. Une équipe peut être définie comme "vulnérable" (souvent représentée par la couleur rouge sur le matériel physique) ou "non-vulnérable" (représentée en vert). Lorsqu'une paire est vulnérable, les enjeux mathématiques sont grandement exacerbés : les primes qui lui sont accordées en cas de réussite de gros contrats (Manche, Chelem) sont largement gonflées, mais son exposition au danger y est impitoyable, car la moindre pénalité pour un contrat échoué subit une forte majoration. Ce paramètre tournant force les joueurs à adapter dynamiquement leur agressivité lors des enchères. L'état de vulnérabilité tourne de façon cyclique à chaque donne (par exemple : personne n'est vulnérable, puis Nord-Sud uniquement, puis Est-Ouest, et enfin les deux équipes simultanément).
-
-\paragraph{Fin de partie, calcul du score exact et variantes}
-\mbox{}\\
-À l'issue des treize plis, on dresse un décompte comptable très rigoureux séparé en plusieurs composantes. Afin d'être lisible, le calcul obéit à l'architecture suivante :
-
-\textbf{1. Les points de levées (si le contrat est réussi) :} La première composante du score est accordée à l'équipe déclarante uniquement si le contrat est respecté. Chaque pli remporté au-delà de la base de six rapporte un nombre de points dépendant de l'atout. Les atouts mineurs (Trèfle et Carreau) rapportent 20 points par pli. Les atouts majeurs (Cœur et Pique) rapportent 30 points. À Sans-Atout, la première levée vaut 40 points et les suivantes 30 points.
+\textbf{1. Points de levées :} Obtenus lorsque le contrat est réussi. Les couleurs mineures ($\clubsuit$, $\diamondsuit$) valent 20 points par levée gagnante. Les couleurs majeures ($\heartsuit$, $\spadesuit$) rapportent 30 points. Le contrat Sans-Atout rapporte 40 points pour la première levée, puis 30 points pour les suivantes.
 \vspace{0.2cm}
 
-\textbf{2. Les primes de Manche et de Partielle :} Tout dépend de la barre fatidique des 100 points de levées. Si ce seuil n'est pas atteint par le contrat, l'équipe marque une « partielle », s'octroyant un bonus fixe de 50 points. Si le contrat totalise au moins 100 points (par exemple 4 Piques, valant 4x30 = 120 points), l'équipe remporte une « manche ». Ce succès offre un grand bonus : 300 points si l'équipe est non-vulnérable, et 500 points si elle l'est.
+\textbf{2. Primes de Manche et Partielle :} Une manche est atteinte si les points de levées atteignent ou dépassent 100. La prime de manche est de 300 points (500 points en vulnérable). Dans le cas contraire, une prime de "partielle" de 50 points est attribuée.
 \vspace{0.2cm}
 
-\textbf{3. Les primes de Chelem :} S'engager aux enchères à remporter douze plis (Petit Chelem) ou l'intégralité des treize plis (Grand Chelem) rajoute d'immenses primes supplémentaires. Leur valeur s'échelonne de 500 à 1500 points selon l'état de vulnérabilité.
+\textbf{3. Primes de Chelem :} Un contrat demandant 12 plis (Petit Chelem) ou 13 plis (Grand Chelem) permet de marquer des primes importantes, allant de 500 à 1500 points.
 \vspace{0.2cm}
 
-\textbf{4. Les pénalités de chute (si le contrat échoue) :} Si le déclarant ne remporte pas le nombre de plis annoncés, l'équipe en défense récolte des pénalités strictes. Chaque pli manquant coûte 50 points si le camp déclarant est non-vulnérable, et 100 points s'il est vulnérable.
+\textbf{4. Pénalités de chute :} Si le contrat échoue, l'équipe en défense marque des points. La pénalité s'élève à 50 points par levée manquante pour une équipe non-vulnérable (100 si vulnérable), et augmente fortement si le contrat a été contré.
 \vspace{0.2cm}
 
-\textbf{5. L'impact des Contres et Surcontres :} Ces montants de gains comme de chutes sont drastiquement altérés si le contrat a été contré pendant les enchères. Un contre double purement les points de levées, tandis qu'un surcontre les quadruple. Concernant les pénalités de chute, le barème devient très strict et non-linéaire. Pour une équipe non-vulnérable contrée, la première levée manquante coûte 100 points, les deuxième et troisième coûtent 200 points chacune, et les suivantes 300 points. Pour une équipe vulnérable contrée, la première pénalité s'élève à 200 points, et toutes les levées manquantes suivantes valent 300 points chacune. En cas de surcontre, l'intégralité de ces pénalités de chute est strictement multipliée par deux (soit 400 points puis 600 points la chute en zone vulnérable).
-\vspace{0.2cm}
+Le format \textit{Chicago}, modélisé dans ce projet, limite le match à un bloc de quatre donnes. Les égalités strictes y restent possibles et sont gérées par le programme sans nécessiter de règles de départage complexes supplémentaires.
 
-\textbf{Déroulement d'une partie (Variante Chicago) :} Une partie classique se structure en plusieurs donnes. Dans la variante Chicago étudiée, un match se compose de quatre donnes séquentielles garantissant une rotation équitable du statut de vulnérabilité. L'équipe totalisant le plus grand nombre de points cumulés l'emporte. D'autres variantes majeures existent : le \textit{Rubber Bridge}, où l'on joue jusqu'à ce qu'une équipe remporte deux manches, et le \textit{Bridge Duplicate}, format des tournois officiels où toutes les tables disputent les mêmes donnes afin d'éliminer le facteur chance. Un match nul est mathématiquement possible en Chicago (les scores étant des entiers positifs discrets, une égalité reste envisageable sur les quatre donnes), mais demeure rarissime en pratique.
+\subsection{Complexité inhérente du jeu}
 
-\paragraph{Notions stratégiques élémentaires}
-\mbox{}\\
-Connaître les règles ne préfigure pas la maîtrise. Au cœur des recommandations du "bien jouer", on retrouve par exemple la technique de "l'impasse", consistant à jouer une carte faible vers une suite honorifique incomplète dans l'espoir de piéger un Roi adverse mal positionné. 
+L'évaluation de la difficulté informatique du Bridge suppose de chiffrer précisément son espace d'états. Cette notion de "complexité du jeu" (liée à la combinatoire mathématique inhérente) doit être distinguée de la "complexité algorithmique" de l'implémentation logicielle.
 
-Le "décompte du plan de jeu" permet au déclarant de sécuriser un nombre cible de levées ("levers ses gagnantes certaines") tandis qu'une stratégie défensive se fonde souvent sur la construction d'une longue couleur capable de générer des plis "supplémentaires" une fois les atouts adverses épuisés.
-
-\subsection{Complexité du jeu}
-
-Le but de cette section est de chiffrer l'espace d'état intrinsèque au Bridge, rendant tangible son inaccessibilité pour les algorithmes aveugles. Il convient de ne pas confondre cette "complexité du jeu" (les limites mathématiques du problème théorique) avec la "complexité algorithmique" de l'implémentation logicielle (coût temporel et spatial des fonctions de tirage ou de recherche qui seront abordées dans un chapitre ultérieur)~\cite{frank1998}.
-
-\paragraph{Taille de l'Espace des Distributions}
-\mbox{}\\
-La difficulté inaugurale du Bridge réside dans le nombre vertigineux de donnes initiales possibles. Le calcul découle du coefficient multinomial, répartissant 52 cartes uniques entre 4 mains de 13 cartes chacune. Le nombre exact est donné par la formule :
+\paragraph{Taille statique de l'espace des donnes possibles}
+L'étendue combinatoire initiale dépend des distributions possibles des 52 cartes entre les 4 joueurs. Ce calcul prend la forme d'un coefficient multinomial :
 \[
-\text{Mains} = \frac{52!}{13! \times 13! \times 13! \times 13!} = 53\,644\,737\,765\,488\,792\,839\,237\,440\,000 \approx 5,36 \times 10^{28}
+ \frac{52!}{13! \times 13! \times 13! \times 13!} = 53\,644\,737\,765\,488\,792\,839\,237\,440\,000 \approx 5{,}36 \times 10^{28} 
 \]
+À des fins d'illustration matérielle, un ordinateur analysant un milliard de donnes par seconde nécessiterait environ $1{,}7 \times 10^{12}$ années pour parcourir l'espace complet. La résolution exhaustive par base de données tabulée (\textit{tablebases} aux échecs) est donc inenvisageable.
 
-À titre de perspective pédagogique : si un super-calculateur générait un milliard de distributions par seconde sans s'arrêter, il réclamerait plus d'un milliard et demi de siècles pour épuiser silencieusement toutes les allocations aléatoires possibles. Ce colossal facteur de distribution détruit intrinsèquement la possibilité d'adopter des règles codifiées statiques pour "toutes les situations", contrairement à certaines fins de parties d'Echecs (où des tables complètes, les "tablebases" de Syzygy, couvrent exhaustivement toutes les positions à 7 pièces ou moins comptant pourtant "seulement" $4 \cdot 10^{14}$ états probables).
+\paragraph{Profondeur d'arbre et information asymétrique}
+Le facteur de branchement au premier pli est de treize. Bien que l'obligation de fournir réduise ce nombre par la suite, le jeu de la carte complet engendre un arbre décisionnel comprenant entre $10^{24}$ et $10^{44}$ états terminaux.
 
-\paragraph{L'Arbre de Décision du Jeu de la Carte}
-\mbox{}\\
-Il est impératif d'évaluer le facteur de branchement (le nombre de coups licites offerts à chaque rotation). Au premier tour d'une donne, le premier à jouer peut entamer la carte de son choix parmi 13. 
-
-Le suivant doit répondre sous le commandement impératif de la couleur demandée (restreignant drastiquement son propre arbre). 
-
-En moyenne, le facteur effectif de branchement descend très significativement tout au long des $4 \times 13 = 52$ couches de l'arbre. 
-
-Le nombre d’exécutions possibles d’une seule et unique donne précise au "Jeu de la carte" est généralement évalué aux alentours de $10^{24}$ \textit{feuilles ou séquences}, voire jusqu'à $10^{44}$ lorsque les contraintes d'obligation sont lâches.
-
-\paragraph{Complexité et Information Incomplète}
-\mbox{}\\
-Néanmoins, la métrique précédente évalue simplement "ce qui résulte d'une disposition où tous les joueurs voient toutes les cartes des autres faces visibles" (Jeu dit à Information Parfaite). 
-
-L'ultime rempart mathématique au calcul intégral du Bridge réside dans l'imperfection de l'information. Lorsqu'un joueur humain ou synthétique s'élance à la phase "1.2", au tout premier pli, la distribution adverse est opaque. Son raisonnement ne résout pas $1$ arbre de $10^{24}$ positions, mais doit affronter un "Ensemble d'informations". 
-
-En ignorant la main du mort à son premier tour, notre entameur observe 13 cartes réelles. Les 39 restantes sont mystérieusement fragmentées en $10^{16}$ manières différentes à travers les 3 joueurs restants (le calcul multinomial $39! / (13!)^3$). 
-
-L'algorithme de jeu affronte par conséquent un problème combinatoire à deux strates : l'immensité de l'arbre d'exécution emboîté dans l'explosion quantitative des distributions cachées. 
-
-Résoudre précisément cet espace pour déterminer la stratégie gagnologique parfaite a été estimé non-P et réclamant des approches palliatives telles que la méthode heuristique de Monte Carlo, expliquant qu'à date, bien que dominant, l'ordinateur ne détient techniquement toujours pas une résolution "faillible ou démontrée mathématiquement" du Bridge universel~\cite{ginsberg1999}. 
+L'obstacle principal de la résolution informatisée demeure l'information cachée. Ayant connaissance de treize cartes, le joueur ignore de quelle manière les 39 cartes restantes sont réparties, ce qui implique environ $39! / (13!)^3 \approx 10^{16}$ configurations probables. Résoudre un arbre décisionnel standard face à tant d'inconnues exigerait de déployer la recherche pour chaque distribution supposée. C'est cette asymétrie d'information qui justifie le recours aux approches heuristiques par échantillonnage~\cite{frank1998}, et qui explique l'absence à ce jour de solveur exact pour le Bridge.
 
 
 
@@ -262,10 +205,146 @@ Résoudre précisément cet espace pour déterminer la stratégie gagnologique p
 % - Les tests doivent être plus développés textuellement (expliquer comment on a testé).
 % ATTENTES RAPPORT FINAL : deux fonctionnalités réalisées (détaillez jusqu’au bout).
 
-\subsection{Fonctionnalité 1 : [À définir, ex: Le système de sauvegarde / réseau]}
-% Détailler : concept -> intégration archi -> tests textuels
+\subsection{Fonctionnalité 1 : Système de persistance (F21--F25)}
 
-\subsection{Fonctionnalité 2 : [À définir, ex: Le moteur d'enchères ou CLI dynamique]}
+\subsubsection{Fiche d'identité du besoin}
+\begin{itemize}
+    \item \textbf{Développeur responsable :} Joah Emy.
+    \item \textbf{Date de rendu effectif :} Semaine 7.
+    \item \textbf{Classification :} Fonctionnel.
+    \item \textbf{Dépendances directes :} F2 (Configuration, pour lire la balise \texttt{[settings]}), F6/F11 (Moteur de de jeu fournissant la structure \texttt{game\_t}), utilitaire de formatage de texte abstrait.
+    \item \textbf{Dépendance inversée (Impact) :} F4 (Analyseur de commandes CLI nécessitant d'appeler les routines \texttt{save} et \texttt{load}).
+\end{itemize}
+
+\subsubsection{Explication du besoin et découpage en sous-besoins}
+Le système de persistance permet aux utilisateurs de sauvegarder l'état atomique d'une partie et de la reprendre ultérieurement. La spécification exige formellement un format texte ASCII pur et lisible, capable de résister à la corruption manuelle. 
+Afin de structurer le développement, l'exigence F21 a été segmentée en sous-besoins explicites conformes au cahier des charges initial :
+\begin{itemize}
+    \item \textbf{F22 (Gestion des commentaires) :} Le système doit ignorer toute ligne commençant par \texttt{\#} ainsi que les blocs délimités par \texttt{\{} et \texttt{\}}.
+    \item \textbf{F23 (État de la configuration) :} Une section \texttt{[settings]} sauvegarde les paramètres volatiles de la partie (ex: \texttt{blitz=false}, \texttt{random-seed=1774324528}).
+    \item \textbf{F24 (État du jeu) :} Une section \texttt{[game]} sauvegarde la donne (les 4 mains initiales), le donneur, la vulnérabilité actuelle, la phase en cours (\texttt{bidding} ou \texttt{playing}), la séquence complète des enchères et les plis déjà ramassés. L'ordre de ces éléments est standardisé.
+    \item \textbf{F25 (Historique et rapport) :} Une section \texttt{[history]} agissant comme rapport humain final de la donne sous forme de grille et de tableau d'enchères.
+\end{itemize}
+
+\subsubsection{Choix d'implémentation et algorithmes}
+
+Pour répondre à l'exigence de lisibilité humaine sans utiliser de bibliothèques tierces, le format retenu divise le fichier en balises explicites. Le Listing~\ref{lst:format_save} illustre une extraction partielle d'un fichier de sauvegarde généré par le moteur.
+
+\begin{listing}[htbp]
+\begin{minted}[fontsize=\small, frame=lines, bgcolor=gray!10]{text}
+{ Generated by Bridge-C }
+[settings]
+blitz=false
+random-seed=1774324528
+
+[game]
+North
+North
+ S: Q J 10 8
+ H: 9 7 4 3
+ ...
+Dealer: West
+Vulnerability: EW
+Phase: playing
+Bidding: P P P 4H P P P
+Contract: 4H / South
+Doubled: no
+Tricks-NS: 4
+Tricks-EW: 2
+Dummy: North / visible
+
+[history]
+1. 4H               S: Q J 10 8        EW Vuln
+...
+\end{minted}
+\caption{Exemple tronqué du format de fichier ASCII généré par \texttt{save\_to\_file()}}
+\label{lst:format_save}
+\end{listing}
+
+La principale difficulté de ce besoin a consisté à concevoir un parseur de lecture infaillible. Le besoin F21 stipule qu'aucun crash n'est toléré face à un fichier corrompu. L'utilisation basique de fonctions standards comme \texttt{fscanf} s'est relevée trop dangereuse (risques de \textit{buffer overflow} ou d'états incohérents silencieux).
+La décision a donc été de concevoir une \textbf{Machine à États Finis} lisant le flux ligne par ligne et s'assurant de la légitimité de la transition en cours (cf. Listing~\ref{lst:parse_state}).
+
+\begin{listing}[htbp]
+\begin{minted}[fontsize=\small, frame=lines]{c}
+bool load_from_file (game_t *state, const char *filename) {
+  /* ... initialisations ... */
+  char line[256];
+  while (fgets (line, sizeof (line), f)) {
+    if (!sanitize_line (line, &ctx))
+      continue; /* Ignore les commentaires F22 */
+
+    /* Transition de section majeure (ex: [game]) */
+    if (line[0] == '[') {
+      if (strcmp (line, "[game]") == 0) ctx.current_section = SECTION_GAME;
+      /* ... autres sections ... */
+      continue;
+    }
+
+    /* Aiguillage vers les sous-machines à états selon la section */
+    switch (ctx.current_section) {
+      case SECTION_GAME:
+        if (!parse_game_line (&tmp_state, line, &game_ctx, ctx.line_num))
+          success = false; /* Enregistre l'erreur, mais continue l'exécution */
+        break;
+      /* ... gestion de l'historique et des settings ... */
+    }
+  }
+  
+  /* ... validations finales de terminaison ... */
+  if (success) {
+      if (game_ctx.state != GAME_STATE_EXPECT_OPTIONAL && 
+          game_ctx.state != GAME_STATE_EXPECT_CONTRACT) {
+          success = false; /* Rejet: l'état terminal n'est pas cohérent */
+      }
+  }
+  /* ... commit atomique sur 'state' si succès ... */
+}
+\end{minted}
+\caption{Cœur de la boucle principale du parseur (Implémentation de la FSM)}
+\label{lst:parse_state}
+\end{listing}
+
+Comme le montre le Listing~\ref{lst:parse_state}, chaque ligne intercepte un état propre à la spécification F24. La robustesse inhérente de la machine d'état (qui assigne \texttt{success = false} sans faire crasher brutalement le programme) s'étend à ses conditions de validation à la toute fin du fichier. Le parseur accepte rigoureusement deux états de fermeture valides. L'état final classique est \texttt{GAME\_STATE\_EXPECT\_OPTIONAL}. Cependant, si la partie capturée est en pleine séquence d'enchères (\texttt{Phase: bidding}), le fichier s'interrompt prématurément avant la ligne de contrat. C'est l'état \texttt{GAME\_STATE\_EXPECT\_CONTRACT} qui est alors bloqué et intercepté comme un véritable point d'arrêt légal par le contrôleur (ligne 1354 du code source réel), garantissant le chargement partiel.
+
+\subsubsection{Intégration architecturale et Interface publique}
+
+D'un point de vue architectural, le système de persistance appartient rigoureusement au module \textbf{Core}. Il n'hérite d'aucune dépendance vers les modules transversaux comme l'IA ou le Réseau, et se contente de manipuler la structure fondamentale \texttt{game\_t}. 
+
+Le prototype de l'interface publique a été volontairement minimisé pour encapsuler totalement l'implémentation (voir Listing~\ref{lst:save_header}).
+
+\begin{listing}[htbp]
+\begin{minted}[fontsize=\small, frame=lines]{c}
+#ifndef SAVE_H
+#define SAVE_H
+
+#include "game.h"
+#include <stdbool.h>
+
+/**
+ * @brief Sérialise l'état atomique dans un fichier.
+ * @param state Référence read-only (garantit aucune mutation).
+ */
+bool save_to_file (const game_t *state, const char *filename);
+
+/**
+ * @brief Recharge l'état. Retourne false en cas de fichier invalide.
+ */
+bool load_from_file (game_t *state, const char *filename);
+
+#endif /* SAVE_H */
+\end{minted}
+\caption{Interface publique exposée par le \textit{header} \texttt{save.h}}
+\label{lst:save_header}
+\end{listing}
+
+\subsubsection{Stratégie de validation}
+Afin de garantir la stabilité de cette brique particulièrement critique, le comportement a été audité à l'aide de tests fonctionnels automatisés propulsés par la bibliothèque open-source GoogleTest~\cite{googletest}. 
+\begin{enumerate}
+    \item \textbf{Ciblage unitaire basique (\texttt{test\_save.cpp}) :} Inspection brute des chaînes de caractères écrites par le module pour vérifier la stricte conformité ASCII demandée par le format (pas de sections manquantes, gestion des cas limites).
+    \item \textbf{Ciblage d'intégration (Round-Trip) :} La validation garantit la formule mathématique d'idempotence \texttt{game == load(save(game))}. Un comparateur dédié (\texttt{GameEquals()}) navigue récursivement dans les propriétés de la structure initiale et de l'état rechargé pour attester de la copie parfaite des mains et des historiques, écartant ainsi d'éventuelles "fuites de mémoire" ou données non-initialisées (défaillances initialement révélées en intégration continue via Valgrind). 
+\end{enumerate}
+
+\subsection{Fonctionnalité 2 :}
 % Détailler : concept -> intégration archi -> tests textuels
 
 
