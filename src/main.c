@@ -6,7 +6,7 @@
 
 #include "core/random.h"
 #include "ui/cli/cli.h"
-#include "ui/cli/config.h"
+#include "ui/gui/gui.h"
 #include "ui/utils/utils.h"
 
 void
@@ -164,8 +164,7 @@ main (int argc, char *argv[])
 
   if (config.gui)
     {
-      printf ("GUI is not implemented yet.\n");
-      return EXIT_SUCCESS;
+      return launch_gui (&config);
     }
 
   if (config.server_port > 0 || config.daemon)
