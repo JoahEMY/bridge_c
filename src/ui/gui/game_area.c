@@ -21,16 +21,17 @@ clear_container (GtkWidget *container)
 }
 
 void
-update_hands_display (GtkWidget *grid, game_t *game)
+update_game_display (GtkWidget *grid, game_t *game)
 {
   clear_container (grid);
+  set_fold_area (grid, game);
   set_north_hand (grid, game);
   set_west_hand (grid, game);
   set_east_hand (grid, game);
   set_south_hand (grid, game);
 }
 
-static void
+void
 on_card_pressed (GtkGestureClick *gesture, int n_press, double x, double y,
                  gpointer card_data)
 {
@@ -50,7 +51,7 @@ on_card_pressed (GtkGestureClick *gesture, int n_press, double x, double y,
     }
   else
     {
-      update_hands_display (data->grid, data->game);
+      update_game_display (data->grid, data->game);
     }
 }
 
@@ -164,20 +165,9 @@ set_south_hand (GtkWidget *grid, game_t *game)
 }
 
 void
-set_game_area (GtkWidget *layout, game_t *game)
+set_fold_area (GtkWidget *grid, game_t *game)
 {
-  GtkWidget *game_area = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
-  gtk_widget_add_css_class (game_area, "game-area"); // Le fond vert
-  gtk_widget_set_hexpand (game_area,
-                          TRUE); // Elle prend toute la place restante
-  gtk_box_append (GTK_BOX (layout), game_area);
-
-  // On remet ta grille au milieu de la zone de jeu
-  GtkWidget *grid = gtk_grid_new ();
-  gtk_widget_set_halign (grid, GTK_ALIGN_CENTER);
-  gtk_widget_set_valign (grid, GTK_ALIGN_CENTER);
-  gtk_box_append (GTK_BOX (game_area), grid);
-
+  (void)game;
   GtkWidget *center_pile = gtk_grid_new ();
   gtk_widget_add_css_class (center_pile, "center-pile");
   gtk_widget_set_margin_start (center_pile, 60);
@@ -186,6 +176,52 @@ set_game_area (GtkWidget *layout, game_t *game)
   gtk_widget_set_margin_bottom (center_pile, 60);
   gtk_grid_attach (GTK_GRID (grid), center_pile, 1, 1, 1, 1);
 
+  for (int i = NORTH; i <= WEST; i++)
+    {
+      GtkWidget *card_slot;
+      if (i == NORTH || i == SOUTH)
+        {
+          card_slot = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+        }
+      else
+        {
+          card_slot = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+        }
+      gtk_widget_set_halign (card_slot, GTK_ALIGN_CENTER);
+
+      int col[] = { 1, 2, 1, 0 };
+      int row[] = { 0, 1, 2, 1 };
+
+      color_t suit = game->current_trick.cards[i].color;
+      value_t value = game->current_trick.cards[i].value;
+      GtkWidget *card = create_card_from_png (get_suit_full_name (suit),
+                                              value_to_string (value));
+
+      gtk_box_append (GTK_BOX (card_slot), card);
+
+      gtk_grid_attach (GTK_GRID (center_pile), card_slot, col[i], row[i], 1,
+                       1);
+    }
+}
+
+void
+set_game_area (GtkWidget *layout, game_t *game)
+{
+  GtkWidget *game_area = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  gtk_widget_add_css_class (game_area, "game-area"); // Le fond vert
+  gtk_widget_set_hexpand (game_area,
+                          TRUE); // Elle prend toute la place restante
+  gtk_box_append (GTK_BOX (layout), game_area);
+
+  game->phase = PHASE_PLAY;
+  game->current_player = SOUTH;
+
+  // On remet ta grille au milieu de la zone de jeu
+  GtkWidget *grid = gtk_grid_new ();
+  gtk_widget_set_halign (grid, GTK_ALIGN_CENTER);
+  gtk_widget_set_valign (grid, GTK_ALIGN_CENTER);
+  gtk_box_append (GTK_BOX (game_area), grid);
+
   // Création des zones (Placeholders pour les mains)
-  update_hands_display (grid, game);
+  update_game_display (grid, game);
 }
