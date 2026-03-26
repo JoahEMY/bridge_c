@@ -19,6 +19,18 @@
 
 // F38
 /**
+ * @struct client_t
+ * @brief a stocking structure for server for communicate to client
+ */
+typedef struct client
+{
+  int ID;
+  struct sockaddr* addr;
+  int FD;
+}client_t; 
+
+
+/**
  * @brief launch a server with a user defined TCP port.
  * @param port the TCP port the server will use
  * @param server_name the server name which will be broadcasted
@@ -40,25 +52,25 @@ void net_server_stop (int socket_tcp, int socket_udp);
  * not implemented)
  * @return a control integer for error,
  */
-int net_server_game_start (sockaddr_in client_ip[4]);
+int net_server_game_start (struct sockaddr_in client_ip[4]);
 /**
  * @brief send the player list to a client who asked
  * @param client_ip address of the asking client
  * @return a control integer for error,
  */
-int net_players_list (sockaddr_in client_ip);
+int net_players_list (struct sockaddr_in client_ip);
 /**
  * @brief send scoreboard to asking client
  * @param client_ip address of the asking client
  * @return a control integer for error,
  */
-int net_scoreboard (sockaddr_in client_ip);
+int net_scoreboard (struct sockaddr_in client_ip);
 /**
  * @brief send server status to asking client
  * @param client_ip address of the asking client
  * @return a control integer for error,
  */
-int net_server_status (sockaddr_in client_ip);
+int net_server_status (struct sockaddr_in client_ip);
 
 // F40
 /**
@@ -66,19 +78,19 @@ int net_server_status (sockaddr_in client_ip);
  * @param client_ip address of the receiver client
  * @return a control integer for error,
  */
-int net_transmit_invitation (sockaddr_in client_ip);
+int net_transmit_invitation (struct sockaddr_in client_ip);
 /**
  * @brief send player record to asking client
  * @param client_ip address of the asking client
  * @return a control integer for error,
  */
-int net_send_player_history (sockaddr_in client_ip);
+int net_send_player_history (struct sockaddr_in client_ip);
 /**
  * @brief send scoreboard to asking client
  * @param client_ip address of the asking client
  * @return a control integer for error,
  */
-int net_transmit_invit_answer (sockaddr_in client_ip);
+int net_transmit_invit_answer (struct sockaddr_in client_ip);
 /**
  * @brief change the status of a client
  * @param ID Id of the client
@@ -94,7 +106,7 @@ int net_set_status (int ID);
  * it's a total new value
  * @return a control integer for file error,
  */
-void net_update_player_history (sockaddr_in client_ip, char *arg, int value,
+void net_update_player_history (struct sockaddr_in client_ip, char *arg, int value,
                                 bool incremente);
 
 /*TODO in main and others :

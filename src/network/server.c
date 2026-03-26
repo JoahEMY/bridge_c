@@ -1,8 +1,8 @@
 /**
- * @file server.h
+ * @file server.c
  * @brief function relative to hosting a game
  */
-
+#include "../../include/network/server.h"
 #include <arpa/inet.h>
 #include <asm-generic/socket.h>
 #include <netdb.h>
@@ -17,6 +17,39 @@
 #include <unistd.h>
 
 // F38
+/**
+ * @brief shutdown all client, size is defined by client_max
+ */
+void
+shutdown_client (client_t* client, int size)
+{
+  for(int i=0;i<size;i++){
+    if(client[i].ID != -1)
+    {
+      shutdown(client[i].FD, SHUT_RDWR);
+      client[i].ID = -1;
+      close(client[i].FD); 
+    }  
+  } 
+} 
+
+/**
+ * @brief local set of instruction for create new client
+ */
+void
+new_client(client_t* client,struct sockaddr* addr,int fd, int size)
+{
+  for(int i=0;i<size;i++)
+  {
+    if(client[i].ID != -1)
+    { 
+      client[i].ID = i;
+      client[i].addr = addr;
+      client[i].FD = fd;
+      break;
+    }    
+  }  
+} 
 
 void
 net_server_stop (int socket_tcp, int socket_udp)
@@ -28,11 +61,18 @@ net_server_stop (int socket_tcp, int socket_udp)
 int
 net_server_start (uint16_t port, char *server_name)
 {
-  int tcp_s, udp_s, connec, ret, yes = 1, bcast = 1;
+  int tcp_s, udp_s, connec, ret,count_client = 0, yes = 1, bcast = 1;
   socklen_t len;
   fd_set read_fds;
   struct sockaddr_in server_addr, client_addr, broadcast_addr;
   struct timeval timeout;
+  int client_max = 10;
+  client_t client[client_max];
+  //pour configurer les clients à "personne", représenter par -1
+  for(int i;i<client_max;i++)
+  {
+    client[i].ID = -1;  
+  }    
 
   // create a tcp socket
   tcp_s = socket (AF_INET, SOCK_STREAM, 0);
@@ -91,23 +131,36 @@ net_server_start (uint16_t port, char *server_name)
         {
           ret = sendto (udp_s, server_name, strlen (server_name) + 1, 0,
                         (struct sockaddr *)&client_addr, len);
+          if (ret == -1)
+            return -1;
           ret = sendto (udp_s, char_port, strlen (char_port) + 1, 0,
                         (struct sockaddr *)&client_addr, len);
+          if (ret == -1)
+            return -1;
+
           out_time += 1;
+
         }
       else if (activity > 0 && FD_ISSET (tcp_s, &read_fds))
         {
-          len = sizeof (client_addr);
-          memset (&client_addr, 0, len);
-          connec = accept (tcp_s, (struct sockaddr *)&client_addr, &len);
-          if (connec == -1)
-            return -1;
+          out_time = 0;
+          count_client++;
+          if(count_client < 10)
+          {
+            len = sizeof (client_addr);
+            memset (&client_addr, 0, len);
+            connec = accept (tcp_s, (struct sockaddr *)&client_addr, &len);
+            if (connec == -1) 
+              return -1;
 
-          ret = sendto (tcp_s, "Hello", 5, 0, (struct sockaddr *)&client_addr,
+            new_client(client, (struct sockaddr *)&client_addr, connec, client_max);
+            ret = sendto (tcp_s, "Hello", 5, 0, (struct sockaddr *)&client_addr,
                         len);
+          } 
+          
         }
     }
-  shutdown (connec, SHUT_RDWR);
+  shutdown_client (client, client_max);
   printf ("timeout");
   net_server_stop (tcp_s, udp_s);
 

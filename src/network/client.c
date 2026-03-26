@@ -31,6 +31,15 @@ net_join_server (char *host_ip, uint16_t port)
   server_addr.sin_family = AF_INET;
   server_addr.sin_port = htons (port);
   server_addr.sin_addr.s_addr = inet_addr (host_ip);
+
+  //connect to the server
+  ret = connect(s, (struct sockaddr *)&server_addr, sizeof(server_addr));
+  if(ret == -1)
+    return -1;
+
+  
+
+
 }
 int
 net_server_list ()
