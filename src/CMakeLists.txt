@@ -18,6 +18,8 @@ add_executable(bridge
     main.c
     ui/cli/shell.c
     ui/utils/utils.c
+    network/server.c
+    network/client.c
 )
 
 target_include_directories(bridge PRIVATE

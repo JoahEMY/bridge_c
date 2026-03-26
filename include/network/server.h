@@ -13,7 +13,7 @@
 #include <sys/types.h>
 #include <unistd.h>
 #ifndef SERVER_H
-#define SERVER .H
+#define SERVER_H
 
 // Not definitive network function
 

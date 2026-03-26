@@ -15,7 +15,7 @@
 #include <sys/types.h>
 #include <unistd.h>
 #ifndef CLIENT_H
-#define CLIENT .H
+#define CLIENT_H
 
 // Not definitive network function
 
@@ -36,15 +36,17 @@ int net_server_list ();
 
 /**
  * @brief close the connection with the server and go back to main menu
+ * @param socket socket to send a message
  * @return a control integer for error,
  */
-int net_quit (void);
+int net_quit (int socket);
 
 /**
  * @brief ping the server where you are
+ * @param socket socket to send a message
  * @return a control integer for error,
  */
-int net_ping (void);
+int net_ping (int socket);
 
 // F39
 /**

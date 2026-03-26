@@ -2,7 +2,8 @@
  * @file server.c
  * @brief function relative to hosting a game
  */
-#include "../../include/network/server.h"
+
+#include "network/server.h"
 #include <arpa/inet.h>
 #include <asm-generic/socket.h>
 #include <netdb.h>
@@ -34,7 +35,7 @@ shutdown_client (client_t* client, int size)
 } 
 
 /**
- * @brief local set of instruction for create new client
+ * @brief local set of instruction for create a new client
  */
 void
 new_client(client_t* client,struct sockaddr* addr,int fd, int size)
@@ -61,6 +62,7 @@ net_server_stop (int socket_tcp, int socket_udp)
 int
 net_server_start (uint16_t port, char *server_name)
 {
+  printf("test");
   int tcp_s, udp_s, connec, ret,count_client = 0, yes = 1, bcast = 1;
   socklen_t len;
   fd_set read_fds;
@@ -69,7 +71,7 @@ net_server_start (uint16_t port, char *server_name)
   int client_max = 10;
   client_t client[client_max];
   //pour configurer les clients à "personne", représenter par -1
-  for(int i;i<client_max;i++)
+  for(int i = 0;i<client_max;i++)
   {
     client[i].ID = -1;  
   }    
@@ -93,6 +95,7 @@ net_server_start (uint16_t port, char *server_name)
       printf ("bind error, port maybe already use");
       return -1;
     }
+    
 
   // create a udp socket
   udp_s = socket (AF_INET, SOCK_DGRAM, 0);
@@ -113,7 +116,7 @@ net_server_start (uint16_t port, char *server_name)
   if (ret == -1)
     return -1;
 
-  char *char_port;
+  char *char_port = NULL;
   sprintf (char_port, "%d", port);
 
   int out_time = 0;
@@ -132,11 +135,22 @@ net_server_start (uint16_t port, char *server_name)
           ret = sendto (udp_s, server_name, strlen (server_name) + 1, 0,
                         (struct sockaddr *)&client_addr, len);
           if (ret == -1)
+          {
             return -1;
+          }            
+            ret = sendto (udp_s, " ", 1, 0,
+                        (struct sockaddr *)&client_addr, len);
+          if (ret == -1)
+          {
+            return -1;
+          }
+
           ret = sendto (udp_s, char_port, strlen (char_port) + 1, 0,
                         (struct sockaddr *)&client_addr, len);
           if (ret == -1)
+          {
             return -1;
+          }
 
           out_time += 1;
 
@@ -159,6 +173,33 @@ net_server_start (uint16_t port, char *server_name)
           } 
           
         }
+      else if (activity > 0 && FD_ISSET (client[0].FD, &read_fds)) {
+        char buffer[1024];
+        int ret = recv(client[0].FD, buffer, 1024,0);
+        if(ret <= 0)
+        {
+          close(client[0].FD);
+          client[0].ID = -1;
+        }
+        else
+        {
+          buffer[ret] = '\0';
+          if(strcmp(buffer, "CLIENT: PING"))
+          {
+            printf("%s \n",buffer);
+            send(client[0].FD, "SERVEUR: PONG ", 14, 0);
+            printf("SERVEUR: PONG ");
+          }
+          if(strcmp(buffer, "CLIENT: QUIT"))
+          {
+            buffer[ret] = '\0';
+            printf("%s \n",buffer);
+            send(client[0].FD, "SERVEUR: BYE", 12, 0);
+            printf("SERVER: BYE \n");
+          }
+        }
+
+      }
     }
   shutdown_client (client, client_max);
   printf ("timeout");
@@ -171,22 +212,26 @@ net_server_start (uint16_t port, char *server_name)
 int
 net_server_game_start (struct sockaddr_in client_ip[4])
 {
+  (void) client_ip;
   return 0;
 }
 
 int
 net_players_list (struct sockaddr_in client_ip)
 {
+  (void) client_ip;
   return 0;
 }
 int
 net_scoreboard (struct sockaddr_in client_ip)
 {
+  (void) client_ip;
   return 0;
 }
 int
 net_server_status (struct sockaddr_in client_ip)
 {
+  (void) client_ip;
   return 0;
 }
 
@@ -194,25 +239,31 @@ net_server_status (struct sockaddr_in client_ip)
 int
 net_transmit_invitation (struct sockaddr_in client_ip)
 {
+  (void) client_ip;
   return 0;
 }
 int
 net_send_player_history (struct sockaddr_in client_ip)
 {
+  (void) client_ip;
   return 0;
 }
 int
 net_transmit_invit_answer (struct sockaddr_in client_ip)
 {
+  (void) client_ip;
   return 0;
 }
 int
 net_set_status (int ID)
 {
+  (void) ID;
   return 0;
 }
 void
 net_update_player_history (struct sockaddr_in client_ip, char *arg, int value,
                            bool incremente)
 {
+  (void) client_ip; (void) arg; (void) value;
+  (void) incremente;
 }
