@@ -16,6 +16,7 @@
 \usepackage{amssymb}   % For mathematical symbols
 \usepackage{enumitem}  % To customize lists
 \usepackage{tikz}      % For diagrams
+\usepackage{float}     % For [H] placement
 
 % Colored banners for functional (green) vs non-functional (orange) features
 \newcommand{\funcreq}[1]{%
@@ -41,8 +42,8 @@
 % REPORT INFORMATION
 %------------------------------------------------------------------------------
 
-\title{Implementation of a Bridge Engine\\in C}
-\subtitle{Final Report - Implementation and Results}
+\title{Implémentation d'un Moteur de Bridge\\en C}
+\subtitle{Rapport Final - Implémentation et Résultats}
 \author{Gregory Sola, Kyrian Balavoine, Mathieu Moschetto, Joah Emy}
 
 \begin{document}
@@ -161,11 +162,108 @@ L'obstacle principal de la résolution informatisée demeure l'information cach�
 % ATTENTES RAPPORT FINAL : structures de données employées, algorithmes spécifiques.
 
 \subsection{Modélisation des Données (Bitboards)}
-% Réutiliser ce qui marchait bien (bitboards, state) mais être concis sur les justifications.
+
+La modélisation algorithmique d'une main de Bridge est un facteur déterminant des performances de tout solveur par échantillonnage. Afin d'atteindre des temps de résolution acceptables pour une intelligence artificielle, le classique tableau de structures (objet par objet) a été écarté au profit d'une approche par \textit{Bitboards}~\cite{shannon1950}.
+
+Cette structure de données, historiquement théorisée pour les moteurs d'échecs, encode la présence ou l'absence d'éléments discrets sous la forme de masques binaires. Dans le contexte du Bridge, les opérations les plus fréquentes menées par un algorithme d'exploration (vérifier si un joueur possède une couleur donnée pour fournir, ou retirer la carte jouée) s'exécutent ainsi en un seul cycle CPU via des opérateurs logiques bit-à-bit, conférant à la structure une complexité algorithmique temporelle globale de $\mathcal{O}(1)$.
+
+Notre implémentation, reproduite dans le Listing~\ref{lst:bitboard_struct}, segmente une main complète en quatre entiers non signés de 16 bits (\texttt{uint16\_t}). Chaque entier correspond à une couleur (Trèfle, Carreau, Cœur, Pique). Les 13 bits de poids faible de chaque entier cartographient l'état des cartes du Deux (bit d'index 0) à l'As (bit d'index 12).
+
+\begin{listing}[htbp]
+\begin{minted}[fontsize=\small, frame=lines]{c}
+/** Type de bas niveau pour une couleur (13 bits utiles, 3 inutilisés) */
+typedef uint16_t suit_bitboard_t;
+
+/** Définition algorithmique d'une main optimisée pour le Moteur et l'IA */
+typedef struct hand {
+  suit_bitboard_t suits[4]; /* Index : Trèfle=0, Carreau=1, Cœur=2, Pique=3 */
+} hand_t;
+\end{minted}
+\caption{Définition de la structure \texttt{hand\_t} utilisée par le projet (tiré de \texttt{card.h}).}
+\label{lst:bitboard_struct}
+\end{listing}
+
+Les opérations élémentaires de manipulation de la structure \texttt{hand\_t} reposent exclusivement sur des opérateurs mathématiques \textit{bitwise}. L'algorithme \texttt{hand\_has\_color()} pour vérifier l'existence d'une "chicane" (l'absence totale de cartes dans une couleur permettant de couper en atout) est l'une des vérifications décisionnelles les plus fréquentes du moteur de jeu lors de la validation d'un pli. L'algorithme ne requiert qu'un test d'inégalité stricte avec le masque nul, s'affranchissant totalement des boucles itératives de complexité temporelle $\mathcal{O}(n)$. 
+
+Le comptage final des cartes, exploité lors de l'évaluation heuristique de l'IA (Listing~\ref{lst:bitboard_algos}), fait par ailleurs appel à l'instruction matérielle native \texttt{\_\_builtin\_popcount}. Cette commande bas-niveau inhérente aux processeurs modernes permet de dénombrer instantanément les bits actifs (à~1) d'un entier matériel, constituant une amélioration significative des performances par rapport à un comptage itératif classique bit à bit.
+
+\begin{listing}[htbp]
+\begin{minted}[fontsize=\small, frame=lines]{c}
+/* Algorithme : Retirer une carte jouée de la main — Complexité O(1) */
+void hand_remove_card (hand_t *hand, card_t card) {
+  /* Inverse un bit isolé et simule un masque d'effacement par ET logique */
+  hand->suits[card.color] &= ~((suit_bitboard_t)1 << (card.value - 2));
+}
+
+/* Algorithme : Compter les cartes de la main (Poids de Hamming) — Complexité O(1) */
+int hand_count (const hand_t *hand) {
+  int total = 0;
+  for (int i = 0; i < 4; i++) {
+    total += __builtin_popcount (hand->suits[i]); 
+  }
+  return total;
+}
+\end{minted}
+\caption{Extraits des algorithmes de résolution à l'échelle du bit (tiré de \texttt{card.c}).}
+\label{lst:bitboard_algos}
+\end{listing}
+
+À titre d'exemple d'exécution mathématique de l'algorithme \texttt{hand\_remove\_card}, prenons la situation non-triviale d'un joueur détenant initialement le Roi et l'As de Pique en mémoire (valeurs respectives 13 et 14). Sa matrice de Pique (couleur indexée à 3) s'écrit formellement en binaire \texttt{0001 1000 0000 0000} (les bits d'index 11 et 12 valent 1).
+
+Si le joueur décide de défausser son As, l'opérateur de décalage \texttt{<<} isole la carte voulue de manière interne pour former le masque unitaire temporaire \texttt{0001 0000 0000 0000}.
+L'opérateur tilde de complément à un (\texttt{\~{}}) inverse logiquement tous ces bits afin de préparer la soustraction pure, ce qui donne \texttt{1110 1111 1111 1111}. Enfin, un \texttt{ET} logique (\texttt{\&}) est appliqué avec la valeur source stockée en mémoire pour effacer le bit visé tout en préservant le reste du calque.
+La nouvelle distribution mémorisée du joueur devient instantanément \texttt{0000 1000 0000 0000}, confirmant que seul le Roi est toujours présent.
+
+Un second choix de modélisation unitaire réside dans la génération de la propriété \texttt{id} de la structure \texttt{card\_t}. Calculée à la création par l'opération \texttt{card.id = color * 13 + (value - 2)}, cette projection permet de mapper l'espace bidimensionnel des cartes vers un scalaire unidimensionnel fini de l'intervalle [0--51]. Cet encodage linéaire garantit une indexation directe dans les tableaux de la logique d'affichage ou de stockage sans nécessiter de boucles de recherche.
+
+\subsection{Mécanisme d'Annulation (Undo/Redo)}
+
+L'implémentation de la fonctionnalité de retour arrière repose sur la modélisation de l'état central (\texttt{game\_t}) sous la forme d'une liste doublement chaînée. Les pointeurs \texttt{history} et \texttt{future} permettent de naviguer dans l'historique des états. À chaque action validée, une copie de l'état courant est allouée dynamiquement et rattachée au chaînage. L'algorithme d'annulation (\texttt{game\_undo()}) parcourt cette liste en amont et possède la particularité de passer outre les états automatisés (joués par l'IA) pour repositionner le moteur au tour précédent du joueur humain.
+
+\subsection{Algorithme de Validation d'Enchères (Stateless)}
+
+Le jeu de Bridge impose des règles chronologiques strictes sur la validité d'une déclaration lors de son tour de parole (la notion de niveau, de saut, ou l'utilisation du Contre). Une approche algorithmique naïve aurait consisté à modifier des propriétés dynamiques au sein de l'état central du jeu à chaque annonce pour mémoriser la plus haute enchère. Toutefois, cette approche par mutation d'état (\textit{stateful}) engendre des vulnérabilités logiques sévères, notamment lors de l'annulation d'un coup (la fonctionnalité Undo exigeant alors de défaire ces variables). 
+
+L'algorithme de validation, logé au sein de \texttt{bidding.c}, répond à un paradigme purement fonctionnel (\textit{stateless}) : il s'agit d'une calculatrice n'opérant aucun effet de bord. Il détermine la validité de l'action entrante en analysant l'historique brut des enchères passées en lecture seule.
+
+Le fonctionnement de l'algorithme \texttt{bidding\_is\_valid()} (Listing~\ref{lst:bidding_algo}) s'articule autour d'une recherche linéaire inversée. La fonction parcourt le tableau du plus récent au plus ancien pour identifier deux pivots : la dernière déclaration engageante (\texttt{last\_call}) et la toute dernière action significative hors-Passe (\texttt{last\_active}). 
+
+\begin{listing}[htbp]
+\begin{minted}[fontsize=\small, frame=lines]{c}
+/* Algorithme stateless de validation d'un Contre (Extrait partiel de bidding.c) */
+bool bidding_is_valid (const bid_t *history, int count, bid_t new_bid) {
+  /* ... [Recherche inversée des pointeurs last_active et last_call] ... */
+  
+  /* L'équipe est déduite algorithmiquement par modulo sur l'énumération */
+  int bidder_team = (int)new_bid.bidder % 2; // 0 pour NS, 1 pour EW
+  
+  if (new_bid.type == BID_DOUBLE) {
+    /* Règle n°1 : Le Contre ne s'applique que si la dernière action est une annonce */
+    if (!last_active || last_active->type != BID_CALL) return false;
+    
+    /* Règle n°2 : Ce doit être l'annonce de l'équipe adverse */
+    int caller_team = (int)last_active->bidder % 2;
+    return caller_team != bidder_team;
+  }
+  /* ... [Autres règles d'annulations ou de sur-contres] ... */
+}
+\end{minted}
+\caption{Algorithme de validation par balayage d'historique (sans effets de bord).}
+\label{lst:bidding_algo}
+\end{listing}
+
+Grâce à cette approche, l'action de \textit{Contre} (\texttt{BID\_DOUBLE}) devient une simple déduction mathématique de parité sur les énumérateurs (modulo 2). 
+
+À titre d'exemple d'exécution, supposons une séquence où Nord annonce "1 Pique", Est annonce "Passe", et Sud annonce "Passe". C'est à Ouest de déclarer. S'il tente d'invoquer une action de "Contre", l'algorithme parcourt le tableau \texttt{history} à reculons. Il ignore les deux "Passe" récents. Son pointeur \texttt{last\_active} s'identifie à l'action de Nord (appartenant à l'équipe Nord-Sud, Équipe 0). Ouest appartenant à l'Équipe 1, l'assertion booléenne \texttt{caller\_team != bidder\_team} renvoie \texttt{true}, autorisant l'action. 
+
+Ce mécanisme itératif affiche la complexité temporelle la plus défavorable de tout le moteur lors des enchères, évaluée à $\mathcal{O}(m)$ où $m$ représente la taille de l'historique. L’identification de cette boucle motive la déclaration de la macro de sécurité constante \texttt{BRIDGE\_MAX\_BIDS} à 420. Ce plafond correspond au pire cas théorique d’une séquence d’enchères, décomposé comme suit : 3 passes initiaux, puis 35 annonces possibles ($7 \text{ niveaux} \times 5 \text{ dénominations}$), entrecoupées au maximum de 34 blocs intermédiaires contenant chacun un Contre, un Surcontre et 3 passes avant chaque bloc (soit $3+1+3+1+3 = 11$ enchères par intervalle), et enfin 3 passes finaux de clôture :
+\[
+  3 + 35 + 34 \times 11 + 3 = 415
+\]
+La valeur 420 est retenue par marge de sécurité, garantissant un bornage prédictible de l’exécution et une protection contre tout dépassement de tampon sur l’historique.
 
 \subsection{Intelligence Artificielle}
-% /!\ POINT CRITIQUE DU FEEDBACK : À détailler massivement ! 
-% -> MCTS (Monte Carlo Tree Search), Minimax, ou autres algos spécifiques utilisés pour les enchères / le jeu de la carte.
+% Rédiger ici
 
 
 %------------------------------------------------------------------------------
@@ -181,10 +279,54 @@ L'obstacle principal de la résolution informatisée demeure l'information cach�
 % ATTENTES RAPPORT FINAL : découpage en modules, dépendances, principales interfaces.
 
 \subsection{Vue d'ensemble et Dépendances}
-% Insérer un beau diagramme LISIBLE.
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{architecture_overview.png}
+\caption{Architecture générale du moteur Bridge-C et relations entre modules.}
+\label{fig:architecture}
+\end{figure}
+
+La Figure~\ref{fig:architecture} présente l'architecture modulaire du moteur Bridge-C. Les relations entre composants suivent la notation UML standard :
+\begin{itemize}
+    \item \textbf{Trait pointillé} : Dépendance faible (utilisation temporaire)
+    \item \textbf{Trait plein} : Association durable (communication régulière)
+    \item \textbf{Double flèche} : Délégation (transfert de responsabilité)
+    \item \textbf{Losange plein} : Composition (cycle de vie lié)
+\end{itemize}
 
 \subsection{Module Core (Moteur de Jeu)}
-% Rédiger ici
+
+Le module Core constitue l'orchestrateur central du moteur Bridge-C. Son rôle principal est de maintenir la cohérence de l'état global de la partie, encapsulé dans la structure \texttt{game\_t}. Contrairement au validateur d'enchères \texttt{bidding.c} qui opère de manière purement fonctionnelle (stateless), le contrôleur \texttt{game.c} gère une machine à états responsable des transitions entre les deux phases majeures du Bridge : la phase d'enchères et la phase de jeu de la carte.
+
+\paragraph{Structure centrale \texttt{game\_t}}
+Cette structure agrège l'ensemble des données nécessaires à la représentation d'une partie :
+\begin{itemize}
+    \item \textbf{Joueurs et rotation :} \texttt{player\_list[4]} (les quatre joueurs physiques), \texttt{current\_player} (à qui le tour), \texttt{dealer} (le donneur).
+    \item \textbf{Contexte global :} \texttt{phase} (phase courante), \texttt{vulnerability} (état de vulnérabilité), \texttt{settings} (paramètres du moteur).
+    \item \textbf{Enchères :} \texttt{bids[BRIDGE\_MAX\_BIDS]} (historique des enchères), \texttt{bid\_count} (nombre d'enchères).
+    \item \textbf{Contrat :} \texttt{trump} (couleur d'atout), \texttt{contract\_level} (niveau 1-7), \texttt{declarer} (déclarant), \texttt{dummy} (le mort).
+    \item \textbf{Mains :} \texttt{initial\_hands[4]} (snapshot après distribution, pour rapports et sauvegarde). Les mains courantes sont stockées dans \texttt{player\_list[i].hand}.
+    \item \textbf{Phase de jeu :} \texttt{current\_trick} (pli en cours), \texttt{played\_tricks[13]} (plis terminés), \texttt{played\_trick\_count}.
+    \item \textbf{Historique :} \texttt{history} / \texttt{future} (pointeurs pour navigation Undo/Redo en liste doublement chaînée).
+\end{itemize}
+
+\paragraph{Justification architecturale}
+Ce découpage entre un orchestrateur stateful et des modules de validation stateless permet d'isoler les responsabilités. Le module Core se charge uniquement de la gestion du flux de jeu et délègue les calculs de validité aux sous-modules spécialisés. Cette séparation facilite les tests unitaires (les validateurs peuvent être testés indépendamment) et simplifie l'implémentation du mécanisme Undo/Redo.
+
+\paragraph{Interface principale}
+Le module expose les fonctions suivantes :
+\begin{itemize}
+    \item \texttt{game\_init()} / \texttt{game\_deal()} : Initialise une nouvelle partie et distribue les mains.
+    \item \texttt{game\_play\_card()} / \texttt{game\_add\_bid()} : Points d'entrée pour les actions joueur (jouer une carte ou faire une enchère), avec validation puis mutation de l'état.
+    \item \texttt{game\_is\_legal\_move()} / \texttt{game\_is\_finished()} : Fonctions de requête pour vérifier la légalité d'un coup ou la fin de partie.
+    \item \texttt{game\_undo()} / \texttt{game\_redo()} : Navigation dans l'historique via la liste doublement chaînée d'états.
+    \item \texttt{game\_free()} : Libération de la mémoire allouée (historique inclus).
+\end{itemize}
+
+\paragraph{Lien avec les structures de données}
+L'état \texttt{game\_t} encapsule quatre instances de \texttt{hand\_t} (bitboards 64 bits présentés en Section 2.1), permettant des opérations de validation en $\mathcal{O}(1)$ lors de chaque pli.
 
 \subsection{Module AI (Intelligence Artificielle)}
 % Rédiger ici (Détailler ses interfaces)
@@ -194,9 +336,6 @@ L'obstacle principal de la résolution informatisée demeure l'information cach�
 
 \subsection{Module Network (Réseau)}
 % Rédiger ici
-
-
-%------------------------------------------------------------------------------
 % 4. EXPLICATIONS APPROFONDIES
 %------------------------------------------------------------------------------
 \section{Explications approfondies}
@@ -341,7 +480,7 @@ bool load_from_file (game_t *state, const char *filename);
 Afin de garantir la stabilité de cette brique particulièrement critique, le comportement a été audité à l'aide de tests fonctionnels automatisés propulsés par la bibliothèque open-source GoogleTest~\cite{googletest}. 
 \begin{enumerate}
     \item \textbf{Ciblage unitaire basique (\texttt{test\_save.cpp}) :} Inspection brute des chaînes de caractères écrites par le module pour vérifier la stricte conformité ASCII demandée par le format (pas de sections manquantes, gestion des cas limites).
-    \item \textbf{Ciblage d'intégration (Round-Trip) :} La validation garantit la formule mathématique d'idempotence \texttt{game == load(save(game))}. Un comparateur dédié (\texttt{GameEquals()}) navigue récursivement dans les propriétés de la structure initiale et de l'état rechargé pour attester de la copie parfaite des mains et des historiques, écartant ainsi d'éventuelles "fuites de mémoire" ou données non-initialisées (défaillances initialement révélées en intégration continue via Valgrind). 
+    \item \textbf{Ciblage d'intégration (Round-Trip) :} La validation garantit la propriété de \textit{round-trip} \texttt{game == load(save(game))}. Un comparateur dédié (\texttt{GameEquals()}) navigue récursivement dans les propriétés de la structure initiale et de l'état rechargé pour attester de la copie parfaite des mains et des historiques, écartant ainsi d'éventuelles "fuites de mémoire" ou données non-initialisées (défaillances initialement révélées en intégration continue via Valgrind). 
 \end{enumerate}
 
 \subsection{Fonctionnalité 2 :}
@@ -368,6 +507,8 @@ Afin de garantir la stabilité de cette brique particulièrement critique, le co
 \subsection{Améliorations futures}
 % Ce qu'on ferait avec plus de temps.
 
+\subsection{Utilisation de l'IA}
+% Rédiger ici : comment l'IA générative a été utilisée dans le projet (génération de code, documentation, debugging, etc.)
 
 \newpage
 %------------------------------------------------------------------------------
