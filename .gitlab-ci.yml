@@ -1,3 +1,10 @@
+default:
+  tags:
+    - CREMI 
+    - Ombrage
+    - Podman
+
+
 stages:
   - lint
   - build
