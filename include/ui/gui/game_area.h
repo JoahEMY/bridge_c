@@ -3,23 +3,19 @@
 
 #include "ui/utils/utils.h"
 
-typedef struct card_data
-{
-  game_t *game;
-  card_t card_played;
-  GtkWidget *grid;
-} card_data_t;
+#define CARD_HEIGHT 180
+#define CARD_WIDTH 120
+#define CARD_OVERLAP (CARD_WIDTH / 4)
 
 void clear_container (GtkWidget *container);
-void update_game_display (GtkWidget *grid, game_t *game);
+void update_game_display (GtkWidget *grid, game_t *game,
+                          config_info_t *config);
 
-void set_north_hand (GtkWidget *grid, game_t *game);
-void set_east_hand (GtkWidget *grid, game_t *game);
-void set_west_hand (GtkWidget *grid, game_t *game);
-void set_south_hand (GtkWidget *grid, game_t *game);
+void add_hand_to_grid (GtkWidget *grid, game_t *game, direction_t pos, int col,
+                       int row, config_info_t *config);
 
 // generate the whole game area, with hands, fold and all
-void set_game_area (GtkWidget *layout, game_t *game);
+void set_game_area (GtkWidget *layout, game_t *game, config_info_t *config);
 void set_fold_area (GtkWidget *grid, game_t *game);
 
 void on_card_pressed (GtkGestureClick *gesture, int n_press, double x,
