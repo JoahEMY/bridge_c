@@ -39,3 +39,19 @@ picture {
 .card-anim:hover {
     transform: scale(1.15) translateY(-15px);
 }
+
+.bidding-table {
+    background-color: #222;
+    border: 3px solid #666;
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    padding: 20px;
+}
+
+.bidding-text {
+    color: #f5f5f5;
+}
+
+.bid-invalid {
+    opacity: 0.7;
+}

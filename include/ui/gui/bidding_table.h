@@ -1,0 +1,9 @@
+#ifndef BIDDING_TABLE_H
+#define BIDDING_TABLE_H
+
+#include "ui/utils/utils.h"
+
+void set_bidding_table (GtkWidget *overlay, game_t *game,
+                        config_info_t *config);
+
+#endif // BIDDING_TABLE_H

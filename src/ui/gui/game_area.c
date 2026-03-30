@@ -1,4 +1,5 @@
 #include "ui/gui/game_area.h"
+#include "ui/gui/bidding_table.h"
 
 typedef struct card_data
 {
@@ -212,11 +213,15 @@ set_fold_area (GtkWidget *grid, game_t *game)
 void
 set_game_area (GtkWidget *layout, game_t *game, config_info_t *config)
 {
+  GtkWidget *overlay = gtk_overlay_new ();
+
   GtkWidget *game_area = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_add_css_class (game_area, "game-area"); // Le fond vert
   gtk_widget_set_hexpand (game_area,
                           TRUE); // Elle prend toute la place restante
-  gtk_box_append (GTK_BOX (layout), game_area);
+
+  gtk_overlay_set_child (GTK_OVERLAY (overlay), game_area);
+  gtk_box_append (GTK_BOX (layout), overlay);
 
   game->phase = PHASE_PLAY;
   game->current_player = SOUTH;
@@ -231,6 +236,7 @@ set_game_area (GtkWidget *layout, game_t *game, config_info_t *config)
   gtk_widget_set_valign (grid, GTK_ALIGN_CENTER);
   gtk_box_append (GTK_BOX (game_area), grid);
 
-  // Création des zones (Placeholders pour les mains)
   update_game_display (grid, game, config);
+
+  set_bidding_table (overlay, game, config);
 }

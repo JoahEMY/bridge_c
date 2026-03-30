@@ -25,6 +25,7 @@ add_library(bridge_ui_gui STATIC
     ui/gui/gui.c
     ui/gui/window.c
     ui/gui/game_area.c
+    ui/gui/bidding_table.c
     ui/gui/info_area.c
 )
 
