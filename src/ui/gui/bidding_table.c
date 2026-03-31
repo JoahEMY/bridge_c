@@ -103,6 +103,48 @@ create_bidding_row (game_t *game, int row, int curr_lvl, color_t curr_suit,
   return row_box;
 }
 
+static GtkWidget *
+create_special_bids_row (game_t *game)
+{
+  // Une boîte horizontale avec un bel espacement
+  GtkWidget *row_box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 15);
+  gtk_widget_set_halign (row_box, GTK_ALIGN_CENTER);
+  gtk_widget_add_css_class (row_box, "special-bids-row");
+  gtk_widget_set_margin_top (row_box, 10);
+
+  // Liste des boutons spéciaux
+  const char *labels[] = { "PASS", "DOUBLE", "REDOUBLE" };
+  bid_type_t types[] = { BID_PASS, BID_DOUBLE, BID_REDOUBLE };
+  const char *classes[]
+      = { "pass-button", "double-button", "redouble-button" };
+
+  for (int i = 0; i < 3; i++)
+    {
+      GtkWidget *btn = gtk_button_new_with_label (labels[i]);
+      gtk_widget_add_css_class (btn, "bid-button"); // Base glossy
+      gtk_widget_add_css_class (btn, classes[i]);   // Couleur spécifique
+
+      // Ici, il faudra ajouter une logique pour désactiver Double/Redouble
+      // si les conditions de jeu ne sont pas remplies.
+
+      bid_data_t *bid_data = g_new0 (bid_data_t, 1);
+      bid_data->game = game;
+      bid_data->type = types[i];
+      // level et suit ne servent pas pour un PASS
+
+      GtkGesture *gesture = gtk_gesture_click_new ();
+      g_signal_connect (gesture, "pressed", G_CALLBACK (on_bid_pressed),
+                        bid_data);
+      g_object_set_data_full (G_OBJECT (gesture), "bid-data", bid_data,
+                              g_free);
+      gtk_widget_add_controller (btn, GTK_EVENT_CONTROLLER (gesture));
+
+      gtk_box_append (GTK_BOX (row_box), btn);
+    }
+
+  return row_box;
+}
+
 void
 set_bidding_box (game_t *game, GtkWidget *box)
 {
@@ -133,6 +175,7 @@ create_bidding_table (game_t *game)
   gtk_box_append (GTK_BOX (bidding_table), box);
   update_bidding_table (box, game);
 
+  gtk_box_append (GTK_BOX (bidding_table), create_special_bids_row (game));
   return bidding_table;
 }
 

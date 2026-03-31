@@ -101,5 +101,38 @@
 }
 
 .invalid-bid-button {
+    background: linear-gradient(to bottom, 
+        #777 0%, 
+        #555 48%, 
+        #444 52%, 
+        #333 100%);
     opacity: 0.5;
+}
+
+/* Bouton PASS en vert */
+.pass-button {
+    background: linear-gradient(to bottom, #2d5a27, #1e3c1a);
+    border-color: #142811;
+    min-width: 80px;
+}
+
+/* Bouton DOUBLE en rouge */
+.double-button {
+    background: linear-gradient(to bottom, #a32a2a, #7a1f1f);
+    border-color: #5a1717;
+    min-width: 80px;
+}
+
+/* Bouton REDOUBLE en bleu */
+.redouble-button {
+    background: linear-gradient(to bottom, #2a5aa3, #1f3f7a);
+    border-color: #172d5a;
+    min-width: 80px;
+}
+
+.bidding-title {
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: white;
+    margin-bottom: 10px;
 }
