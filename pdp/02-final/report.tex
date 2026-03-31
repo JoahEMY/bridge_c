@@ -16,6 +16,7 @@
 \usepackage{amssymb}   % For mathematical symbols
 \usepackage{enumitem}  % To customize lists
 \usepackage{tikz}      % For diagrams
+\usetikzlibrary{decorations.pathreplacing}  % For brace decorations
 \usepackage{float}     % For [H] placement
 
 % Colored banners for functional (green) vs non-functional (orange) features
@@ -62,12 +63,12 @@
 \subsection{Historique et état de l'art}
 
 \paragraph{Origines et évolution du Bridge}
-Le Bridge est un jeu de cartes à plis dont la forme moderne est apparue dans les années 1920. Dérivé du Whist anglais, il se distingue par l'intégration d'une phase préalable d'enchères définissant l'objectif du jeu. En 1925, Harold Vanderbilt a structuré les règles du \textit{Contract Bridge}~\cite{vanderbilt1928,francis1994}, en instaurant le principe selon lequel seules les levées officiellement annoncées rapportent des points significatifs. Cette évolution a renforcé la dimension mathématique et évaluative du jeu. Actuellement régi par la World Bridge Federation (WBF)~\cite{wbf_history}, le Bridge est classé comme sport de l'esprit, au même titre que les échecs ou le jeu de Go.
+Le Bridge est un jeu de cartes à plis dont la forme moderne est apparue dans les années 1920. Dérivé du Whist anglais, il se distingue par l'intégration d'une phase préalable d'enchères définissant l'objectif du jeu. En 1925, Harold Vanderbilt a structuré les règles du \textit{Contract Bridge}~\cite{vanderbilt1928,francis2011}, en instaurant le principe selon lequel seules les levées officiellement annoncées rapportent des points significatifs. Cette évolution a renforcé la dimension mathématique et évaluative du jeu. Actuellement régi par la World Bridge Federation (WBF)~\cite{wbf_history}, le Bridge est classé comme sport de l'esprit, au même titre que les échecs ou le jeu de Go.
 
 \paragraph{État de l'art de la résolution algorithmique}
-Contrairement aux échecs, le Bridge est un jeu à information imparfaite. Chaque joueur ne possède initialement qu'une connaissance partielle de l'état global (13 cartes sur 52). Cette caractéristique limite fortement l'application directe des algorithmes de recherche exhaustive formels, tels que Minimax ou Alpha-Beta, sur l'arbre complet du jeu.
+Contrairement aux échecs, le Bridge est un jeu à information imparfaite. Chaque joueur ne possède initialement qu'une connaissance partielle de l'état global (13 cartes sur 52). Cette caractéristique limite fortement l'application directe des algorithmes de recherche exhaustive formels, tels que Minimax ou Alpha-Beta~\cite{knuth1975}, sur l'arbre complet du jeu.
 
-Pour contourner ce problème, la recherche scientifique a logiquement privilégié les approximations heuristiques. Le développement de GIB (\textit{Ginsberg's Intelligent Bridgeplayer}) par Matthew Ginsberg en 1999~\cite{ginsberg1999} a modélisé l'utilisation de la méthode \textit{Perfect Information Monte Carlo} (PIMC)~\cite{smith1998}. Le principe consiste à générer aléatoirement des distributions possibles des cartes cachées, à les résoudre à information parfaite, puis à déduire statistiquement le coup optimal. Bien que le jeu dans sa globalité ne soit pas formellement résolu, l'agent français \textit{Wbridge5}~\cite{costel2005,ventos2017} a perfectionné cette méthode pour s'imposer en compétition. Plus récemment, le modèle neuro-symbolique \textit{NooK}~\cite{nukkai2022} a démontré sa supériorité sur les champions du monde dans la composante exclusive du jeu de la carte, combinant apprentissage profond et règles logiques pures. L'apprentissage par renforcement bénéficie également d'infrastructures massives de données, exploitées par des plateformes commerciales historiques tel que \textit{Bridge Base Online} (BBO)~\cite{bbo}.
+Pour contourner ce problème, la recherche scientifique a logiquement privilégié les approximations heuristiques. Le développement de GIB (\textit{Ginsberg's Intelligent Bridgeplayer}) par Matthew Ginsberg en 1999~\cite{ginsberg1999} a modélisé l'utilisation de la méthode \textit{Perfect Information Monte Carlo} (PIMC)~\cite{smith1998}. Le principe consiste à générer aléatoirement des distributions possibles des cartes cachées, à les résoudre à information parfaite, puis à déduire statistiquement le coup optimal. Bien que le jeu dans sa globalité ne soit pas formellement résolu, l'agent français \textit{Wbridge5}~\cite{costel2005,ventos2017} a perfectionné cette méthode pour s'imposer en compétition. Plus récemment, le modèle neuro-symbolique \textit{NooK}~\cite{nukkai2022} a démontré sa supériorité sur les champions du monde dans la composante exclusive du jeu de la carte, combinant apprentissage profond et règles logiques pures. Cette avancée s'inscrit dans la lignée des travaux sur les jeux à information imparfaite multi-agents~\cite{tian2020}, et bénéficie des progrès réalisés par l'apprentissage par renforcement dans des jeux comme le Go~\cite{silver2017}. Par ailleurs, la technique \textit{Information Set Monte Carlo Tree Search} (ISMCTS)~\cite{cowling2012} offre un cadre théorique adapté aux jeux où l'état complet est partiellement observable. L'apprentissage par renforcement bénéficie également d'infrastructures massives de données, exploitées par des plateformes commerciales historiques tel que \textit{Bridge Base Online} (BBO)~\cite{bbo}.
 
 \subsection{Règles du jeu de Bridge}
 
@@ -148,7 +149,7 @@ L'étendue combinatoire initiale dépend des distributions possibles des 52 cart
 \paragraph{Profondeur d'arbre et information asymétrique}
 Le facteur de branchement au premier pli est de treize. Bien que l'obligation de fournir réduise ce nombre par la suite, le jeu de la carte complet engendre un arbre décisionnel comprenant entre $10^{24}$ et $10^{44}$ états terminaux.
 
-L'obstacle principal de la résolution informatisée demeure l'information cachée. Ayant connaissance de treize cartes, le joueur ignore de quelle manière les 39 cartes restantes sont réparties, ce qui implique environ $39! / (13!)^3 \approx 10^{16}$ configurations probables. Résoudre un arbre décisionnel standard face à tant d'inconnues exigerait de déployer la recherche pour chaque distribution supposée. C'est cette asymétrie d'information qui justifie le recours aux approches heuristiques par échantillonnage~\cite{frank1998}, et qui explique l'absence à ce jour de solveur exact pour le Bridge.
+L'obstacle principal de la résolution informatisée demeure l'information cachée. Ayant connaissance de treize cartes, le joueur ignore de quelle manière les 39 cartes restantes sont réparties, ce qui implique environ $39! / (13!)^3 \approx 10^{16}$ configurations probables. Résoudre un arbre décisionnel standard face à tant d'inconnues exigerait de déployer la recherche pour chaque distribution supposée. C'est cette asymétrie d'information qui justifie le recours aux approches heuristiques par échantillonnage~\cite{frank1998}, et qui explique l'absence à ce jour de solveur exact pour le Bridge. Toutefois, des outils comme le \textit{Double Dummy Solver} (DDS)~\cite{haglund2014} permettent de résoudre optimalement une donne lorsque toutes les cartes sont visibles, servant de référence pour évaluer la qualité des décisions prises par les agents.
 
 
 
@@ -163,62 +164,107 @@ L'obstacle principal de la résolution informatisée demeure l'information cach�
 
 \subsection{Modélisation des Données (Bitboards)}
 
-La modélisation algorithmique d'une main de Bridge est un facteur déterminant des performances de tout solveur par échantillonnage. Afin d'atteindre des temps de résolution acceptables pour une intelligence artificielle, le classique tableau de structures (objet par objet) a été écarté au profit d'une approche par \textit{Bitboards}~\cite{shannon1950}.
-
-Cette structure de données, historiquement théorisée pour les moteurs d'échecs, encode la présence ou l'absence d'éléments discrets sous la forme de masques binaires. Dans le contexte du Bridge, les opérations les plus fréquentes menées par un algorithme d'exploration (vérifier si un joueur possède une couleur donnée pour fournir, ou retirer la carte jouée) s'exécutent ainsi en un seul cycle CPU via des opérateurs logiques bit-à-bit, conférant à la structure une complexité algorithmique temporelle globale de $\mathcal{O}(1)$.
-
-Notre implémentation, reproduite dans le Listing~\ref{lst:bitboard_struct}, segmente une main complète en quatre entiers non signés de 16 bits (\texttt{uint16\_t}). Chaque entier correspond à une couleur (Trèfle, Carreau, Cœur, Pique). Les 13 bits de poids faible de chaque entier cartographient l'état des cartes du Deux (bit d'index 0) à l'As (bit d'index 12).
+La représentation d'une main de Bridge conditionne directement les performances du solveur. L'approche retenue repose sur les \textit{Bitboards}~\cite{shannon1950}, une structure historiquement développée pour les moteurs d'échecs. Chaque main est encodée via quatre entiers de 16 bits (\texttt{uint16\_t}), un par couleur, dont les 13 bits de poids faible représentent la présence des cartes (bit 0 = Deux, bit 12 = As). Cette représentation permet d'exécuter les opérations courantes (vérifier une couleur, retirer une carte) en $\mathcal{O}(1)$ via des opérateurs bit-à-bit.
 
 \begin{listing}[htbp]
 \begin{minted}[fontsize=\small, frame=lines]{c}
-/** Type de bas niveau pour une couleur (13 bits utiles, 3 inutilisés) */
-typedef uint16_t suit_bitboard_t;
+typedef uint16_t suit_bitboard_t;  /* 13 bits utiles par couleur */
 
-/** Définition algorithmique d'une main optimisée pour le Moteur et l'IA */
 typedef struct hand {
-  suit_bitboard_t suits[4]; /* Index : Trèfle=0, Carreau=1, Cœur=2, Pique=3 */
+  suit_bitboard_t suits[4]; /* Trèfle=0, Carreau=1, Cœur=2, Pique=3 */
 } hand_t;
-\end{minted}
-\caption{Définition de la structure \texttt{hand\_t} utilisée par le projet (tiré de \texttt{card.h}).}
-\label{lst:bitboard_struct}
-\end{listing}
 
-Les opérations élémentaires de manipulation de la structure \texttt{hand\_t} reposent exclusivement sur des opérateurs mathématiques \textit{bitwise}. L'algorithme \texttt{hand\_has\_color()} pour vérifier l'existence d'une "chicane" (l'absence totale de cartes dans une couleur permettant de couper en atout) est l'une des vérifications décisionnelles les plus fréquentes du moteur de jeu lors de la validation d'un pli. L'algorithme ne requiert qu'un test d'inégalité stricte avec le masque nul, s'affranchissant totalement des boucles itératives de complexité temporelle $\mathcal{O}(n)$. 
-
-Le comptage final des cartes, exploité lors de l'évaluation heuristique de l'IA (Listing~\ref{lst:bitboard_algos}), fait par ailleurs appel à l'instruction matérielle native \texttt{\_\_builtin\_popcount}. Cette commande bas-niveau inhérente aux processeurs modernes permet de dénombrer instantanément les bits actifs (à~1) d'un entier matériel, constituant une amélioration significative des performances par rapport à un comptage itératif classique bit à bit.
-
-\begin{listing}[htbp]
-\begin{minted}[fontsize=\small, frame=lines]{c}
-/* Algorithme : Retirer une carte jouée de la main — Complexité O(1) */
-void hand_remove_card (hand_t *hand, card_t card) {
-  /* Inverse un bit isolé et simule un masque d'effacement par ET logique */
-  hand->suits[card.color] &= ~((suit_bitboard_t)1 << (card.value - 2));
+suit_bitboard_t card_to_bit (value_t value) {
+  return (suit_bitboard_t)1 << (value - 2);
 }
 
-/* Algorithme : Compter les cartes de la main (Poids de Hamming) — Complexité O(1) */
+void hand_remove_card (hand_t *hand, card_t card) {
+  hand->suits[card.color] &= ~card_to_bit (card.value);
+}
+
 int hand_count (const hand_t *hand) {
   int total = 0;
-  for (int i = 0; i < 4; i++) {
-    total += __builtin_popcount (hand->suits[i]); 
-  }
+  for (int i = 0; i < 4; i++)
+    total += __builtin_popcount (hand->suits[i]); /* Instruction CPU native */
   return total;
 }
 \end{minted}
-\caption{Extraits des algorithmes de résolution à l'échelle du bit (tiré de \texttt{card.c}).}
-\label{lst:bitboard_algos}
+\caption{Structure \texttt{hand\_t} et opérations élémentaires (tiré de \texttt{card.h/c}).}
+\label{lst:bitboard_struct}
 \end{listing}
 
-À titre d'exemple d'exécution mathématique de l'algorithme \texttt{hand\_remove\_card}, prenons la situation non-triviale d'un joueur détenant initialement le Roi et l'As de Pique en mémoire (valeurs respectives 13 et 14). Sa matrice de Pique (couleur indexée à 3) s'écrit formellement en binaire \texttt{0001 1000 0000 0000} (les bits d'index 11 et 12 valent 1).
+La fonction \texttt{card\_to\_bit} centralise la conversion valeur$\rightarrow$bit (les cartes débutant à 2, le décalage aligne le bit 0 sur cette valeur minimale). L'algorithme \texttt{hand\_remove\_card} illustre la manipulation binaire : pour retirer l'As de Pique d'une main contenant Roi-As (binaire \texttt{0001 1000 0000 0000}), le masque généré isole l'As, son complément efface ce bit via un ET logique, donnant \texttt{0000 1000 0000 0000} (Roi seul). Le comptage exploite l'instruction native \texttt{\_\_builtin\_popcount} (poids de Hamming matériel).
 
-Si le joueur décide de défausser son As, l'opérateur de décalage \texttt{<<} isole la carte voulue de manière interne pour former le masque unitaire temporaire \texttt{0001 0000 0000 0000}.
-L'opérateur tilde de complément à un (\texttt{\~{}}) inverse logiquement tous ces bits afin de préparer la soustraction pure, ce qui donne \texttt{1110 1111 1111 1111}. Enfin, un \texttt{ET} logique (\texttt{\&}) est appliqué avec la valeur source stockée en mémoire pour effacer le bit visé tout en préservant le reste du calque.
-La nouvelle distribution mémorisée du joueur devient instantanément \texttt{0000 1000 0000 0000}, confirmant que seul le Roi est toujours présent.
+\subsection{Mécanisme d'Annulation et de Rétablissement (Undo/Redo)}
 
-Un second choix de modélisation unitaire réside dans la génération de la propriété \texttt{id} de la structure \texttt{card\_t}. Calculée à la création par l'opération \texttt{card.id = color * 13 + (value - 2)}, cette projection permet de mapper l'espace bidimensionnel des cartes vers un scalaire unidimensionnel fini de l'intervalle [0--51]. Cet encodage linéaire garantit une indexation directe dans les tableaux de la logique d'affichage ou de stockage sans nécessiter de boucles de recherche.
+La fonctionnalité F13 exige de pouvoir annuler et rétablir des coups arbitrairement. L'implémentation repose sur une \textbf{liste doublement chaînée de clichés} (\textit{snapshots}) de l'état complet \texttt{game\_t}, via deux pointeurs intégrés à la structure~: \texttt{history} (états passés) et \texttt{future} (états annulés). La Figure~\ref{fig:undo_redo} illustre le mécanisme.
 
-\subsection{Mécanisme d'Annulation (Undo/Redo)}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  state/.style={draw, rounded corners=3pt, minimum width=1.2cm, minimum height=0.7cm, font=\small},
+  ai/.style={state, fill=gray!25},
+  human/.style={state, fill=blue!15},
+  current/.style={state, fill=green!25, thick},
+  ptr/.style={->, >=stealth, thick},
+  label/.style={font=\footnotesize\itshape}
+]
+% === État (a) : avant undo ===
+\node[label] at (-2.8, 0) {\textbf{(a)}};
+\node[human]  (s0a) at (0, 0)   {$S_0$};
+\node[ai]     (s1a) at (1.8, 0) {$S_1^{IA}$};
+\node[ai]     (s2a) at (3.6, 0) {$S_2^{IA}$};
+\node[human]  (s3a) at (5.4, 0) {$S_3$};
+\node[ai]     (s4a) at (7.2, 0) {$S_4^{IA}$};
+\node[current](s5a) at (9.0, 0) {$S_5$};
+\node[label, below=2pt] at (s5a.south) {current};
+\draw[ptr] (s1a) -- (s0a);
+\draw[ptr] (s2a) -- (s1a);
+\draw[ptr] (s3a) -- (s2a);
+\draw[ptr] (s4a) -- (s3a);
+\draw[ptr] (s5a) -- (s4a);
+\draw[decorate, decoration={brace, mirror, amplitude=5pt}] (0, -0.7) -- (7.2, -0.7) node[midway, below=6pt, font=\footnotesize]{chaîne \texttt{history}};
 
-L'implémentation de la fonctionnalité de retour arrière repose sur la modélisation de l'état central (\texttt{game\_t}) sous la forme d'une liste doublement chaînée. Les pointeurs \texttt{history} et \texttt{future} permettent de naviguer dans l'historique des états. À chaque action validée, une copie de l'état courant est allouée dynamiquement et rattachée au chaînage. L'algorithme d'annulation (\texttt{game\_undo()}) parcourt cette liste en amont et possède la particularité de passer outre les états automatisés (joués par l'IA) pour repositionner le moteur au tour précédent du joueur humain.
+% === État (b) : après game_undo() ===
+\node[label] at (-2.8, -2.6) {\textbf{(b)}};
+\node[human]  (s0b) at (0, -2.6)   {$S_0$};
+\node[ai]     (s1b) at (1.8, -2.6) {$S_1^{IA}$};
+\node[ai]     (s2b) at (3.6, -2.6) {$S_2^{IA}$};
+\node[current](s3b) at (5.4, -2.6) {$S_3$};
+\node[ai]     (s4b) at (7.2, -2.6) {$S_4^{IA}$};
+\node[human]  (s5b) at (9.0, -2.6) {$S_5$};
+\node[label, below=2pt] at (s3b.south) {current};
+\draw[ptr] (s1b) -- (s0b);
+\draw[ptr] (s2b) -- (s1b);
+\draw[ptr] (s3b) -- (s2b);
+\draw[ptr] (s3b) -- (s4b);
+\draw[ptr] (s4b) -- (s5b);
+\draw[decorate, decoration={brace, mirror, amplitude=5pt}] (0, -3.3) -- (3.6, -3.3) node[midway, below=6pt, font=\footnotesize]{\texttt{history}};
+\draw[decorate, decoration={brace, mirror, amplitude=5pt}] (7.2, -3.3) -- (9.0, -3.3) node[midway, below=6pt, font=\footnotesize]{\texttt{future}};
+
+% Flèche de transition
+\draw[->, dashed, thick, red!60] (s5a.south) .. controls (10.5, -1.3) and (6.5, -1.3) .. (s3b.north) node[midway, right, font=\footnotesize\color{red!70}] {skip $S_4^{IA}$};
+\end{tikzpicture}
+\caption{Mécanisme d'Undo avec saut automatique des états IA. (a)~État initial, $S_5$ est l'état courant. (b)~Après \texttt{game\_undo()}, le pointeur recule de $S_5$ à $S_3$ en sautant l'état intermédiaire $S_4^{IA}$ (joué par l'IA).}
+\label{fig:undo_redo}
+\end{figure}
+
+\paragraph{Capture d'état (Snapshot)}
+Avant chaque mutation de l'état (coup joué ou enchère ajoutée), la fonction \texttt{game\_push\_state()} alloue dynamiquement un snapshot~:
+\begin{minted}[fontsize=\small, frame=lines]{c}
+game_t *snapshot = malloc (sizeof (game_t));
+*snapshot = *state; /* copie superficielle — tous les champs sont des types valeurs */
+\end{minted}
+La copie superficielle (\texttt{*snapshot = *state}) est correcte car \texttt{game\_t} ne contient aucun pointeur vers de la mémoire allouée en dehors des chaînages \texttt{history}/\texttt{future} eux-mêmes (les mains sont des bitboards, les enchères un tableau statique). Le snapshot est ensuite rattaché à la chaîne~: \texttt{state->history = snapshot}.
+
+\paragraph{Saut automatique des coups IA}
+L'algorithme d'annulation parcourt la chaîne \texttt{history} en boucle \texttt{do\dots while}, s'arrêtant uniquement lorsque l'état atteint correspond au tour d'un joueur humain (condition~: \texttt{!player\_list[current\_player].is\_ai}). Ce mécanisme garantit que l'utilisateur ne se retrouve jamais sur un état intermédiaire qu'il ne contrôle pas. L'opération de rétablissement applique la même logique sur la chaîne \texttt{future}.
+
+\paragraph{Invalidation de la branche future}
+Un coup joué après une annulation constitue une bifurcation~: l'ancienne ligne de jeu n'a plus de sens. La fonction \texttt{free\_future\_chain()} libère récursivement tous les nœuds de la chaîne \texttt{future} avant d'enregistrer le nouveau coup par \texttt{game\_push\_state()}. Ce comportement est identique à celui des éditeurs de texte (un caractère tapé après un Ctrl+Z écrase le Redo).
+
+\paragraph{Coût mémoire}
+Chaque snapshot occupe \texttt{sizeof(game\_t)} $\approx$ 7~Ko (dominé par le tableau \texttt{bids[420]}). Sur une partie complète (jusqu'à 4 + 52 = 56 actions pour les enchères et le jeu), l'empreinte maximale est d'environ 400~Ko, un coût négligeable sur les systèmes modernes.
 
 \subsection{Algorithme de Validation d'Enchères (Stateless)}
 
@@ -262,6 +308,41 @@ Ce mécanisme itératif affiche la complexité temporelle la plus défavorable d
 \]
 La valeur 420 est retenue par marge de sécurité, garantissant un bornage prédictible de l’exécution et une protection contre tout dépassement de tampon sur l’historique.
 
+\subsection{Algorithmes de Mélange}
+
+Le moteur implémente deux algorithmes de mélange dans \texttt{sort.c}, sélectionnables via l'option \texttt{-x/--shuffle}.
+
+\paragraph{Fisher-Yates (Knuth Shuffle)}
+Cet algorithme parcourt le tableau à rebours et échange chaque élément avec un élément aléatoire parmi ceux qui le précèdent (lui-même inclus). Cette contrainte garantit que chaque permutation a exactement une probabilité de $1/n!$.
+
+\begin{minted}[fontsize=\small, frame=lines]{c}
+void fisher_yates_shuffle (card_t deck[52], unsigned int seed) {
+  for (int i = 51; i > 0; i--) {
+    int j = random_int (0, i);  /* Indice dans [0, i] */
+    card_t temp = deck[i];
+    deck[i] = deck[j];
+    deck[j] = temp;
+  }
+}
+\end{minted}
+
+\paragraph{Algorithme Naïf}
+L'approche naïve échange chaque carte avec une carte aléatoire de l'ensemble du paquet (indice dans $[0, 51]$). Cette méthode produit $52^{52}$ séquences d'échanges possibles, un nombre qui n'est pas divisible par $52!$ (le nombre de permutations). Certaines permutations sont donc statistiquement plus probables que d'autres, créant un \textbf{biais de distribution}.
+
+\begin{minted}[fontsize=\small, frame=lines]{c}
+void naive_shuffle (card_t deck[52], unsigned int seed) {
+  for (int i = 0; i < 52; i++) {
+    int j = random_int (0, 51);  /* Indice dans [0, 51] (biais) */
+    card_t temp = deck[i];
+    deck[i] = deck[j];
+    deck[j] = temp;
+  }
+}
+\end{minted}
+
+\paragraph{Validation statistique (Test du $\chi^2$)}
+La suite de tests (\texttt{test\_shuffle.cpp}) vérifie l'uniformité de Fisher-Yates via un test du Chi-carré. Le protocole exécute 10\,000 mélanges avec des graines distinctes et comptabilise la fréquence d'apparition de chaque carte aux 5 premières positions. La fréquence attendue est $10000/52 \approx 192{,}3$. La statistique $\chi^2 = \sum \frac{(O_i - E)^2}{E}$ est calculée pour 51 degrés de liberté. Un seuil de 80.0 (supérieur à la valeur critique de 68.7 à $p=0{,}05$) est utilisé pour tolérer la variance inhérente aux 10\,000 essais. Ce test confirme que Fisher-Yates produit une distribution uniforme, contrairement à l'algorithme naïf dont le biais serait détectable avec un nombre suffisant d'échantillons.
+
 \subsection{Intelligence Artificielle}
 % Rédiger ici
 
@@ -280,21 +361,38 @@ La valeur 420 est retenue par marge de sécurité, garantissant un bornage préd
 
 \subsection{Vue d'ensemble et Dépendances}
 
-
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.9\textwidth]{architecture_overview.png}
+\includegraphics[width=0.95\textwidth]{architecture_overview.png}
 \caption{Architecture générale du moteur Bridge-C et relations entre modules.}
 \label{fig:architecture}
 \end{figure}
 
-La Figure~\ref{fig:architecture} présente l'architecture modulaire du moteur Bridge-C. Les relations entre composants suivent la notation UML standard :
+La Figure~\ref{fig:architecture} présente l'architecture modulaire du moteur Bridge-C, organisée en quatre modules principaux : Interface Utilisateur (UI), Réseau (Network), Core et Intelligence Artificielle (AI). La légende intégrée au diagramme détaille les types de relations (dépendance, association, composition).
+
+\paragraph{Choix d'une architecture en couches}
+Le projet adopte une architecture en couches avec un noyau central (\textit{Core}) entouré de modules périphériques. Ce choix répond à plusieurs objectifs :
 \begin{itemize}
-    \item \textbf{Trait pointillé} : Dépendance faible (utilisation temporaire)
-    \item \textbf{Trait plein} : Association durable (communication régulière)
-    \item \textbf{Double flèche} : Délégation (transfert de responsabilité)
-    \item \textbf{Losange plein} : Composition (cycle de vie lié)
+    \item \textbf{Séparation des responsabilités :} Le module Core encapsule exclusivement la logique métier du Bridge (règles, état de la partie, calcul du score), tandis que les modules UI et Network gèrent respectivement l'interaction utilisateur et la communication distante. Cette séparation permet de modifier l'interface sans impacter les règles du jeu.
+    \item \textbf{Testabilité :} Le Core peut être testé unitairement sans dépendre d'une interface graphique ou d'une connexion réseau. Les tests automatisés valident directement les fonctions du moteur via des appels programmatiques.
+    \item \textbf{Extensibilité :} L'ajout d'une nouvelle interface (GUI, interface web) ne requiert que l'implémentation d'un nouveau module consommant l'API du Core, sans modification du noyau.
 \end{itemize}
+
+\paragraph{Flux de données et dépendances}
+Les dépendances suivent un modèle hiérarchique strict : les modules UI et Network dépendent du Core, mais le Core ne connaît pas ses consommateurs. Cette inversion de contrôle garantit que le noyau reste indépendant et réutilisable.
+
+Le flux typique d'une action utilisateur se déroule comme suit :
+\begin{enumerate}
+    \item L'utilisateur saisit une commande (CLI) ou clique sur une carte (GUI).
+    \item Le module UI traduit cette entrée en appel à l'API du Core (\texttt{game\_play\_card()}, \texttt{game\_add\_bid()}).
+    \item Le Core valide l'action, met à jour l'état interne, et retourne un code de succès ou d'erreur.
+    \item Le module UI interroge le Core pour obtenir le nouvel état (\texttt{game\_t}) et actualise l'affichage.
+\end{enumerate}
+
+En mode réseau, le module Network intercepte les actions locales pour les transmettre au serveur, et reçoit les actions distantes qu'il injecte dans le Core local, assurant ainsi la synchronisation des états entre les clients.
+
+\paragraph{Intégration de l'Intelligence Artificielle}
+Le module AI s'interface avec le Core via le même contrat que les modules UI et Network : il interroge l'état courant, calcule le meilleur coup selon ses heuristiques, puis soumet son action via l'API standard. Cette uniformité permet de substituer un joueur humain par un agent IA sans modification architecturale.
 
 \subsection{Module Core (Moteur de Jeu)}
 
@@ -326,7 +424,36 @@ Le module expose les fonctions suivantes :
 \end{itemize}
 
 \paragraph{Lien avec les structures de données}
-L'état \texttt{game\_t} encapsule quatre instances de \texttt{hand\_t} (bitboards 64 bits présentés en Section 2.1), permettant des opérations de validation en $\mathcal{O}(1)$ lors de chaque pli.
+L'état \texttt{game\_t} encapsule quatre instances de \texttt{hand\_t} (4 bitboards de 16 bits par main, présentés en Section 2.1), permettant des opérations de validation en $\mathcal{O}(1)$ lors de chaque pli.
+
+\paragraph{Sous-modules utilitaires}
+Le contrôleur \texttt{game.c} s'appuie sur plusieurs modules auxiliaires, visibles dans le diagramme sous les blocs "Structures \& Distribution" et "Historique \& Formatage" :
+
+\begin{itemize}
+    \item \textbf{\texttt{card.c} / \texttt{player.c} :} Définissent les structures de base (\texttt{card\_t}, \texttt{hand\_t}, \texttt{player\_t}) et leurs opérations élémentaires. Le module \texttt{card.c} expose notamment la fonction \texttt{card\_best()} qui détermine la carte gagnante d'un pli en tenant compte de l'atout et de la couleur demandée. Le module \texttt{player.c} encapsule les opérations sur les joueurs : ajout/retrait de carte dans la main (\texttt{player\_add\_card()}, \texttt{player\_remove\_card()}), vérification de possession (\texttt{player\_has\_card()}, \texttt{player\_has\_color()}).
+
+    \item \textbf{\texttt{sort.c} / \texttt{random.c} :} Implémentent les algorithmes de mélange (Fisher-Yates et naïf, détaillés en Section 2.4) ainsi que le générateur de nombres pseudo-aléatoires. Le module \texttt{random.c} assure la reproductibilité des parties via la graine configurable (F6) : l'appel \texttt{random\_init(seed)} initialise le générateur, et \texttt{random\_int(min, max)} produit un entier uniformément distribué dans l'intervalle spécifié.
+
+    \item \textbf{\texttt{format.c} :} Fournit les utilitaires de conversion types$\rightarrow$chaînes pour l'affichage et la sérialisation. La fonction principale \texttt{format\_integrated\_diagram()} (environ 70 lignes) génère le diagramme "compass" affichant les quatre mains disposées selon les points cardinaux. Ce formatage technique gère l'alignement précis des colonnes via des tampons pré-calculés pour chaque couleur de chaque joueur, puis assemble le rendu ligne par ligne avec des largeurs fixes.
+
+    \item \textbf{\texttt{history.c} :} Génère la section \texttt{[history]} des fichiers de sauvegarde (F25). Ce module produit un rapport humainement lisible de la donne : diagramme des mains initiales, séquence d'enchères formatée (un tour par ligne), liste des plis avec notation compacte (\texttt{N:AS E:2S...}), et score final.
+\end{itemize}
+
+\paragraph{Flux de distribution des cartes}
+La fonction \texttt{game\_deal()} orchestre la distribution initiale selon le flux suivant :
+
+\begin{enumerate}
+    \item \textbf{Création du paquet :} Un tableau de 52 \texttt{card\_t} est initialisé en parcourant les 4 couleurs et 13 valeurs.
+    \item \textbf{Initialisation de la graine :} Si \texttt{settings.random\_seed} vaut 0, une graine est générée via \texttt{random\_init(0)} qui combine \texttt{time(NULL)} et \texttt{getpid()} pour l'entropie.
+    \item \textbf{Mélange :} Selon l'option \texttt{-{}-shuffle}, le paquet est mélangé par \texttt{fisher\_yates\_shuffle()} (défaut) ou \texttt{naive\_shuffle()}.
+    \item \textbf{Distribution circulaire :} Les 52 cartes sont distribuées une par une aux joueurs en rotation (\texttt{i \% 4}), via \texttt{player\_add\_card()} qui met à jour le bitboard correspondant.
+    \item \textbf{Snapshot :} Les mains sont copiées dans \texttt{initial\_hands[4]} pour permettre l'affichage du rapport final (F25) et la fonctionnalité de relecture.
+\end{enumerate}
+
+Cette séparation permet de tester indépendamment chaque étape : les tests unitaires vérifient l'uniformité du mélange (cf. Section 2.4), tandis que les tests d'intégration valident le flux complet de distribution.
+
+\paragraph{Algorithme de calcul du score}
+Le calcul du score (cf. règles en Section 1.2) est implémenté dans \texttt{game\_calculate\_score()} . La fonction retourne une structure \texttt{score\_result\_t} décomposant les composantes : points de levées, bonus de surlevées, prime de manche/partielle, bonus de chelem, et pénalités de chute. Deux fonctions auxiliaires statiques supportent ce calcul : \texttt{is\_declarer\_vulnerable()} détermine la vulnérabilité du déclarant par inspection de \texttt{state->vulnerability}, et \texttt{get\_doubled\_state()} extrait l'état contré/surcontré par parcours inverse de l'historique des enchères.
 
 \subsection{Module AI (Intelligence Artificielle)}
 % Rédiger ici (Détailler ses interfaces)
@@ -351,7 +478,7 @@ L'état \texttt{game\_t} encapsule quatre instances de \texttt{hand\_t} (bitboar
     \item \textbf{Développeur responsable :} Joah Emy.
     \item \textbf{Date de rendu effectif :} Semaine 7.
     \item \textbf{Classification :} Fonctionnel.
-    \item \textbf{Dépendances directes :} F2 (Configuration, pour lire la balise \texttt{[settings]}), F6/F11 (Moteur de de jeu fournissant la structure \texttt{game\_t}), utilitaire de formatage de texte abstrait.
+    \item \textbf{Dépendances directes :} F2 (Configuration, pour lire la balise \texttt{[settings]}), F6/F11 (Moteur de jeu fournissant la structure \texttt{game\_t}), utilitaire de formatage de texte abstrait.
     \item \textbf{Dépendance inversée (Impact) :} F4 (Analyseur de commandes CLI nécessitant d'appeler les routines \texttt{save} et \texttt{load}).
 \end{itemize}
 
@@ -371,11 +498,6 @@ Pour répondre à l'exigence de lisibilité humaine sans utiliser de bibliothèq
 
 \begin{listing}[htbp]
 \begin{minted}[fontsize=\small, frame=lines, bgcolor=gray!10]{text}
-{ Generated by Bridge-C }
-[settings]
-blitz=false
-random-seed=1774324528
-
 [game]
 North
 North
@@ -387,20 +509,14 @@ Vulnerability: EW
 Phase: playing
 Bidding: P P P 4H P P P
 Contract: 4H / South
-Doubled: no
 Tricks-NS: 4
 Tricks-EW: 2
-Dummy: North / visible
-
-[history]
-1. 4H               S: Q J 10 8        EW Vuln
-...
 \end{minted}
-\caption{Exemple tronqué du format de fichier ASCII généré par \texttt{save\_to\_file()}}
+\caption{Extrait compact du format de fichier ASCII (F24).}
 \label{lst:format_save}
 \end{listing}
 
-La principale difficulté de ce besoin a consisté à concevoir un parseur de lecture infaillible. Le besoin F21 stipule qu'aucun crash n'est toléré face à un fichier corrompu. L'utilisation basique de fonctions standards comme \texttt{fscanf} s'est relevée trop dangereuse (risques de \textit{buffer overflow} ou d'états incohérents silencieux).
+La principale difficulté de ce besoin a consisté à concevoir un parseur de lecture infaillible. Le besoin F21 stipule qu'aucun crash n'est toléré face à un fichier corrompu. L'utilisation basique de fonctions standards comme \texttt{fscanf} s'est révélée trop dangereuse (risques de \textit{buffer overflow} ou d'états incohérents silencieux).
 La décision a donc été de concevoir une \textbf{Machine à États Finis} lisant le flux ligne par ligne et s'assurant de la légitimité de la transition en cours (cf. Listing~\ref{lst:parse_state}).
 
 \begin{listing}[htbp]
@@ -445,39 +561,10 @@ bool load_from_file (game_t *state, const char *filename) {
 
 Comme le montre le Listing~\ref{lst:parse_state}, chaque ligne intercepte un état propre à la spécification F24. La robustesse inhérente de la machine d'état (qui assigne \texttt{success = false} sans faire crasher brutalement le programme) s'étend à ses conditions de validation à la toute fin du fichier. Le parseur accepte rigoureusement deux états de fermeture valides. L'état final classique est \texttt{GAME\_STATE\_EXPECT\_OPTIONAL}. Cependant, si la partie capturée est en pleine séquence d'enchères (\texttt{Phase: bidding}), le fichier s'interrompt prématurément avant la ligne de contrat. C'est l'état \texttt{GAME\_STATE\_EXPECT\_CONTRACT} qui est alors bloqué et intercepté comme un véritable point d'arrêt légal par le contrôleur (ligne 1354 du code source réel), garantissant le chargement partiel.
 
-\subsubsection{Intégration architecturale et Interface publique}
-
-D'un point de vue architectural, le système de persistance appartient rigoureusement au module \textbf{Core}. Il n'hérite d'aucune dépendance vers les modules transversaux comme l'IA ou le Réseau, et se contente de manipuler la structure fondamentale \texttt{game\_t}. 
-
-Le prototype de l'interface publique a été volontairement minimisé pour encapsuler totalement l'implémentation (voir Listing~\ref{lst:save_header}).
-
-\begin{listing}[htbp]
-\begin{minted}[fontsize=\small, frame=lines]{c}
-#ifndef SAVE_H
-#define SAVE_H
-
-#include "game.h"
-#include <stdbool.h>
-
-/**
- * @brief Sérialise l'état atomique dans un fichier.
- * @param state Référence read-only (garantit aucune mutation).
- */
-bool save_to_file (const game_t *state, const char *filename);
-
-/**
- * @brief Recharge l'état. Retourne false en cas de fichier invalide.
- */
-bool load_from_file (game_t *state, const char *filename);
-
-#endif /* SAVE_H */
-\end{minted}
-\caption{Interface publique exposée par le \textit{header} \texttt{save.h}}
-\label{lst:save_header}
-\end{listing}
+L'interface publique exposée par \texttt{save.h} est volontairement minimaliste afin d'encapsuler totalement l'implémentation logique de la machine à états. Elle se résume à deux fonctions fondamentales : \texttt{save\_to\_file()} pour la sérialisation atomique de l'état (garantie sans effets de bord via le passage par adresse constante) et \texttt{load\_from\_file()} pour la restauration avec validation structurelle (cf. \texttt{save.c}, ligne 1354 pour la gestion de l'état terminal).
 
 \subsubsection{Stratégie de validation}
-Afin de garantir la stabilité de cette brique particulièrement critique, le comportement a été audité à l'aide de tests fonctionnels automatisés propulsés par la bibliothèque open-source GoogleTest~\cite{googletest}. 
+Afin de garantir la stabilité de cette brique particulièrement critique, le comportement a été audité à l'aide de tests fonctionnels qui peuvent être divisés en deux catégories.
 \begin{enumerate}
     \item \textbf{Ciblage unitaire basique (\texttt{test\_save.cpp}) :} Inspection brute des chaînes de caractères écrites par le module pour vérifier la stricte conformité ASCII demandée par le format (pas de sections manquantes, gestion des cas limites).
     \item \textbf{Ciblage d'intégration (Round-Trip) :} La validation garantit la propriété de \textit{round-trip} \texttt{game == load(save(game))}. Un comparateur dédié (\texttt{GameEquals()}) navigue récursivement dans les propriétés de la structure initiale et de l'état rechargé pour attester de la copie parfaite des mains et des historiques, écartant ainsi d'éventuelles "fuites de mémoire" ou données non-initialisées (défaillances initialement révélées en intégration continue via Valgrind). 
@@ -496,19 +583,54 @@ Afin de garantir la stabilité de cette brique particulièrement critique, le co
 % limitations, les bugs, améliorations possibles, etc.
 
 \subsection{Bilan des Réalisations}
-% Ce qui a marché, ce qui n'a pas été fini.
+
 
 \subsection{Performances et Cas limites}
 % Benchmarks, limites RAM/CPU de l'IA (bitboard speed), memory leaks éventuels.
 
 \subsection{Bugs connus et Limitations}
-% Etre transparent.
+
+\paragraph{Perte de l'historique d'annulation au chargement}
+Une limitation notable du système actuel concerne la fonctionnalité Undo/Redo (F13) lors du rechargement d'une partie sauvegardée. Bien que le fichier de sauvegarde contienne l'intégralité de l'historique des plis joués dans la section \texttt{[history]}, ces informations ne sont actuellement utilisées qu'à titre documentaire. Lors de l'appel à \texttt{load\_from\_file()}, seul l'état courant de la partie est restauré : les chaînes \texttt{history} et \texttt{future} de la structure \texttt{game\_t} sont réinitialisées à \texttt{NULL}. L'utilisateur perd donc la capacité d'annuler les coups joués avant la sauvegarde. Cette limitation découle directement du choix d'architecture basé sur des snapshots complets plutôt que sur un enregistrement séquentiel des commandes.
 
 \subsection{Améliorations futures}
-% Ce qu'on ferait avec plus de temps.
+
+\paragraph{Optimisation du mécanisme Undo/Redo}
+L'une des pistes d'amélioration les plus prometteuses concerne l'optimisation du mécanisme d'annulation. Bien que l'approche par clichés (\textit{snapshots}) utilisée actuellement soit robuste, elle pourrait être remplacée par un enregistrement séquentiel des commandes (\textit{Command Pattern}). Au lieu de sauvegarder l'intégralité de la structure \texttt{game\_t} à chaque tour, le moteur ne stockerait que les paramètres des fonctions critiques comme \texttt{game\_deal} et \texttt{game\_play\_card}.
+
+Cette transition permettrait non seulement une économie substantielle d'espace mémoire, mais offrirait surtout la possibilité de conserver l'historique d'annulation après le rechargement d'une partie (F21). Actuellement, la section \texttt{[history]} d'un fichier de sauvegarde contient la liste chronologique des plis, mais ces données ne sont pas utilisées pour reconstruire la pile de \textit{Undo}. En implémentant un système de rejeu (\textit{replay engine}), le logiciel pourrait reconstruire n'importe quel état passé à partir d'une simple liste d'actions, garantissant ainsi une continuité totale de l'expérience utilisateur, même entre deux sessions de jeu.
+
+\paragraph{Intégration du Double Dummy Solver}
+Une autre amélioration envisagée est l'intégration d'un véritable moteur d'IA basé sur le \textit{Double Dummy Solver} (DDS)~\cite{haglund2014} pour la phase de jeu. Le DDS est une bibliothèque open-source en C++ capable de résoudre une donne de Bridge à information parfaite (toutes les cartes visibles) de manière optimale. En pratique, le solveur détermine, pour chaque carte jouable, le nombre exact de plis que le déclarant peut garantir contre une défense parfaite. L'intégration de cette bibliothèque permettrait de fournir des conseils (\textit{hints}) mathématiquement optimaux à l'utilisateur, mais aussi de servir de référence pour évaluer la qualité des décisions prises par les agents IA implémentés dans le moteur.
+
+\paragraph{Support des variantes et conventions d'enchères}
+Le moteur actuel implémente exclusivement les règles du \textit{Contract Bridge} standard. Une évolution naturelle consisterait à supporter les principales variantes du jeu, telles que le \textit{Duplicate Bridge} (où plusieurs tables jouent les mêmes donnes pour éliminer le facteur chance) ou le \textit{Minibridge} (version simplifiée sans phase d'enchères, adaptée à l'apprentissage). Par ailleurs, le système d'enchères pourrait être enrichi par l'intégration de contraintes conventionnelles. Dans le Bridge compétitif, chaque annonce véhicule une information codifiée sur la main du déclarant. Par exemple, une ouverture de \textit{1 Sans-Atout} garantit classiquement 15 à 17 points d'honneur et une distribution équilibrée. L'implémentation d'un module de validation des conventions (Majeure Cinquième, 2 sur 1, etc.) permettrait au moteur de vérifier la cohérence des enchères avec les standards du Bridge moderne, et offrirait une base pour développer une IA capable d'interpréter les signaux de son partenaire.
+
 
 \subsection{Utilisation de l'IA}
-% Rédiger ici : comment l'IA générative a été utilisée dans le projet (génération de code, documentation, debugging, etc.)
+
+L'intelligence artificielle générative a été intégrée au flux de travail du projet en tant qu'outil d'assistance. Son utilisation s'est articulée autour de trois axes principaux :
+
+\paragraph{Assistance au développement}
+Les agents de codage (Claude Code, GitHub Copilot) nous ont accompagné dans plusieurs tâches techniques :
+\begin{itemize}
+    \item \textbf{Structuration du code :} Aide à l'organisation modulaire des fichiers sources en C, favorisant la maintenabilité et la séparation des responsabilités.
+    \item \textbf{Identification de cas limites :} Détection de scénarios non couverts dans les algorithmes (ex. : gestion des états terminaux dans le parseur de sauvegarde).
+    \item \textbf{Planification :} Utilisation du mode planificateur pour décomposer les fonctionnalités complexes en étapes de développement.
+\end{itemize}
+
+\paragraph{Génération et validation de tests}
+L'IA a contribué à la production de suites de tests unitaires pour les algorithmes critiques (Fisher-Yates, opérations sur bitboards). Les tests générés ont ensuite été revus et adaptés manuellement pour s'intégrer au framework GoogleTest existant.
+
+\paragraph{Rédaction et documentation}
+Des outils conversationnels (Gemini, ChatGPT) ont servi à :
+\begin{itemize}
+    \item Générer les diagrammes d'architecture en \textit{PlantUML}.
+    \item Effectuer des revues critiques des sections du rapport.
+    \item Corriger l'orthographe et améliorer la clarté rédactionnelle.
+\end{itemize}
+
+L'ensemble des contributions générées par IA ont été systématiquement vérifiées et validées par les membres de l'équipe avant intégration.
 
 \newpage
 %------------------------------------------------------------------------------
@@ -516,4 +638,160 @@ Afin de garantir la stabilité de cette brique particulièrement critique, le co
 %------------------------------------------------------------------------------
 \bibliographystyle{plain}
 \bibliography{bibliography}
+
+\newpage
+\appendix
+%------------------------------------------------------------------------------
+% ANNEXE : LISTE DES 40 BESOINS
+%------------------------------------------------------------------------------
+\section{Liste des 40 besoins}
+\label{appendix:besoins}
+
+Ce tableau récapitule l'ensemble des 40 besoins fonctionnels du cahier des charges, avec leur statut de réalisation. 
+
+\subsection{Besoins généraux (F1--F3)}
+
+\begin{tabular}{|c|p{12cm}|c|}
+\hline
+\textbf{ID} & \textbf{Description} & \textbf{Statut} \\
+\hline
+F1 & Lancement du programme (options -h, -V, -v, -d) & \checkmark{} Fait \\
+\hline
+F2 & Fichier de configuration (.bridgerc, format INI) & \checkmark{} Fait \\
+\hline
+F3 & Internationalisation (i18n, anglais/français) & $\sim$ Partiel \\
+\hline
+\end{tabular}
+
+\subsection{Options au lancement (F4--F10)}
+
+\begin{tabular}{|c|p{12cm}|c|}
+\hline
+\textbf{ID} & \textbf{Description} & \textbf{Statut} \\
+\hline
+F4 & Interface en ligne de commande & \checkmark{} Fait \\
+\hline
+F5 & Interface graphique (option -g/--gui) & $\circ$ WIP \\
+\hline
+F6 & Graine aléatoire (option -s/--seed) & \checkmark{} Fait \\
+\hline
+F7 & Mélange des cartes (Fisher-Yates et naïf) & \checkmark{} Fait \\
+\hline
+F8 & Mode à jeux ouverts (option -o/--open-game) & \checkmark{} Fait \\
+\hline
+F9 & Nombre maximum de parties (option -m/--max-games) & \checkmark{} Fait \\
+\hline
+F10 & Mode joueur artificiel (option -a/--ai) & $\sim$ Partiel \\
+\hline
+\end{tabular}
+
+\subsection{Gestion du jeu (F11--F14)}
+
+\begin{tabular}{|c|p{12cm}|c|}
+\hline
+\textbf{ID} & \textbf{Description} & \textbf{Statut} \\
+\hline
+F11 & Gestion des règles du jeu & \checkmark{} Fait \\
+\hline
+F12 & Gestion des erreurs de l'utilisateur & \checkmark{} Fait \\
+\hline
+F13 & Gestion du undo/redo & \checkmark{} Fait \\
+\hline
+F14 & Gestion des conseils (hint) & $\sim$ Partiel \\
+\hline
+\end{tabular}
+
+\subsection{Command Line Interface -- CLI (F15--F20)}
+
+\begin{tabular}{|c|p{12cm}|c|}
+\hline
+\textbf{ID} & \textbf{Description} & \textbf{Statut} \\
+\hline
+F15 & Shell interactif (commandes new, help, quit, etc.) & \checkmark{} Fait \\
+\hline
+F16 & Proposer de sauvegarder avant de quitter & \checkmark{} Fait \\
+\hline
+F17 & Édition de la commande en cours (readline) & \checkmark{} Fait \\
+\hline
+F18 & Historique des commandes tapées & \checkmark{} Fait \\
+\hline
+F19 & Complétion des commandes (Tab) & \checkmark{} Fait \\
+\hline
+F20 & Notation des plis et effacement terminal & $\sim$ Partiel \\
+\hline
+\end{tabular}
+
+\subsection{Format de sauvegarde (F21--F25)}
+
+\begin{tabular}{|c|p{12cm}|c|}
+\hline
+\textbf{ID} & \textbf{Description} & \textbf{Statut} \\
+\hline
+F21 & Sauvegarde et restauration d'une partie & \checkmark{} Fait \\
+\hline
+F22 & Commentaires dans la sauvegarde (\# et \{\}) & \checkmark{} Fait \\
+\hline
+F23 & Format des paramètres du jeu [settings] & \checkmark{} Fait \\
+\hline
+F24 & Format de l'état du jeu [game] & \checkmark{} Fait \\
+\hline
+F25 & Format de l'historique [history] & \checkmark{} Fait \\
+\hline
+\end{tabular}
+
+\subsection{Graphical User Interface -- GUI (F26--F28)}
+
+\begin{tabular}{|c|p{12cm}|c|}
+\hline
+\textbf{ID} & \textbf{Description} & \textbf{Statut} \\
+\hline
+F26 & Menus de l'application (File, Game) & $\circ$ WIP \\
+\hline
+F27 & Raccourcis clavier & $\circ$ WIP \\
+\hline
+F28 & Drag'n'Drop des cartes & $\circ$ WIP \\
+\hline
+\end{tabular}
+
+\subsection{Joueur artificiel (F29--F37)}
+
+\begin{tabular}{|c|p{12cm}|c|}
+\hline
+\textbf{ID} & \textbf{Description} & \textbf{Statut} \\
+\hline
+F29 & Temps de réflexion borné (--ai-time) & $\circ$ WIP \\
+\hline
+F30 & Algorithme ExpectiMinimax & $\circ$ WIP \\
+\hline
+F31 & Fonctions d'évaluation pour ExpectiMinimax & $\circ$ WIP \\
+\hline
+F32 & Profondeur de recherche ExpectiMinimax & $\circ$ WIP \\
+\hline
+F33 & Approfondissement itératif (Iterative Deepening) & $\circ$ WIP \\
+\hline
+F34 & Déterminisation simple & $\circ$ WIP \\
+\hline
+F35 & Perfect Information Monte Carlo (PIMC) & $\circ$ WIP \\
+\hline
+F36 & Information Set Monte Carlo Tree Search (ISMCTS) & $\circ$ WIP \\
+\hline
+F37 & Gestion des enchères par l'IA & $\circ$ WIP \\
+\hline
+\end{tabular}
+
+\subsection{Jeu en réseau (F38--F40)}
+
+\begin{tabular}{|c|p{12cm}|c|}
+\hline
+\textbf{ID} & \textbf{Description} & \textbf{Statut} \\
+\hline
+F38 & Découverte de serveurs et connexion client-serveur & $\circ$ WIP \\
+\hline
+F39 & Serveur multi-clients et gestion de parties & $\circ$ WIP \\
+\hline
+F40 & Système d'invitations et gestion avancée & $\circ$ WIP \\
+\hline
+\end{tabular}
+
+
 \end{document}
