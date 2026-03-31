@@ -1,6 +1,7 @@
 #ifndef BIDDING_TABLE_H
 #define BIDDING_TABLE_H
 
+#include "core/bidding.h"
 #include "ui/utils/utils.h"
 
 void set_bidding_table (GtkWidget *overlay, game_t *game,

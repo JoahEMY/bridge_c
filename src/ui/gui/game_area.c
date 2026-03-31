@@ -223,7 +223,7 @@ set_game_area (GtkWidget *layout, game_t *game, config_info_t *config)
   gtk_overlay_set_child (GTK_OVERLAY (overlay), game_area);
   gtk_box_append (GTK_BOX (layout), overlay);
 
-  game->phase = PHASE_PLAY;
+  // game->phase = PHASE_PLAY;
   game->current_player = SOUTH;
 
   // On remet ta grille au milieu de la zone de jeu
