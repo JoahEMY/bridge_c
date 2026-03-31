@@ -10,26 +10,6 @@ typedef struct card_data
 } card_data_t;
 
 void
-clear_container (GtkWidget *container)
-{
-  GtkWidget *child;
-  // On récupère le premier enfant, et tant qu'il y en a un, on le supprime
-  while ((child = gtk_widget_get_first_child (container)) != NULL)
-    {
-      // Si c'est une Box
-      if (GTK_IS_BOX (container))
-        {
-          gtk_box_remove (GTK_BOX (container), child);
-        }
-      // Si c'est une Grid
-      else if (GTK_IS_GRID (container))
-        {
-          gtk_grid_remove (GTK_GRID (container), child);
-        }
-    }
-}
-
-void
 update_game_display (GtkWidget *grid, game_t *game, config_info_t *config)
 {
   clear_container (grid);

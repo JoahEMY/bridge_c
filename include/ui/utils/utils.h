@@ -120,4 +120,6 @@ char *get_suit_full_name (color_t color);
 
 GtkWidget *create_card_from_png (const char *suit, const char *value);
 
+void clear_container (GtkWidget *container);
+
 #endif // UTILS_H

@@ -6,7 +6,15 @@ typedef struct bid_data
   bid_type_t type;
   int level;
   color_t suit;
+  GtkWidget *box;
 } bid_data_t;
+
+void
+update_bidding_table (GtkWidget *box, game_t *game)
+{
+  clear_container (box);
+  set_bidding_box (game, box);
+}
 
 void
 on_bid_pressed (GtkGestureClick *gesture, int n_press, double x, double y,
@@ -27,6 +35,7 @@ on_bid_pressed (GtkGestureClick *gesture, int n_press, double x, double y,
   if (game_add_bid (data->game, new_bid))
     {
       printf ("BID SUCCESSFULL\n");
+      update_bidding_table (data->box, data->game);
     }
   else
     {
@@ -34,65 +43,80 @@ on_bid_pressed (GtkGestureClick *gesture, int n_press, double x, double y,
     }
 }
 
-GtkWidget *
-create_bidding_box (game_t *game)
+static gboolean
+is_bid_valid (int row, int col, int current_level, color_t current_suit)
 {
-  GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  if (current_level == 0)
+    return TRUE;
 
+  int new_bid_index = (row - 1) * 5 + col;
+  int current_bid_index = (current_level - 1) * 5 + (int)current_suit;
+
+  return new_bid_index > current_bid_index;
+}
+
+static GtkWidget *
+create_bidding_row (game_t *game, int row, int curr_lvl, color_t curr_suit,
+                    GtkWidget *box)
+{
   const char *columns[] = { S_CLUB, S_DIAMOND, S_HEART, S_SPADE, "NT" };
+  GtkWidget *row_box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 10);
+  gtk_widget_add_css_class (row_box, "bidding-row");
 
-  contract_t current_contract
-      = bidding_get_contract (game->bids, game->bid_count);
-  int current_level = current_contract.level;
-  color_t current_suit = current_contract.strain;
-  current_level = 3;
-  current_suit = HEART;
-  printf ("CURRENT CONTRACT = %d %s\n", current_level,
-          get_suit_full_name ((color_t)current_suit));
+  char label_str[3];
+  sprintf (label_str, "%d", row);
+  GtkWidget *bid_label = gtk_label_new (label_str);
+  gtk_widget_add_css_class (bid_label, "bidding-text");
+  gtk_box_append (GTK_BOX (row_box), bid_label);
+
+  for (int col = 0; col < 5; col++)
+    {
+      GtkWidget *btn = gtk_button_new_with_label (columns[col]);
+      gtk_box_append (GTK_BOX (row_box), btn);
+
+      if (!is_bid_valid (row, col, curr_lvl, curr_suit))
+        {
+          gtk_widget_add_css_class (btn, "bid-button");
+          gtk_widget_add_css_class (btn, "invalid-bid-button");
+          gtk_widget_set_sensitive (btn, FALSE);
+        }
+      else
+        {
+          gtk_widget_add_css_class (btn, "bid-button");
+          gtk_widget_add_css_class (btn, "valid-bid-button");
+
+          bid_data_t *bid_data = g_new0 (bid_data_t, 1);
+          bid_data->game = game;
+          bid_data->type = BID_CALL;
+          bid_data->level = row;
+          bid_data->suit = (color_t)col;
+          bid_data->box = box;
+
+          GtkGesture *gesture = gtk_gesture_click_new ();
+          g_signal_connect (gesture, "pressed", G_CALLBACK (on_bid_pressed),
+                            bid_data);
+          g_object_set_data_full (G_OBJECT (gesture), "bid-data", bid_data,
+                                  g_free);
+          gtk_widget_add_controller (btn, GTK_EVENT_CONTROLLER (gesture));
+        }
+    }
+  return row_box;
+}
+
+void
+set_bidding_box (game_t *game, GtkWidget *box)
+{
+  contract_t current = bidding_get_contract (game->bids, game->bid_count);
+
+  printf ("CURRENT CONTRACT = %d %s\n", current.level,
+          get_suit_full_name (current.strain));
 
   for (int row = 1; row <= 7; row++)
     {
-      GtkWidget *row_box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 10);
-      gtk_widget_add_css_class (row_box, "bidding-row");
-
-      char label_str[3];
-      sprintf (label_str, "%d", row);
-      GtkWidget *bid_value = gtk_label_new (label_str);
-      gtk_widget_add_css_class (bid_value, "bidding-text");
-      gtk_box_append (GTK_BOX (row_box), bid_value);
-
-      for (int col = 0; col < 5; col++)
-        {
-          GtkWidget *btn = gtk_button_new_with_label (columns[col]);
-          gtk_widget_add_css_class (btn, "bid-button");
-          gtk_box_append (GTK_BOX (row_box), btn);
-
-          if ((row - 1) * 5 + col
-              <= (current_level - 1) * 5 + (int)current_suit)
-            {
-              gtk_widget_add_css_class (btn, "invalid-bid-button");
-            }
-          else
-            {
-              gtk_widget_add_css_class (btn, "valid-bid-button");
-              GtkGesture *gesture = gtk_gesture_click_new ();
-              gtk_widget_add_controller (btn, GTK_EVENT_CONTROLLER (gesture));
-              bid_data_t *bid_data = g_new0 (bid_data_t, 1);
-              bid_data->game = game;
-              bid_data->type = BID_CALL;
-              bid_data->level = row;
-              bid_data->suit = (color_t)col;
-
-              g_signal_connect (gesture, "pressed",
-                                G_CALLBACK (on_bid_pressed), bid_data);
-              g_object_set_data_full (G_OBJECT (gesture), "bid-data", bid_data,
-                                      g_free);
-            }
-        }
-
-      gtk_box_append (GTK_BOX (box), row_box);
+      GtkWidget *row_widget
+          = create_bidding_row (game, row, current.level, current.strain, box);
+      gtk_box_append (GTK_BOX (box), row_widget);
     }
-  return box;
 }
 
 GtkWidget *
@@ -105,8 +129,9 @@ create_bidding_table (game_t *game)
   gtk_widget_add_css_class (label, "bidding-text");
   gtk_box_append (GTK_BOX (bidding_table), label);
 
-  GtkWidget *bidding_box = create_bidding_box (game);
-  gtk_box_append (GTK_BOX (bidding_table), bidding_box);
+  GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  gtk_box_append (GTK_BOX (bidding_table), box);
+  update_bidding_table (box, game);
 
   return bidding_table;
 }
