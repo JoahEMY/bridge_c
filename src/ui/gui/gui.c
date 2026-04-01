@@ -1,0 +1,23 @@
+#include "ui/gui/gui.h"
+#include "ui/gui/window.h"
+
+int
+launch_gui (config_info_t *config)
+{
+  g_setenv ("GDK_BACKEND", "x11", 0);
+  g_setenv ("GSK_RENDERER", "cairo", 0);
+  game_t *game;
+
+  game = game_new ();
+
+  if (config->game_name)
+    {
+      load_from_file (game, config->game_name);
+    }
+
+  int window_status;
+
+  window_status = launch_window (config, game);
+
+  return window_status;
+}

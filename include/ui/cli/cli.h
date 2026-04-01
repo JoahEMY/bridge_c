@@ -7,8 +7,8 @@
 #ifndef CLI_H
 #define CLI_H
 
-#include "config.h"
 #include "core/game.h"
+#include "ui/utils/config.h"
 
 /* Launches the command line interface */
 int launch_cli (config_info_t *config);
