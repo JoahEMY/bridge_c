@@ -16,7 +16,8 @@
 \usepackage{amssymb}   % For mathematical symbols
 \usepackage{enumitem}  % To customize lists
 \usepackage{tikz}      % For diagrams
-\usetikzlibrary{decorations.pathreplacing}  % For brace decorations
+\usetikzlibrary{decorations.pathreplacing,calc}  % For brace decorations and coordinate calculations
+\usepackage{colortbl}  % For colored table cells
 \usepackage{float}     % For [H] placement
 
 % Colored banners for functional (green) vs non-functional (orange) features
@@ -121,17 +122,31 @@ L'évaluation heuristique des actions repose en général sur deux concepts clas
 \paragraph{Score et vulnérabilité}
 Le score est comptabilisé à l'issue des treize plis. Les points varient selon l'état de vulnérabilité de l'équipe, un paramètre cyclique qui augmente les primes mais aggrave les pénalités de chute. Le calcul se divise en quatre catégories :
 
-\textbf{1. Points de levées :} Obtenus lorsque le contrat est réussi. Les couleurs mineures ($\clubsuit$, $\diamondsuit$) valent 20 points par levée gagnante. Les couleurs majeures ($\heartsuit$, $\spadesuit$) rapportent 30 points. Le contrat Sans-Atout rapporte 40 points pour la première levée, puis 30 points pour les suivantes.
-\vspace{0.2cm}
+\begin{description}[style=unboxed, leftmargin=0pt]
+    \item[Points de levées] Obtenus lorsque le contrat est réussi. Les couleurs mineures ($\clubsuit$, $\diamondsuit$) valent 20 points par levée gagnante. Les couleurs majeures ($\heartsuit$, $\spadesuit$) rapportent 30 points. Le contrat Sans-Atout rapporte 40 points pour la première levée, puis 30 points pour les suivantes.
+    \item[Primes de Manche et Partielle] Une manche est atteinte si les points de levées atteignent ou dépassent 100. La prime de manche est de 300 points (500 points en vulnérable). Dans le cas contraire, une prime de "partielle" de 50 points est attribuée.
+    \item[Primes de Chelem] Un contrat demandant 12 plis (Petit Chelem) ou 13 plis (Grand Chelem) permet de marquer des primes importantes, allant de 500 à 1500 points.
+    \item[Pénalités de chute] Si le contrat échoue, l'équipe en défense marque des points. La pénalité s'élève à 50 points par levée manquante pour une équipe non-vulnérable (100 si vulnérable), et augmente fortement si le contrat a été contré.
+\end{description}
 
-\textbf{2. Primes de Manche et Partielle :} Une manche est atteinte si les points de levées atteignent ou dépassent 100. La prime de manche est de 300 points (500 points en vulnérable). Dans le cas contraire, une prime de "partielle" de 50 points est attribuée.
-\vspace{0.2cm}
-
-\textbf{3. Primes de Chelem :} Un contrat demandant 12 plis (Petit Chelem) ou 13 plis (Grand Chelem) permet de marquer des primes importantes, allant de 500 à 1500 points.
-\vspace{0.2cm}
-
-\textbf{4. Pénalités de chute :} Si le contrat échoue, l'équipe en défense marque des points. La pénalité s'élève à 50 points par levée manquante pour une équipe non-vulnérable (100 si vulnérable), et augmente fortement si le contrat a été contré.
-\vspace{0.2cm}
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Catégorie} & \textbf{4$\heartsuit$ réussi +1 (NV)} & \textbf{6$\spadesuit$ réussi (V)} \\
+\hline
+Points de levées & $4 \times 30 = 120$ & $6 \times 30 = 180$ \\
+Prime de manche/partielle & $300$ (manche NV) & $500$ (manche V) \\
+Prime de chelem & $-$ & $750$ (petit chelem V) \\
+Levées supplémentaires & $1 \times 30 = 30$ & $-$ \\
+Pénalités de chute & $-$ & $-$ \\
+\hline
+\textbf{Total} & \textbf{+450} & \textbf{+1430} \\
+\hline
+\end{tabular}
+\caption{Exemples de calcul de score pour deux contrats réussis.}
+\label{tab:score_examples}
+\end{table}
 
 Le format \textit{Chicago}, modélisé dans ce projet, limite le match à un bloc de quatre donnes. Les égalités strictes y restent possibles et sont gérées par le programme sans nécessiter de règles de départage complexes supplémentaires.
 
@@ -171,7 +186,7 @@ La représentation d'une main de Bridge conditionne directement les performances
 typedef uint16_t suit_bitboard_t;  /* 13 bits utiles par couleur */
 
 typedef struct hand {
-  suit_bitboard_t suits[4]; /* Trèfle=0, Carreau=1, Cœur=2, Pique=3 */
+  suit_bitboard_t suits[4]; /* Trefle=0, Carreau=1, Coeur=2, Pique=3 */
 } hand_t;
 
 suit_bitboard_t card_to_bit (value_t value) {
@@ -194,6 +209,56 @@ int hand_count (const hand_t *hand) {
 \end{listing}
 
 La fonction \texttt{card\_to\_bit} centralise la conversion valeur$\rightarrow$bit (les cartes débutant à 2, le décalage aligne le bit 0 sur cette valeur minimale). L'algorithme \texttt{hand\_remove\_card} illustre la manipulation binaire : pour retirer l'As de Pique d'une main contenant Roi-As (binaire \texttt{0001 1000 0000 0000}), le masque généré isole l'As, son complément efface ce bit via un ET logique, donnant \texttt{0000 1000 0000 0000} (Roi seul). Le comptage exploite l'instruction native \texttt{\_\_builtin\_popcount} (poids de Hamming matériel).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  bit/.style={draw, minimum width=0.55cm, minimum height=0.6cm, font=\ttfamily\small},
+  bitone/.style={bit, fill=green!30},
+  bitzero/.style={bit, fill=gray!15},
+  label/.style={font=\small\itshape},
+  cardlabel/.style={font=\scriptsize, text=blue!70!black}
+]
+
+% Titre
+\node[font=\bfseries] at (3.5, 1.8) {Représentation binaire d'une couleur (Pique)};
+
+% Exemple de main : A K Q 10 7 3 (bits 12, 11, 10, 8, 5, 1)
+% Bits de droite à gauche : position 0 = 2, position 12 = As
+
+% Dessiner les 13 bits (bit 12 à gauche, bit 0 à droite - convention standard)
+\foreach \i/\val/\card in {
+  0/1/A, 1/1/R, 2/1/D, 3/0/V, 4/1/10, 5/0/9, 6/0/8, 7/1/7, 8/0/6, 9/0/5, 10/0/4, 11/1/3, 12/0/2
+} {
+  \ifnum\val=1
+    \node[bitone] (b\i) at (\i*0.55, 0) {\val};
+  \else
+    \node[bitzero] (b\i) at (\i*0.55, 0) {\val};
+  \fi
+  \node[cardlabel] at (\i*0.55, -0.55) {\card};
+}
+
+% Labels
+\node[label] at (-1.2, 0) {bits:};
+\node[label] at (-1.2, -0.55) {carte:};
+
+% Accolades et annotations
+\draw[decorate, decoration={brace, amplitude=5pt}] (0*0.55-0.25, 0.45) -- (12*0.55+0.25, 0.45)
+  node[midway, above=6pt, font=\small] {13 bits utiles (uint16\_t)};
+
+% Légende
+\node[bitone, minimum width=0.4cm, minimum height=0.4cm] at (0, -1.4) {};
+\node[anchor=west, font=\small] at (0.3, -1.4) {= carte présente};
+\node[bitzero, minimum width=0.4cm, minimum height=0.4cm] at (4, -1.4) {};
+\node[anchor=west, font=\small] at (4.3, -1.4) {= carte absente};
+
+% Valeur hexadécimale
+\node[font=\ttfamily\small, anchor=west] at (0, -2.1) {Main: A R D 10 7 3 $\spadesuit$ = 0x1D22 = 0001 1101 0010 0010};
+
+\end{tikzpicture}
+\caption{Représentation en bitboard d'une couleur (bit 0 = 2, bit 12 = As).}
+\label{fig:bitboard_repr}
+\end{figure}
 
 \subsection{Mécanisme d'Annulation et de Rétablissement (Undo/Redo)}
 
@@ -315,6 +380,7 @@ Le moteur implémente deux algorithmes de mélange dans \texttt{sort.c}, sélect
 \paragraph{Fisher-Yates (Knuth Shuffle)}
 Cet algorithme parcourt le tableau à rebours et échange chaque élément avec un élément aléatoire parmi ceux qui le précèdent (lui-même inclus). Cette contrainte garantit que chaque permutation a exactement une probabilité de $1/n!$.
 
+\begin{listing}[htbp]
 \begin{minted}[fontsize=\small, frame=lines]{c}
 void fisher_yates_shuffle (card_t deck[52], unsigned int seed) {
   for (int i = 51; i > 0; i--) {
@@ -325,10 +391,14 @@ void fisher_yates_shuffle (card_t deck[52], unsigned int seed) {
   }
 }
 \end{minted}
+\caption{Algorithme de mélange Fisher-Yates (tiré de \texttt{sort.c}).}
+\label{lst:fisher_yates}
+\end{listing}
 
 \paragraph{Algorithme Naïf}
 L'approche naïve échange chaque carte avec une carte aléatoire de l'ensemble du paquet (indice dans $[0, 51]$). Cette méthode produit $52^{52}$ séquences d'échanges possibles, un nombre qui n'est pas divisible par $52!$ (le nombre de permutations). Certaines permutations sont donc statistiquement plus probables que d'autres, créant un \textbf{biais de distribution}.
 
+\begin{listing}[htbp]
 \begin{minted}[fontsize=\small, frame=lines]{c}
 void naive_shuffle (card_t deck[52], unsigned int seed) {
   for (int i = 0; i < 52; i++) {
@@ -339,6 +409,9 @@ void naive_shuffle (card_t deck[52], unsigned int seed) {
   }
 }
 \end{minted}
+\caption{Algorithme de mélange naïf avec biais de distribution.}
+\label{lst:naive_shuffle}
+\end{listing}
 
 \paragraph{Validation statistique (Test du $\chi^2$)}
 La suite de tests (\texttt{test\_shuffle.cpp}) vérifie l'uniformité de Fisher-Yates via un test du Chi-carré. Le protocole exécute 10\,000 mélanges avec des graines distinctes et comptabilise la fréquence d'apparition de chaque carte aux 5 premières positions. La fréquence attendue est $10000/52 \approx 192{,}3$. La statistique $\chi^2 = \sum \frac{(O_i - E)^2}{E}$ est calculée pour 51 degrés de liberté. Un seuil de 80.0 (supérieur à la valeur critique de 68.7 à $p=0{,}05$) est utilisé pour tolérer la variance inhérente aux 10\,000 essais. Ce test confirme que Fisher-Yates produit une distribution uniforme, contrairement à l'algorithme naïf dont le biais serait détectable avec un nombre suffisant d'échantillons.
@@ -517,7 +590,67 @@ Tricks-EW: 2
 \end{listing}
 
 La principale difficulté de ce besoin a consisté à concevoir un parseur de lecture infaillible. Le besoin F21 stipule qu'aucun crash n'est toléré face à un fichier corrompu. L'utilisation basique de fonctions standards comme \texttt{fscanf} s'est révélée trop dangereuse (risques de \textit{buffer overflow} ou d'états incohérents silencieux).
-La décision a donc été de concevoir une \textbf{Machine à États Finis} lisant le flux ligne par ligne et s'assurant de la légitimité de la transition en cours (cf. Listing~\ref{lst:parse_state}).
+La décision a donc été de concevoir une \textbf{Machine à États Finis} (FSM) lisant le flux ligne par ligne et s'assurant de la légitimité de la transition en cours. La Figure~\ref{fig:parser_fsm} illustre les états et transitions du parseur pour la section \texttt{[game]}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  state/.style={draw, rounded corners=4pt, minimum width=1.6cm, minimum height=0.7cm, font=\scriptsize, align=center},
+  initial/.style={state, fill=blue!15},
+  accept/.style={state, fill=green!20, double},
+  reject/.style={state, fill=red!20},
+  trans/.style={->, >=stealth, thick},
+  tlabel/.style={font=\tiny, fill=white, inner sep=1pt, rounded corners=1pt}
+]
+
+% Ligne 1 : États de lecture initiale
+\node[initial] (start) at (0, 0) {EXPECT\\DECLARER};
+\node[state] (dummy) at (3, 0) {EXPECT\\DUMMY};
+\node[state] (hands) at (6, 0) {EXPECT\\HANDS};
+
+% Ligne 2 : États de métadonnées
+\node[state] (dealer) at (0, -2) {EXPECT\\DEALER};
+\node[state] (vuln) at (3, -2) {EXPECT\\VULN};
+\node[state] (phase) at (6, -2) {EXPECT\\PHASE};
+
+% Ligne 3 : États finaux
+\node[state] (bidding) at (0, -4) {EXPECT\\BIDDING};
+\node[accept] (contract) at (3, -4) {EXPECT\\CONTRACT};
+\node[accept] (optional) at (6, -4) {EXPECT\\OPTIONAL};
+
+% État d'erreur (isolé à droite)
+\node[reject] (error) at (9, -2) {ERROR};
+
+% Transitions principales (flux en serpentin)
+\draw[trans] (start) -- (dummy) node[tlabel, midway, above] {joueur};
+\draw[trans] (dummy) -- (hands) node[tlabel, midway, above] {joueur};
+\draw[trans] (hands) -- (dealer) node[tlabel, midway, right] {4 mains};
+\draw[trans] (dealer) -- (vuln) node[tlabel, midway, above] {Dealer:};
+\draw[trans] (vuln) -- (phase) node[tlabel, midway, above] {Vuln:};
+\draw[trans] (phase) -- (bidding) node[tlabel, midway, right] {Phase:};
+\draw[trans] (bidding) -- (contract) node[tlabel, midway, above] {Bidding:};
+\draw[trans] (contract) -- (optional) node[tlabel, midway, above] {Contract:};
+
+% Boucle sur optional pour Tricks
+\draw[trans] (optional) to[loop right, looseness=5] node[tlabel, right] {Tricks-*} (optional);
+
+% Transitions d'erreur (contournent les états, partent/arrivent sur les bords)
+\draw[trans, red!60] (hands.north) -- ++(0, 0.7) -| (error.north) node[tlabel, pos=0.75, above] {invalide};
+\draw[trans, red!60] (vuln.south) -- ++(0, -0.5) -| (error.west) node[tlabel, pos=0.25, below] {invalide};
+\draw[trans, red!60] (bidding.south) -- ++(0, -0.7) -| (error.south) node[tlabel, pos=0.75, below] {séq. ill.};
+
+% Légende en bas
+\node[initial, scale=0.6] at (0, -5.5) {};
+\node[anchor=west, font=\tiny] at (0.4, -5.5) {Initial};
+\node[accept, scale=0.6] at (2, -5.5) {};
+\node[anchor=west, font=\tiny] at (2.4, -5.5) {Accepteur};
+\node[reject, scale=0.6] at (4, -5.5) {};
+\node[anchor=west, font=\tiny] at (4.4, -5.5) {Erreur};
+
+\end{tikzpicture}
+\caption{Machine à états finis (FSM) du parseur de la section \texttt{[game]}. Les transitions sont déclenchées par les tokens lus ligne par ligne. Les états \texttt{EXPECT\_CONTRACT} et \texttt{EXPECT\_OPTIONAL} sont accepteurs.}
+\label{fig:parser_fsm}
+\end{figure}
 
 \begin{listing}[htbp]
 \begin{minted}[fontsize=\small, frame=lines]{c}
@@ -559,7 +692,7 @@ bool load_from_file (game_t *state, const char *filename) {
 \label{lst:parse_state}
 \end{listing}
 
-Comme le montre le Listing~\ref{lst:parse_state}, chaque ligne intercepte un état propre à la spécification F24. La robustesse inhérente de la machine d'état (qui assigne \texttt{success = false} sans faire crasher brutalement le programme) s'étend à ses conditions de validation à la toute fin du fichier. Le parseur accepte rigoureusement deux états de fermeture valides. L'état final classique est \texttt{GAME\_STATE\_EXPECT\_OPTIONAL}. Cependant, si la partie capturée est en pleine séquence d'enchères (\texttt{Phase: bidding}), le fichier s'interrompt prématurément avant la ligne de contrat. C'est l'état \texttt{GAME\_STATE\_EXPECT\_CONTRACT} qui est alors bloqué et intercepté comme un véritable point d'arrêt légal par le contrôleur (ligne 1354 du code source réel), garantissant le chargement partiel.
+Comme le montre le Listing~\ref{lst:parse_state}, qui présente le cœur de la boucle principale implémentant cette FSM, chaque ligne intercepte un état propre à la spécification F24. La robustesse inhérente de la machine d'état (qui assigne \texttt{success = false} sans faire crasher brutalement le programme) s'étend à ses conditions de validation à la toute fin du fichier. Le parseur accepte rigoureusement deux états de fermeture valides. L'état final classique est \texttt{EXPECT\_OPTIONAL}. Cependant, si la partie capturée est en pleine séquence d'enchères (\texttt{Phase: bidding}), le fichier s'interrompt prématurément avant la ligne de contrat. C'est l'état \texttt{EXPECT\_CONTRACT} qui est alors bloqué et intercepté comme un véritable point d'arrêt légal par le contrôleur (ligne 1354 du code source réel), garantissant le chargement partiel.
 
 L'interface publique exposée par \texttt{save.h} est volontairement minimaliste afin d'encapsuler totalement l'implémentation logique de la machine à états. Elle se résume à deux fonctions fondamentales : \texttt{save\_to\_file()} pour la sérialisation atomique de l'état (garantie sans effets de bord via le passage par adresse constante) et \texttt{load\_from\_file()} pour la restauration avec validation structurelle (cf. \texttt{save.c}, ligne 1354 pour la gestion de l'état terminal).
 
@@ -647,13 +780,15 @@ L'ensemble des contributions générées par IA ont été systématiquement vér
 \section{Liste des 40 besoins}
 \label{appendix:besoins}
 
-Ce tableau récapitule l'ensemble des 40 besoins fonctionnels du cahier des charges, avec leur statut de réalisation. 
+Les tableaux suivants récapitulent l'ensemble des 40 besoins fonctionnels du cahier des charges, avec leur statut de réalisation.
 
-\subsection{Besoins généraux (F1--F3)}
-
-\begin{tabular}{|c|p{12cm}|c|}
+\begin{table}[htbp]
+\centering
+\begin{tabular}{|c|p{10cm}|c|}
 \hline
 \textbf{ID} & \textbf{Description} & \textbf{Statut} \\
+\hline
+\multicolumn{3}{|l|}{\cellcolor{gray!20}\textbf{Besoins généraux}} \\
 \hline
 F1 & Lancement du programme (options -h, -V, -v, -d) & \checkmark{} Fait \\
 \hline
@@ -661,13 +796,7 @@ F2 & Fichier de configuration (.bridgerc, format INI) & \checkmark{} Fait \\
 \hline
 F3 & Internationalisation (i18n, anglais/français) & $\sim$ Partiel \\
 \hline
-\end{tabular}
-
-\subsection{Options au lancement (F4--F10)}
-
-\begin{tabular}{|c|p{12cm}|c|}
-\hline
-\textbf{ID} & \textbf{Description} & \textbf{Statut} \\
+\multicolumn{3}{|l|}{\cellcolor{gray!20}\textbf{Options au lancement}} \\
 \hline
 F4 & Interface en ligne de commande & \checkmark{} Fait \\
 \hline
@@ -683,13 +812,7 @@ F9 & Nombre maximum de parties (option -m/--max-games) & \checkmark{} Fait \\
 \hline
 F10 & Mode joueur artificiel (option -a/--ai) & $\sim$ Partiel \\
 \hline
-\end{tabular}
-
-\subsection{Gestion du jeu (F11--F14)}
-
-\begin{tabular}{|c|p{12cm}|c|}
-\hline
-\textbf{ID} & \textbf{Description} & \textbf{Statut} \\
+\multicolumn{3}{|l|}{\cellcolor{gray!20}\textbf{Gestion du jeu}} \\
 \hline
 F11 & Gestion des règles du jeu & \checkmark{} Fait \\
 \hline
@@ -699,13 +822,7 @@ F13 & Gestion du undo/redo & \checkmark{} Fait \\
 \hline
 F14 & Gestion des conseils (hint) & $\sim$ Partiel \\
 \hline
-\end{tabular}
-
-\subsection{Command Line Interface -- CLI (F15--F20)}
-
-\begin{tabular}{|c|p{12cm}|c|}
-\hline
-\textbf{ID} & \textbf{Description} & \textbf{Statut} \\
+\multicolumn{3}{|l|}{\cellcolor{gray!20}\textbf{Command Line Interface (CLI)}} \\
 \hline
 F15 & Shell interactif (commandes new, help, quit, etc.) & \checkmark{} Fait \\
 \hline
@@ -719,13 +836,7 @@ F19 & Complétion des commandes (Tab) & \checkmark{} Fait \\
 \hline
 F20 & Notation des plis et effacement terminal & $\sim$ Partiel \\
 \hline
-\end{tabular}
-
-\subsection{Format de sauvegarde (F21--F25)}
-
-\begin{tabular}{|c|p{12cm}|c|}
-\hline
-\textbf{ID} & \textbf{Description} & \textbf{Statut} \\
+\multicolumn{3}{|l|}{\cellcolor{gray!20}\textbf{Format de sauvegarde}} \\
 \hline
 F21 & Sauvegarde et restauration d'une partie & \checkmark{} Fait \\
 \hline
@@ -737,13 +848,7 @@ F24 & Format de l'état du jeu [game] & \checkmark{} Fait \\
 \hline
 F25 & Format de l'historique [history] & \checkmark{} Fait \\
 \hline
-\end{tabular}
-
-\subsection{Graphical User Interface -- GUI (F26--F28)}
-
-\begin{tabular}{|c|p{12cm}|c|}
-\hline
-\textbf{ID} & \textbf{Description} & \textbf{Statut} \\
+\multicolumn{3}{|l|}{\cellcolor{gray!20}\textbf{Graphical User Interface (GUI)}} \\
 \hline
 F26 & Menus de l'application (File, Game) & $\circ$ WIP \\
 \hline
@@ -751,13 +856,7 @@ F27 & Raccourcis clavier & $\circ$ WIP \\
 \hline
 F28 & Drag'n'Drop des cartes & $\circ$ WIP \\
 \hline
-\end{tabular}
-
-\subsection{Joueur artificiel (F29--F37)}
-
-\begin{tabular}{|c|p{12cm}|c|}
-\hline
-\textbf{ID} & \textbf{Description} & \textbf{Statut} \\
+\multicolumn{3}{|l|}{\cellcolor{gray!20}\textbf{Joueur artificiel}} \\
 \hline
 F29 & Temps de réflexion borné (--ai-time) & $\circ$ WIP \\
 \hline
@@ -777,13 +876,7 @@ F36 & Information Set Monte Carlo Tree Search (ISMCTS) & $\circ$ WIP \\
 \hline
 F37 & Gestion des enchères par l'IA & $\circ$ WIP \\
 \hline
-\end{tabular}
-
-\subsection{Jeu en réseau (F38--F40)}
-
-\begin{tabular}{|c|p{12cm}|c|}
-\hline
-\textbf{ID} & \textbf{Description} & \textbf{Statut} \\
+\multicolumn{3}{|l|}{\cellcolor{gray!20}\textbf{Jeu en réseau}} \\
 \hline
 F38 & Découverte de serveurs et connexion client-serveur & $\circ$ WIP \\
 \hline
@@ -792,6 +885,9 @@ F39 & Serveur multi-clients et gestion de parties & $\circ$ WIP \\
 F40 & Système d'invitations et gestion avancée & $\circ$ WIP \\
 \hline
 \end{tabular}
+\caption{Liste complète des 40 besoins fonctionnels et leur statut de réalisation.}
+\label{tab:besoins-complet}
+\end{table}
 
 
 \end{document}
