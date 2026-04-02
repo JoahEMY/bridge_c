@@ -114,6 +114,9 @@ int tokenize (char *line, char **argv, const char *separator,
 // GUI
 // ============================================================================
 
+#define SIGNAL_BID_MADE "bid-made"
+#define SIGNAL_CARD_PLAYED "card-played"
+
 card_t *get_card_list_from_hand (hand_t hand, config_info_t *config);
 
 char *get_suit_full_name (color_t color);

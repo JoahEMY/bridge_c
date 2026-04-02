@@ -5,16 +5,29 @@ typedef struct bid_data
   bid_t bid;
   game_t *game;
   GtkWidget *box;
+  config_info_t *config;
 } bid_data_t;
 
 void
-update_bidding_table (GtkWidget *box, game_t *game)
+update_bidding_table (GtkWidget *box, game_t *game, config_info_t *config)
 {
+  if (config && config->debug)
+    g_print (
+        "[DEBUG] update_bidding_table: Refreshing UI. Current phase: %d\n",
+        game->phase);
+
   clear_container (box);
-  set_bidding_box (game, box);
-  create_special_bids_row (game, box);
+  set_bidding_box (game, box, config);
+  create_special_bids_row (game, box, config);
   if (game->phase != PHASE_BIDDING)
     {
+      if (config && config->verbose)
+        {
+
+          g_print ("[INFO] Phase d'enchères terminée. Fermeture de la Bidding "
+                   "Table.\n");
+        }
+
       box = gtk_widget_get_parent (box);
       clear_container (box);
       gtk_overlay_remove_overlay (GTK_OVERLAY (gtk_widget_get_parent (box)),
@@ -33,23 +46,27 @@ on_bid_pressed (GtkGestureClick *gesture, int n_press, double x, double y,
 
   bid_data_t *data = (bid_data_t *)bid_data;
 
-  g_print ("Clic detected ! Bid made : %d %s\n", data->bid.level,
-           get_suit_full_name (data->bid.strain));
+  if (data->config->verbose)
+    g_print ("[INFO] Tentative d'enchère : %d %s par %s\n", data->bid.level,
+             get_suit_full_name (data->bid.strain),
+             direction_to_string (data->bid.bidder));
 
   if (game_add_bid (data->game, data->bid))
     {
-      printf ("BID SUCCESSFULL\n");
-      update_bidding_table (data->box, data->game);
-      g_signal_emit_by_name (g_application_get_default (), "bid-made");
+      if (data->config->debug)
+        g_print ("[DEBUG] Enchère validée par le moteur de jeu.\n");
+      update_bidding_table (data->box, data->game, data->config);
+      g_signal_emit_by_name (g_application_get_default (), SIGNAL_BID_MADE);
     }
   else
     {
-      fprintf (stderr, "ERROR : failed to make bid\n");
+      fprintf (stderr, "[ERROR] : failed to make bid\n");
     }
 }
 
 static GtkWidget *
-create_bidding_row (game_t *game, int row, GtkWidget *box)
+create_bidding_row (game_t *game, int row, GtkWidget *box,
+                    config_info_t *config)
 {
   const char *columns[] = { S_CLUB, S_DIAMOND, S_HEART, S_SPADE, "NT" };
   GtkWidget *row_box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 10);
@@ -80,6 +97,10 @@ create_bidding_row (game_t *game, int row, GtkWidget *box)
           gtk_widget_add_css_class (btn, "bid-button");
           gtk_widget_add_css_class (btn, "invalid-bid-button");
           gtk_widget_set_sensitive (btn, FALSE);
+          if (config && config->debug)
+            {
+              g_print ("[DEBUG] Bid %d%s is invalid.\n", row, columns[col]);
+            }
         }
       else
         {
@@ -98,7 +119,7 @@ create_bidding_row (game_t *game, int row, GtkWidget *box)
 }
 
 void
-create_special_bids_row (game_t *game, GtkWidget *box)
+create_special_bids_row (game_t *game, GtkWidget *box, config_info_t *config)
 {
   // Une boîte horizontale avec un bel espacement
   GtkWidget *row_box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 15);
@@ -129,6 +150,10 @@ create_special_bids_row (game_t *game, GtkWidget *box)
       // level et suit ne servent pas pour un PASS
       if (!bidding_is_valid (game->bids, game->bid_count, bid))
         {
+          if (config && config->debug)
+            {
+              g_print ("[DEBUG] Bid is invalid.\n");
+            }
           gtk_widget_add_css_class (btn, "invalid-bid-button");
         }
       else
@@ -149,22 +174,22 @@ create_special_bids_row (game_t *game, GtkWidget *box)
 }
 
 void
-set_bidding_box (game_t *game, GtkWidget *box)
+set_bidding_box (game_t *game, GtkWidget *box, config_info_t *config)
 {
   contract_t current = bidding_get_contract (game->bids, game->bid_count);
-
-  printf ("CURRENT CONTRACT = %d %s\n", current.level,
-          get_suit_full_name (current.strain));
+  if (config && config->verbose)
+    printf ("[INFO] current contract : %d %s\n", current.level,
+            get_suit_full_name (current.strain));
 
   for (int row = 1; row <= 7; row++)
     {
-      GtkWidget *row_widget = create_bidding_row (game, row, box);
+      GtkWidget *row_widget = create_bidding_row (game, row, box, config);
       gtk_box_append (GTK_BOX (box), row_widget);
     }
 }
 
 GtkWidget *
-create_bidding_table (game_t *game)
+create_bidding_table (game_t *game, config_info_t *config)
 {
   GtkWidget *bidding_table = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_add_css_class (bidding_table, "bidding-table");
@@ -175,7 +200,7 @@ create_bidding_table (game_t *game)
 
   GtkWidget *normal_bid_box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_box_append (GTK_BOX (bidding_table), normal_bid_box);
-  update_bidding_table (normal_bid_box, game);
+  update_bidding_table (normal_bid_box, game, config);
 
   return bidding_table;
 }
@@ -185,9 +210,10 @@ set_bidding_table (GtkWidget *overlay, game_t *game, config_info_t *config)
 {
   (void)config;
 
-  printf ("CREATING BIDDING TABLE\n");
+  if (config && config->verbose)
+    g_print ("[INFO] Initialisation de l'interface d'enchères.\n");
 
-  GtkWidget *bidding_table = create_bidding_table (game);
+  GtkWidget *bidding_table = create_bidding_table (game, config);
 
   gtk_overlay_add_overlay (GTK_OVERLAY (overlay), bidding_table);
 

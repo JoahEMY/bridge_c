@@ -12,12 +12,26 @@ typedef struct card_data
 void
 update_game_display (GtkWidget *grid, game_t *game, config_info_t *config)
 {
+  if (config && config->debug)
+    g_print ("[DEBUG] update_game_display: Clearing and redrawing grid.\n");
+
   clear_container (grid);
   set_fold_area (grid, game, config);
   add_hand_to_grid (grid, game, NORTH, 1, 0, config);
   add_hand_to_grid (grid, game, SOUTH, 1, 2, config);
   add_hand_to_grid (grid, game, EAST, 2, 1, config);
   add_hand_to_grid (grid, game, WEST, 0, 1, config);
+}
+
+void
+on_card_played_signal (gpointer user_data)
+{
+  card_data_t *data = (card_data_t *)user_data;
+
+  if (data->config && data->config->verbose)
+    g_print ("[INFO] Signal 'card-played' reçu. Refresh du plateau de jeu.\n");
+
+  update_game_display (data->grid, data->game, data->config);
 }
 
 void
@@ -30,9 +44,10 @@ on_card_pressed (GtkGestureClick *gesture, int n_press, double x, double y,
   (void)y;
   card_data_t *data = (card_data_t *)card_data;
 
-  g_print ("Clic détecté ! Carte jouée : %s of %s\n",
-           value_to_string (data->card_played.value),
-           get_suit_full_name (data->card_played.color));
+  if (data->config && data->config->verbose)
+    g_print ("[INFO] Tentative de jeu : %s de %s\n",
+             value_to_string (data->card_played.value),
+             get_suit_full_name (data->card_played.color));
 
   if (!game_play_card (data->game, SOUTH, data->card_played))
     {
@@ -40,7 +55,11 @@ on_card_pressed (GtkGestureClick *gesture, int n_press, double x, double y,
     }
   else
     {
+      if (data->config && data->config->debug)
+        g_print ("[DEBUG] Card played successfully. Emitting signal...\n");
+
       update_game_display (data->grid, data->game, data->config);
+      g_signal_emit_by_name (g_application_get_default (), SIGNAL_CARD_PLAYED);
     }
 }
 
@@ -95,6 +114,7 @@ void
 add_hand_to_grid (GtkWidget *grid, game_t *game, direction_t pos, int col,
                   int row, config_info_t *config)
 {
+
   // 1. Configuration selon la position
   gboolean is_vertical = (pos == EAST || pos == WEST);
   gboolean is_reversed = (pos != SOUTH && !config->open_game);
@@ -113,6 +133,10 @@ add_hand_to_grid (GtkWidget *grid, game_t *game, direction_t pos, int col,
   hand_t *hand = &game->player_list[pos].hand;
   card_t *card_list = get_card_list_from_hand (*hand, config);
   int count = hand_count (hand);
+
+  if (config && config->debug)
+    g_print ("[DEBUG] Drawing hand for %s (%d cards)\n",
+             direction_to_string (pos), count);
 
   for (int i = 0; i < count; i++)
     {
@@ -141,8 +165,9 @@ add_hand_to_grid (GtkWidget *grid, game_t *game, direction_t pos, int col,
   int total_h
       = is_vertical ? (count * CARD_OVERLAP) + CARD_HEIGHT : CARD_HEIGHT;
   gtk_widget_set_size_request (hand_fixed, total_w, total_h);
-  printf ("%s : TOTAL WIDTH = %d, TOTAL HEIGHT = %d\n",
-          direction_to_string (pos), total_w, total_h);
+  if (config && config->verbose)
+    printf ("[INFO] %s : TOTAL WIDTH = %d, TOTAL HEIGHT = %d\n",
+            direction_to_string (pos), total_w, total_h);
 
   // Alignement automatique selon la place
   gtk_widget_set_halign (hand_fixed, GTK_ALIGN_CENTER);
@@ -218,7 +243,19 @@ set_game_area (GtkWidget *layout, game_t *game, config_info_t *config)
   gtk_widget_set_valign (grid, GTK_ALIGN_CENTER);
   gtk_box_append (GTK_BOX (game_area), grid);
 
-  update_game_display (grid, game, config);
+  card_data_t *disp_data = g_new0 (card_data_t, 1);
+  disp_data->grid = grid;
+  disp_data->game = game;
+  disp_data->config = config;
 
+  // On lie le signal au rafraîchissement de la grille
+  g_signal_connect_swapped (g_application_get_default (), SIGNAL_CARD_PLAYED,
+                            G_CALLBACK (on_card_played_signal), disp_data);
+
+  // On attache les data au widget grid pour que g_free soit appelé à la
+  // destruction
+  g_object_set_data_full (G_OBJECT (grid), "display-data", disp_data, g_free);
+
+  update_game_display (grid, game, config);
   set_bidding_table (overlay, game, config);
 }

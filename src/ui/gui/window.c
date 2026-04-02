@@ -40,7 +40,7 @@ set_game_grid (GtkWindow *window, game_t *game, config_info_t *config)
   set_game_area (main_layout, game, config);
 
   // 3. LE PANNEAU LATÉRAL (À droite)
-  set_info_panel (main_layout, game);
+  set_info_panel (main_layout, game, config);
 }
 
 void

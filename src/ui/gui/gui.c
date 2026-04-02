@@ -6,6 +6,8 @@ create_signals ()
 {
   g_signal_new ("bid-made", GTK_TYPE_APPLICATION, G_SIGNAL_RUN_LAST, 0, NULL,
                 NULL, NULL, G_TYPE_NONE, 0);
+  g_signal_new (SIGNAL_CARD_PLAYED, GTK_TYPE_APPLICATION, G_SIGNAL_RUN_LAST, 0,
+                NULL, NULL, NULL, G_TYPE_NONE, 0);
 }
 
 int
