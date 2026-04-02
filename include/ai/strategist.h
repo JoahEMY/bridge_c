@@ -2,74 +2,61 @@
  * @file strategist.h
  * @brief Strategist heuristic — control game flow and position (F31).
  *
- * This heuristic evaluates a game state based on positional factors:
- * who controls each suit, which defender is dangerous, how many entries
- * exist to dummy, and whether defenders are under squeeze pressure.
- * It does not directly compute the Chicago score.
+ * Evaluates a sim_node_t based on positional factors: suit control,
+ * entries to dummy, danger-hand avoidance and squeeze pressure.
+ * Does not directly compute the Chicago score.
  *
  * Best used when:
- * - Declarer is not vulnerable and has deals remaining
- * - The hand requires careful management of entries and communications
- * - A squeeze or end-play situation is developing
- * - The contract depends on avoiding the dangerous hand
+ * - Declarer is not vulnerable and deals remain
+ * - Careful management of entries and communications is required
+ * - A squeeze or end-play is developing
+ * - The contract depends on avoiding the dangerous defender
  *
  * @see opportunist.h
  * @see defensive.h
  * @see heuristic.h
+ * @see ai_view.h   sim_node_t, search_context_t
  */
 
 #ifndef BRIDGE_AI_STRATEGIST_H
 #define BRIDGE_AI_STRATEGIST_H
 
-#include "core/game.h"
+#include "ai/ai_view.h"
+#include "core/type.h"
 
 /**
  * @brief Strategist evaluation function.
  *
- * Evaluates a game state by measuring positional control:
- * - Suit control: bonus for each suit where declarer or dummy
- *   holds the highest remaining card
- * - Entries to dummy: bonus for each entry (high card or ruff)
- *   that allows accessing dummy's long suits
- * - Dangerous hand avoidance: penalty if the dangerous defender
- *   (the one with established winners) is likely to gain the lead
- * - Squeeze pressure: bonus for each suit where a defender is
- *   the sole stopper (potential squeeze victim)
- * - Trump management: bonus/penalty based on trump economy
- *   when the contract is in a suit (not NT)
- *
- * @param state  Current game state (may be a determinized world).
- * @return       Evaluation score from declarer's perspective.
- *               Higher = better for declarer.
- *
- * @note Used directly by ExpectiMinimax when ai_expecti_scoring="strategist"
- *       or selected automatically by ai_select_heuristic() when non-vulnerable
- *       with remaining deals.
+ * @param node  Fully-determined sim node (all hands known).
+ * @param ctx   Immutable search context (trump, contract, vulnerability).
+ * @return      Score from the declarer's perspective. Higher = better.
  */
-int heuristic_strategist (const game_t *state);
+int heuristic_strategist (const sim_node_t *node, const search_context_t *ctx);
 
 /**
- * @brief Identify the dangerous defender.
+ * @brief Identify the more dangerous defender.
  *
- * The dangerous hand is the defender who, if given the lead,
- * can cash established winners. Used by both heuristic_strategist()
- * and heuristic_defensive().
+ * The danger hand is the defender with the longest established suit
+ * combined with master cards. Exposed for use by other modules.
  *
- * @param state  Current game state.
- * @return       Direction of the more dangerous defender.
+ * @param node  Fully-determined sim node.
+ * @param ctx   Search context (declarer).
+ * @return      Direction of the danger-hand defender.
  */
-direction_t ai_get_danger_hand (const game_t *state);
+direction_t ai_get_danger_hand (const sim_node_t *node,
+                                const search_context_t *ctx);
 
 /**
- * @brief Count entries from declarer's hand to dummy.
+ * @brief Count entries from the declarer's hand to dummy.
  *
- * An entry is a card in dummy that is currently the highest
- * remaining card of its suit, or a trump card if dummy has
- * fewer trumps than declarer (ruff entry).
+ * An entry exists when dummy holds the master card in a suit or
+ * has trumps available for ruffing (fewer trumps than declarer).
  *
- * @param state  Current game state.
- * @return       Number of estimated entries to dummy.
+ * @param node  Fully-determined sim node.
+ * @param ctx   Search context (trump, declarer).
+ * @return      Number of estimated entries to dummy.
  */
-int ai_count_entries_to_dummy (const game_t *state);
+int ai_count_entries_to_dummy (const sim_node_t *node,
+                               const search_context_t *ctx);
 
 #endif /* BRIDGE_AI_STRATEGIST_H */

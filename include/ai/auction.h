@@ -32,7 +32,7 @@
 #ifndef BRIDGE_AI_AUCTION_H
 #define BRIDGE_AI_AUCTION_H
 
-#include "ai/heuristics/heuristic.h"
+#include "ai/heuristic.h"
 #include "core/game.h"
 
 /* ------------------------------------------------------------------ */
