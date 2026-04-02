@@ -27,9 +27,7 @@ typedef struct client
   int ID;
   struct sockaddr_in addr;
   int FD;
-}client_t; 
-
-
+} client_t;
 
 /**
  * @brief launch a server with a user defined TCP port.
@@ -107,8 +105,8 @@ int net_set_status (int ID);
  * it's a total new value
  * @return a control integer for file error,
  */
-void net_update_player_history (struct sockaddr_in client_ip, char *arg, int value,
-                                bool incremente);
+void net_update_player_history (struct sockaddr_in client_ip, char *arg,
+                                int value, bool incremente);
 
 /*TODO in main and others :
     For F38:
