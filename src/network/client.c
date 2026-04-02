@@ -108,6 +108,9 @@ net_join_server (char *host_ip, uint16_t port)
               net_ping (fd);
               gettimeofday (&start, 0);
             }
+          else if (strcmp (buffer, "server_status") == 0)
+            {
+            }
           else
             {
               printf ("command not implemented or not possible\n");

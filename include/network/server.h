@@ -66,10 +66,14 @@ int net_players_list (struct sockaddr_in client_ip);
 int net_scoreboard (struct sockaddr_in client_ip);
 /**
  * @brief send server status to asking client
- * @param client_ip address of the asking client
+ * @param client liste of all client
+ * @param FD socket FD of the asking client
+ * @param port character chain coresponding source port
+ * @param size max client allowed
  * @return a control integer for error,
  */
-int net_server_status (struct sockaddr_in client_ip);
+int net_server_status (client_t *client, int FD, char port[6], int size,
+                       int nb_game);
 
 // F40
 /**

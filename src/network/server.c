@@ -19,6 +19,9 @@
 #include <time.h>
 #include <unistd.h>
 
+int net_server_status (client_t *client, int FD, char port[6], int size,
+                       int nb_game);
+
 void
 shutdown_client (client_t *client, int size)
 {
@@ -69,6 +72,7 @@ net_server_start (uint16_t port, char *server_name)
   int client_max = 10;
   client_t client[client_max];
   char buffer[1024];
+  int nb_game = 0;
   // for config client to ID -1 mean nobody
   for (int i = 0; i < client_max; i++)
     {
@@ -123,12 +127,15 @@ net_server_start (uint16_t port, char *server_name)
       FD_ZERO (&read_fds);
       FD_SET (tcp_s, &read_fds);
       int max_fd = tcp_s;
-      if (client[0].ID != -1)
+      for (int i = 0; i < client_max; i++)
         {
-          FD_SET (client[0].FD, &read_fds);
-          if (client[0].FD > max_fd)
+          if (client[i].ID != -1)
             {
-              max_fd = client[0].FD;
+              FD_SET (client[i].FD, &read_fds);
+              if (client[i].FD > max_fd)
+                {
+                  max_fd = client[i].FD;
+                }
             }
         }
 
@@ -166,29 +173,43 @@ net_server_start (uint16_t port, char *server_name)
               new_client (client, &client_addr, connec, client_max);
             }
         }
-      else if (activity > 0 && FD_ISSET (client[0].FD, &read_fds))
+      else if (activity > 0)
         {
-          int ret = recv (client[0].FD, buffer, 1024, 0);
-          if (ret <= 0)
+          for (int i = 0; i < client_max; i++)
             {
-              close (client[0].FD);
-              client[0].ID = -1;
-            }
-          else
-            {
-              buffer[ret] = '\0';
-              if (strcmp (buffer, "CLIENT: PING") == 0)
+              if (client[i].ID != -1 && FD_ISSET (client[i].FD, &read_fds))
                 {
-                  printf ("%s \n", buffer);
-                  send (client[0].FD, "SERVEUR: PONG ", 14, 0);
-                  printf ("SERVEUR: PONG \n");
-                }
-              if (strcmp (buffer, "CLIENT: QUIT") == 0)
-                {
-                  buffer[ret] = '\0';
-                  printf ("%s \n", buffer);
-                  send (client[0].FD, "SERVEUR: BYE", 12, 0);
-                  printf ("SERVER: BYE \n");
+                  int ret = recv (client[i].FD, buffer, 1024, 0);
+                  if (ret <= 0)
+                    {
+                      close (client[i].FD);
+                      client[i].ID = -1;
+                    }
+                  else
+                    {
+                      buffer[ret] = '\0';
+                      if (strcmp (buffer, "CLIENT: PING") == 0)
+                        {
+                          printf ("%s \n", buffer);
+                          send (client[i].FD, "SERVEUR: PONG ", 14, 0);
+                          printf ("SERVEUR: PONG \n");
+                        }
+                      if (strcmp (buffer, "CLIENT: QUIT") == 0)
+                        {
+                          buffer[ret] = '\0';
+                          printf ("%s \n", buffer);
+                          send (client[i].FD, "SERVEUR: BYE", 12, 0);
+                          printf ("SERVER: BYE \n");
+                        }
+                      if (strcmp (buffer, "CLIENT: SSTATUS") == 0)
+                        {
+                          buffer[ret] = '\0';
+                          printf ("%s \n", buffer);
+                          net_server_status (client, client[i].FD, char_port,
+                                             client_max, nb_game);
+                          printf ("SERVER: SERVER STATUS SEND \n");
+                        }
+                    }
                 }
             }
         }
@@ -197,6 +218,31 @@ net_server_start (uint16_t port, char *server_name)
   printf ("timeout \n");
   net_server_stop (tcp_s, udp_s);
 
+  return 0;
+}
+
+int
+net_server_status (client_t *client, int FD, char port[6], int size,
+                   int nb_game)
+{
+  char buffer[1024];
+  strcpy (buffer, "port:");
+  strcat (buffer, port);
+  char tempbuff[32];
+  int nb_client = 0;
+  for (int i = 0; i < size; i++)
+    {
+      if (client[0].ID != -1)
+        nb_client++;
+    }
+  sprintf (tempbuff, " nombre de client:%d ", nb_client);
+  strcat (buffer, tempbuff);
+  sprintf (tempbuff, "nombre de partie en cours: %d", nb_game);
+  strcat (buffer, tempbuff);
+  int ret;
+  ret = send (FD, buffer, sizeof (buffer) + 1, 0);
+  if (ret == -1)
+    return -1;
   return 0;
 }
 
