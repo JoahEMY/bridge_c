@@ -25,9 +25,10 @@
 typedef struct client
 {
   int ID;
-  struct sockaddr* addr;
+  struct sockaddr_in addr;
   int FD;
 }client_t; 
+
 
 
 /**

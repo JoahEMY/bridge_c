@@ -57,7 +57,7 @@ main (int argc, char *argv[])
           if(ret == -1) return -1;
           break;
         case 's':
-          ret = net_server_start((uint16_t)12345,NULL);
+          ret = net_server_start((uint16_t)12345,"local");
           if(ret == -1) return -1;
           break;
         case 'S':

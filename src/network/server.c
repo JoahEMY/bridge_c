@@ -4,6 +4,8 @@
  */
 
 #include "network/server.h"
+
+#include <time.h>
 #include <arpa/inet.h>
 #include <asm-generic/socket.h>
 #include <netdb.h>
@@ -17,10 +19,8 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-// F38
-/**
- * @brief shutdown all client, size is defined by client_max
- */
+
+
 void
 shutdown_client (client_t* client, int size)
 {
@@ -38,14 +38,14 @@ shutdown_client (client_t* client, int size)
  * @brief local set of instruction for create a new client
  */
 void
-new_client(client_t* client,struct sockaddr* addr,int fd, int size)
+new_client(client_t* client,struct sockaddr_in* addr,int fd, int size)
 {
   for(int i=0;i<size;i++)
   {
-    if(client[i].ID != -1)
+    if(client[i].ID == -1)
     { 
       client[i].ID = i;
-      client[i].addr = addr;
+      client[i].addr = *addr;
       client[i].FD = fd;
       break;
     }    
@@ -62,7 +62,6 @@ net_server_stop (int socket_tcp, int socket_udp)
 int
 net_server_start (uint16_t port, char *server_name)
 {
-  printf("test");
   int tcp_s, udp_s, connec, ret,count_client = 0, yes = 1, bcast = 1;
   socklen_t len;
   fd_set read_fds;
@@ -70,7 +69,8 @@ net_server_start (uint16_t port, char *server_name)
   struct timeval timeout;
   int client_max = 10;
   client_t client[client_max];
-  //pour configurer les clients à "personne", représenter par -1
+  char buffer[1024];
+  //for config client to ID -1 mean nobody
   for(int i = 0;i<client_max;i++)
   {
     client[i].ID = -1;  
@@ -116,7 +116,7 @@ net_server_start (uint16_t port, char *server_name)
   if (ret == -1)
     return -1;
 
-  char *char_port = NULL;
+  char char_port[6];
   sprintf (char_port, "%d", port);
 
   int out_time = 0;
@@ -124,33 +124,30 @@ net_server_start (uint16_t port, char *server_name)
     {
       FD_ZERO (&read_fds);
       FD_SET (tcp_s, &read_fds);
+      int max_fd = tcp_s;
+      if(client[0].ID!=-1){
+        FD_SET (client[0].FD, &read_fds);
+        if (client[0].FD > max_fd ) {
+            max_fd = client[0].FD; 
+        }
+      } 
 
       timeout.tv_sec = 10;
       timeout.tv_usec = 0;
 
-      int activity = select (tcp_s + 1, &read_fds, NULL, NULL, &timeout);
+      int activity = select (max_fd + 1, &read_fds, NULL, NULL, &timeout);
 
       if (activity == 0)
         {
-          ret = sendto (udp_s, server_name, strlen (server_name) + 1, 0,
-                        (struct sockaddr *)&client_addr, len);
+          len = sizeof (broadcast_addr);
+          strcat(strcpy(buffer , server_name), " ");
+          strcat(buffer, char_port);
+          ret = sendto (udp_s, buffer, strlen (buffer) + 1, 0,(struct sockaddr *)&broadcast_addr, len);
           if (ret == -1)
           {
             return -1;
           }            
-            ret = sendto (udp_s, " ", 1, 0,
-                        (struct sockaddr *)&client_addr, len);
-          if (ret == -1)
-          {
-            return -1;
-          }
-
-          ret = sendto (udp_s, char_port, strlen (char_port) + 1, 0,
-                        (struct sockaddr *)&client_addr, len);
-          if (ret == -1)
-          {
-            return -1;
-          }
+        
 
           out_time += 1;
 
@@ -167,14 +164,12 @@ net_server_start (uint16_t port, char *server_name)
             if (connec == -1) 
               return -1;
 
-            new_client(client, (struct sockaddr *)&client_addr, connec, client_max);
-            ret = sendto (tcp_s, "Hello", 5, 0, (struct sockaddr *)&client_addr,
-                        len);
+            new_client(client, &client_addr, connec, client_max);
+
           } 
           
         }
       else if (activity > 0 && FD_ISSET (client[0].FD, &read_fds)) {
-        char buffer[1024];
         int ret = recv(client[0].FD, buffer, 1024,0);
         if(ret <= 0)
         {
@@ -184,13 +179,13 @@ net_server_start (uint16_t port, char *server_name)
         else
         {
           buffer[ret] = '\0';
-          if(strcmp(buffer, "CLIENT: PING"))
+          if(strcmp(buffer, "CLIENT: PING")==0)
           {
             printf("%s \n",buffer);
             send(client[0].FD, "SERVEUR: PONG ", 14, 0);
-            printf("SERVEUR: PONG ");
+            printf("SERVEUR: PONG \n");
           }
-          if(strcmp(buffer, "CLIENT: QUIT"))
+          if(strcmp(buffer, "CLIENT: QUIT")==0)
           {
             buffer[ret] = '\0';
             printf("%s \n",buffer);
@@ -202,38 +197,12 @@ net_server_start (uint16_t port, char *server_name)
       }
     }
   shutdown_client (client, client_max);
-  printf ("timeout");
+  printf ("timeout \n");
   net_server_stop (tcp_s, udp_s);
 
   return 0;
 }
 
-// F39
-int
-net_server_game_start (struct sockaddr_in client_ip[4])
-{
-  (void) client_ip;
-  return 0;
-}
-
-int
-net_players_list (struct sockaddr_in client_ip)
-{
-  (void) client_ip;
-  return 0;
-}
-int
-net_scoreboard (struct sockaddr_in client_ip)
-{
-  (void) client_ip;
-  return 0;
-}
-int
-net_server_status (struct sockaddr_in client_ip)
-{
-  (void) client_ip;
-  return 0;
-}
 
 // F40
 int

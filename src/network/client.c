@@ -4,7 +4,11 @@
  */
 
 #include "network/client.h"
-#include <arpa/inet.h>
+
+
+
+
+#include <bits/time.h>
 #include <netdb.h>
 #include <netinet/in.h>
 #include <stdbool.h>
@@ -13,8 +17,10 @@
 #include <string.h>
 #include <sys/select.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <sys/types.h>
 #include <time.h>
+#include <arpa/inet.h>
 #include <unistd.h>
 
 // F38
@@ -34,14 +40,15 @@ void emptyBuffer()
 int
 net_join_server (char *host_ip, uint16_t port)
 {
-  int s, ret;
+  int fd, ret;
   struct sockaddr_in server_addr;
-  time_t time1, time2;
-  unsigned long time_ping;
+  long time_ping;
+  struct timeval start, end;
+  
 
   // create a tcp socket
-  s = socket (AF_INET, SOCK_STREAM, 0);
-  if (s == -1)
+  fd = socket (AF_INET, SOCK_STREAM, 0);
+  if (fd == -1)
     return -1;
 
   // fill a structure with the server's address
@@ -51,7 +58,7 @@ net_join_server (char *host_ip, uint16_t port)
   server_addr.sin_addr.s_addr = inet_addr (host_ip);
 
   //connect to the server
-  ret = connect(s, (struct sockaddr *)&server_addr, sizeof(server_addr));
+  ret = connect(fd, (struct sockaddr *)&server_addr, sizeof(server_addr));
   if(ret == -1)
     return -1;
 
@@ -60,50 +67,53 @@ char buffer[1024];
 
 while (1) {
     FD_ZERO(&read_fds);
-    FD_SET(s, &read_fds);      // On surveille le socket
-    FD_SET(0, &read_fds);       // On surveille le clavier (stdin)
+    FD_SET(fd, &read_fds);      // TCP Socket
+    FD_SET(0, &read_fds);       // STDIN
 
-    // select bloque jusqu'à ce qu'un des deux soit prêt
-    select(s + 1, &read_fds, NULL, NULL, NULL);
 
-    // CAS 1 : Le serveur a envoyé quelque chose
-    if (FD_ISSET(s, &read_fds)) {
-        int n = recv(s, buffer, sizeof(buffer) - 1, 0);
+   
+    select(fd + 1, &read_fds, NULL, NULL, NULL);
+
+    // listen server
+    if (FD_ISSET(fd, &read_fds)) {
+        int n = recv(fd, buffer, sizeof(buffer) - 1, 0);
         if (n <= 0) {
-            printf("Serveur déconnecté.\n");
+            printf("\nServeur déconnecté.\n");
             break;
         }
+        buffer[n] = '\0';   
         if(strcmp("SERVEUR: PONG", buffer))
         {
-          time2 = time(NULL);
-          time_ping = (unsigned long) (difftime(time2, time1)*1000);
-          buffer[n] = '\0';
-          printf("%s TIME=%ld ms", buffer,time_ping);
-          emptyBuffer();
+          gettimeofday(&end,NULL);
+          time_ping = (end.tv_sec - start.tv_sec) * 1000000 + (end.tv_usec - start.tv_usec);
+          printf("%s TIME=%ld us \n", buffer,time_ping);
         }
         else
         {
-          buffer[n] = '\0';
           printf("%s \n", buffer);
-          emptyBuffer();
         }
         
     }
 
-    // CAS 2 : L'utilisateur a tapé un message
+    // User message
     if (FD_ISSET(0, &read_fds)) {
         fgets(buffer, sizeof(buffer), stdin);
+        buffer[strcspn(buffer, "\n")] = '\0'; 
         if(strcmp(buffer, "quit")==0) 
         {
-          net_quit(s);
+            printf("CLIENT: QUIT\n");
+            net_quit(fd);
+            break;          
         }
         else if (strcmp(buffer, "ping")==0) 
         {
-          net_ping(s);
-          time1 = time(NULL);
+          net_ping(fd);
+          gettimeofday(&start, 0);
         }
-        printf("> ");
-        emptyBuffer();
+        else{
+          printf("command not implemented or not possible\n");
+        }  
+        
     }
   }
   return 0;
@@ -115,10 +125,10 @@ net_server_list (void)
     struct sockaddr_in udp_addr;
     char buffer[1024];
 
-    // Création socket UDP
+    // socket
     udp_fd = socket(AF_INET, SOCK_DGRAM, 0);
     
-    // Autoriser la réutilisation du port (utile si plusieurs clients sur la même machine)
+    // reuse the port in case of multi client
     int reuse = 1;
     setsockopt(udp_fd, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
 
@@ -131,32 +141,90 @@ net_server_list (void)
       {
         return -1;
       }
-        int n = recvfrom(udp_fd, buffer, sizeof(buffer) - 1, 0, NULL, NULL);
-        if (n > 0) {
-            buffer[n] = '\0';
-            // On affiche le broadcast avec un tag spécial
-            printf("\n Server: %s\n> ", buffer);
-            fflush(stdout);
+    fd_set read_fds;
+
+    printf("server which broadcast will be display with other broadcast message, tap q followed by enter to leave");
+    while (1) {
+        FD_ZERO(&read_fds);
+        FD_SET(udp_fd, &read_fds);      // socket UDP read
+        FD_SET(0, &read_fds);       //STDIN read
+
+
+
+        
+        select(udp_fd + 1, &read_fds, NULL, NULL, NULL);
+        if (FD_ISSET(udp_fd, &read_fds)){
+          int n = recvfrom(udp_fd, buffer, sizeof(buffer) - 1, 0, NULL, NULL);
+          if (n > 0) {
+              buffer[n] = '\0';
+              // On affiche le broadcast avec un tag spécial
+              printf("\n Server: %s\n> ", buffer);
+              fflush(stdout);
+          }
+        } 
+    
+        if (FD_ISSET(0, &read_fds))
+        {
+          fgets(buffer, sizeof(buffer), stdin);
+          buffer[strcspn(buffer, "\n")] = '\0'; 
+          if(strcmp(buffer, "q")==0) 
+          {
+              printf("QUIT\n");
+              break;          
         }
-    return 0;
+        }  
+
+        }   
+  return 0;
 }
 int
 net_quit (int socket)
 {
-  if(write(socket, "CLIENT: BYE",11) == -1) {
+  if(send(socket, "CLIENT: QUIT",12,0) == -1) {
     return -1;
   }
-  close(socket);
-  return 0;
+  fd_set read_fds;
+  struct timeval timeout;
+  
+  char buffer[1024];
+
+  while(1){
+    FD_ZERO(&read_fds);
+    FD_SET(socket, &read_fds);
+
+    timeout.tv_sec = 3;
+    timeout.tv_usec = 0;
+
+    int activity = select (socket + 1, &read_fds, NULL, NULL, &timeout);
+    if(activity == 0)
+    {
+      close(socket);
+      return 0;
+    }
+    else if (activity > 0 && FD_ISSET (socket, &read_fds))
+    {
+      int n = recv(socket, buffer, sizeof(buffer) - 1, 0);
+      if (n <= 0) {
+          printf("\nServeur déconnecté.\n");
+          return 0;
+      }
+      buffer[n] = '\0';
+      printf("%s \n", buffer);
+      close(socket);
+      return 0;  
+    } 
+  }  
 }
 int
 net_ping (int socket)
 {
+  printf("ClIENT: PING\n");
   if(write(socket, "CLIENT: PING",12) == -1) {
     return -1;
   }
   return 0;
 }
+
 
 // F39
 int
@@ -222,3 +290,5 @@ net_back (void)
 {
   return 0;
 }
+
+
