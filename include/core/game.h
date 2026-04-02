@@ -275,17 +275,6 @@ const played_trick_t *game_get_played_tricks (const game_t *state, int *count);
 const bid_t *game_get_bids (const game_t *state, int *count);
 
 // ============================================================================
-// Hand Helpers
-// ============================================================================
-
-/**
- * @brief Call a function for each card in a hand
- * @param hand     Hand to iterate over
- * @param callback Function called with each card
- */
-void hand_foreach (const hand_t *hand, void (*callback) (card_t));
-
-// ============================================================================
 // Undo / Redo (F13)
 // ============================================================================
 

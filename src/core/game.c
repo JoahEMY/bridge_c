@@ -732,26 +732,6 @@ game_get_bids (const game_t *state, int *count)
 }
 
 // ============================================================================
-// Hand Helpers
-// ============================================================================
-
-/**
- * @brief Call a function for each card in a hand
- *
- *
- * @note  No allocation — preferred for AI/performance paths and can be used
- * for display with print function
- */
-void
-hand_foreach (const hand_t *hand, void (*callback) (card_t))
-{
-  for (int c = CLUB; c <= SPADE; c++)
-    for (int v = TWO; v <= ACE; v++)
-      if (hand->suits[c] & (suit_bitboard_t)(1 << (v - 2)))
-        callback (card_create ((color_t)c, (value_t)v));
-}
-
-// ============================================================================
 // Undo / Redo (F13)
 // ============================================================================
 

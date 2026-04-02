@@ -564,6 +564,170 @@ TEST_F (GameTest, ScoreThreeNTMakingExact)
   EXPECT_EQ (r.declarer_total, 400);
 }
 
+TEST_F (GameTest, ScoreSmallSlamNotVul)
+{
+  /* 6S by North, not vulnerable, undoubled, making exactly 12 tricks.
+   * Below the line: 6 × 30 = 180
+   * Game bonus: 300 (not-vul, ≥100)
+   * Slam bonus: 500 (small slam not-vul)
+   * Total: 180 + 300 + 500 = 980 */
+  game_init (&game);
+  game.contract_level = 6;
+  game.trump = SPADE;
+  game.declarer = NORTH;
+  game.vulnerability = VULN_NONE;
+  game.player_list[NORTH].tricks_won = 8;
+  game.player_list[SOUTH].tricks_won = 4;
+
+  score_result_t r = game_calculate_score (&game);
+  EXPECT_EQ (r.tricks_made, 12);
+  EXPECT_EQ (r.overtricks, 0);
+  EXPECT_EQ (r.below_the_line, 180);
+  EXPECT_EQ (r.slam_bonus, 500);
+  EXPECT_EQ (r.game_bonus, 300);
+  EXPECT_EQ (r.declarer_total, 980);
+}
+
+TEST_F (GameTest, ScoreGrandSlamVul)
+{
+  /* 7H by South, vulnerable, undoubled, making exactly 13 tricks.
+   * Below the line: 7 × 30 = 210
+   * Game bonus: 500 (vul, ≥100)
+   * Slam bonus: 1500 (grand slam vul)
+   * Total: 210 + 500 + 1500 = 2210 */
+  game_init (&game);
+  game.contract_level = 7;
+  game.trump = HEART;
+  game.declarer = SOUTH;
+  game.vulnerability = VULN_NS;
+  game.player_list[SOUTH].tricks_won = 7;
+  game.player_list[NORTH].tricks_won = 6;
+
+  score_result_t r = game_calculate_score (&game);
+  EXPECT_EQ (r.tricks_made, 13);
+  EXPECT_EQ (r.overtricks, 0);
+  EXPECT_EQ (r.below_the_line, 210);
+  EXPECT_EQ (r.slam_bonus, 1500);
+  EXPECT_EQ (r.game_bonus, 500);
+  EXPECT_EQ (r.declarer_total, 2210);
+}
+
+TEST_F (GameTest, ScoreDoubledMakingWithOvertrick)
+{
+  /* 2H doubled by North, not vulnerable, making 10 tricks (2 overtricks).
+   * Below the line: 2 × 30 × 2 = 120
+   * Overtrick: 2 × 100 = 200 (doubled not-vul)
+   * Insult bonus: 50
+   * Game bonus: 300 (not-vul, ≥100)
+   * Total: 120 + 200 + 50 + 300 = 670 */
+  game_init (&game);
+  game.contract_level = 2;
+  game.trump = HEART;
+  game.declarer = NORTH;
+  game.vulnerability = VULN_NONE;
+  game.player_list[NORTH].tricks_won = 6;
+  game.player_list[SOUTH].tricks_won = 4;
+  /* Add a double bid to the auction */
+  game.bids[0] = (bid_t){ NORTH, BID_CALL, 2, HEART };
+  game.bids[1] = (bid_t){ EAST, BID_DOUBLE, 0, NO_TRUMP };
+  game.bids[2] = (bid_t){ SOUTH, BID_PASS, 0, NO_TRUMP };
+  game.bids[3] = (bid_t){ WEST, BID_PASS, 0, NO_TRUMP };
+  game.bids[4] = (bid_t){ NORTH, BID_PASS, 0, NO_TRUMP };
+  game.bid_count = 5;
+
+  score_result_t r = game_calculate_score (&game);
+  EXPECT_EQ (r.tricks_made, 10);
+  EXPECT_EQ (r.overtricks, 2);
+  EXPECT_EQ (r.below_the_line, 120);
+  EXPECT_EQ (r.overtrick_bonus, 200);
+  EXPECT_EQ (r.insult_bonus, 50);
+  EXPECT_EQ (r.game_bonus, 300);
+  EXPECT_EQ (r.declarer_total, 670);
+}
+
+TEST_F (GameTest, ScoreDoubledUndertricksNotVul)
+{
+  /* 4S doubled by North, not vulnerable, making only 7 tricks (3 down).
+   * Doubled undertrick penalty not-vul: 100 + 200 + 200 = 500
+   * Total: -500 */
+  game_init (&game);
+  game.contract_level = 4;
+  game.trump = SPADE;
+  game.declarer = NORTH;
+  game.vulnerability = VULN_NONE;
+  game.player_list[NORTH].tricks_won = 4;
+  game.player_list[SOUTH].tricks_won = 3;
+  /* Add double to auction */
+  game.bids[0] = (bid_t){ NORTH, BID_CALL, 4, SPADE };
+  game.bids[1] = (bid_t){ EAST, BID_DOUBLE, 0, NO_TRUMP };
+  game.bids[2] = (bid_t){ SOUTH, BID_PASS, 0, NO_TRUMP };
+  game.bids[3] = (bid_t){ WEST, BID_PASS, 0, NO_TRUMP };
+  game.bids[4] = (bid_t){ NORTH, BID_PASS, 0, NO_TRUMP };
+  game.bid_count = 5;
+
+  score_result_t r = game_calculate_score (&game);
+  EXPECT_EQ (r.tricks_made, 7);
+  EXPECT_EQ (r.overtricks, -3);
+  EXPECT_EQ (r.undertrick_pen, 500);
+  EXPECT_EQ (r.declarer_total, -500);
+}
+
+TEST_F (GameTest, ScoreRedoubledMaking)
+{
+  /* 3NT redoubled by East, vulnerable, making 10 tricks (1 overtrick).
+   * Below the line: (40 + 30 + 30) × 4 = 400
+   * Overtrick: 1 × 400 = 400 (redoubled vul)
+   * Insult bonus: 50
+   * Game bonus: 500 (vul)
+   * Total: 400 + 400 + 50 + 500 = 1350 */
+  game_init (&game);
+  game.contract_level = 3;
+  game.trump = NO_TRUMP;
+  game.declarer = EAST;
+  game.vulnerability = VULN_EW;
+  game.player_list[EAST].tricks_won = 6;
+  game.player_list[WEST].tricks_won = 4;
+  /* Add redouble to auction */
+  game.bids[0] = (bid_t){ EAST, BID_CALL, 3, NO_TRUMP };
+  game.bids[1] = (bid_t){ SOUTH, BID_DOUBLE, 0, NO_TRUMP };
+  game.bids[2] = (bid_t){ WEST, BID_REDOUBLE, 0, NO_TRUMP };
+  game.bids[3] = (bid_t){ NORTH, BID_PASS, 0, NO_TRUMP };
+  game.bids[4] = (bid_t){ EAST, BID_PASS, 0, NO_TRUMP };
+  game.bids[5] = (bid_t){ SOUTH, BID_PASS, 0, NO_TRUMP };
+  game.bid_count = 6;
+
+  score_result_t r = game_calculate_score (&game);
+  EXPECT_EQ (r.tricks_made, 10);
+  EXPECT_EQ (r.overtricks, 1);
+  EXPECT_EQ (r.below_the_line, 400);
+  EXPECT_EQ (r.overtrick_bonus, 400);
+  EXPECT_EQ (r.insult_bonus, 50);
+  EXPECT_EQ (r.game_bonus, 500);
+  EXPECT_EQ (r.declarer_total, 1350);
+}
+
+TEST_F (GameTest, ScoreMinorSuitContract)
+{
+  /* 5D by West, not vulnerable, undoubled, making 11 tricks.
+   * Below the line: 5 × 20 = 100 (≥100 → game)
+   * Game bonus: 300 (not-vul)
+   * Total: 100 + 300 = 400 */
+  game_init (&game);
+  game.contract_level = 5;
+  game.trump = DIAMOND;
+  game.declarer = WEST;
+  game.vulnerability = VULN_NONE;
+  game.player_list[WEST].tricks_won = 7;
+  game.player_list[EAST].tricks_won = 4;
+
+  score_result_t r = game_calculate_score (&game);
+  EXPECT_EQ (r.tricks_made, 11);
+  EXPECT_EQ (r.overtricks, 0);
+  EXPECT_EQ (r.below_the_line, 100);
+  EXPECT_EQ (r.game_bonus, 300);
+  EXPECT_EQ (r.declarer_total, 400);
+}
+
 // ============================================================================
 // get_partner / get_next_player Tests
 // ============================================================================
