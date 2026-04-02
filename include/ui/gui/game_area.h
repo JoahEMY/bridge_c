@@ -16,7 +16,7 @@ void add_hand_to_grid (GtkWidget *grid, game_t *game, direction_t pos, int col,
 
 // generate the whole game area, with hands, fold and all
 void set_game_area (GtkWidget *layout, game_t *game, config_info_t *config);
-void set_fold_area (GtkWidget *grid, game_t *game);
+void set_fold_area (GtkWidget *grid, game_t *game, config_info_t *config);
 
 void on_card_pressed (GtkGestureClick *gesture, int n_press, double x,
                       double y, gpointer card_data);

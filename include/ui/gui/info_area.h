@@ -3,6 +3,7 @@
 
 #include "ui/utils/utils.h"
 
+GtkWidget *set_bidding_history_columns (game_t *game, direction_t dir);
 void set_info_panel (GtkWidget *layout, game_t *game);
 
 #endif // INFO_AREA_H

@@ -40,6 +40,7 @@ on_bid_pressed (GtkGestureClick *gesture, int n_press, double x, double y,
     {
       printf ("BID SUCCESSFULL\n");
       update_bidding_table (data->box, data->game);
+      g_signal_emit_by_name (g_application_get_default (), "bid-made");
     }
   else
     {

@@ -368,10 +368,15 @@ tokenize (char *line, char **argv, const char *separators,
 // ============================================================================
 
 card_t *
-get_card_list_from_hand (hand_t hand)
+get_card_list_from_hand (hand_t hand, config_info_t *config)
 {
   int num_card = hand_count (&hand);
+  if (config && config->debug)
+    printf ("[DEBUG] Extracting %d cards from hand to list\n", num_card);
+
   card_t *card_list = malloc (num_card * sizeof (card_t));
+  if (!card_list && config->debug)
+    fprintf (stderr, "[ERROR] Malloc failed in get_card_list_from_hand\n");
   int index = 0;
 
   for (color_t color = CLUB; color <= SPADE; color++)
@@ -415,14 +420,20 @@ get_suit_full_name (color_t color)
 }
 
 GtkWidget *
-create_card_from_png (const char *suit, const char *value)
+create_card_from_png (const char *suit, const char *value,
+                      config_info_t *config)
 {
   char path[256];
+
+  if (config && config->verbose)
+    printf ("[INFO] Loading asset for %s of %s\n", value, suit);
+
   // On construit le chemin, ex: "assets/spade/A.png"
   snprintf (path, sizeof (path), "../data/assets/img/card/%s/%s.png", suit,
             value);
 
-  printf ("Tentative d'ouverture : %s\n", path);
+  if (config && config->debug)
+    printf ("[DEBUG] Full path: %s\n", path);
 
   GtkWidget *picture = gtk_picture_new_for_filename (path);
 

@@ -5,13 +5,12 @@
 .game-area {
     background: radial-gradient(
         #1f8521 10%,
-        #055500 40%,
-        #053D00 100%
+        /* #098200 40%, */
+        #0a7a00 100%
     );
-    border: 2px solid rgb(255, 0, 0);
 }
 
-.center-pile {
+.highlight-widget {
     border: 2px solid rgb(255, 0, 0);
 }
 
@@ -141,3 +140,30 @@
     color: white;
     margin-bottom: 10px;
 }
+
+.history-header {
+    color: #ff4d4d; /* Rouge pour les lettres S, W, N, E */
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+.history-column {
+    background-color: #1a1a1a; /* Fond noir des colonnes */
+    border-radius: 8px;
+    padding: 10px;
+    min-width: 60px;
+    transition: all 0.3s;
+}
+
+.history-bid-card {
+    margin: 2px 0;
+    padding: 5px;
+    border-radius: 4px;
+    justify-content: center; /* Centrer le label dans la box */
+}
+
+.history-pass { background-color: #23451e; color: white; }
+.history-double { background-color: #6f1d1d; color: white; }
+.history-redouble { background-color: #203e79; color: white; }
+.history-suit { background-color: white; color: black; }
+.history-nt   { background-color: #d1e8ff; color: #004080; }

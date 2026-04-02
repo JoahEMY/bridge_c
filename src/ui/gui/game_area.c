@@ -13,7 +13,7 @@ void
 update_game_display (GtkWidget *grid, game_t *game, config_info_t *config)
 {
   clear_container (grid);
-  set_fold_area (grid, game);
+  set_fold_area (grid, game, config);
   add_hand_to_grid (grid, game, NORTH, 1, 0, config);
   add_hand_to_grid (grid, game, SOUTH, 1, 2, config);
   add_hand_to_grid (grid, game, EAST, 2, 1, config);
@@ -60,18 +60,18 @@ make_card_playable (GtkWidget *card_img, card_data_t *card_data)
 static GtkWidget *
 create_hand_card_widget (card_t card, gboolean is_reversed,
                          direction_t direction, int w, int h,
-                         card_data_t *card_data)
+                         card_data_t *card_data, config_info_t *config)
 {
   GtkWidget *card_img;
 
   if (is_reversed)
     {
-      card_img = create_card_from_png ("", "Back");
+      card_img = create_card_from_png ("", "Back", config);
     }
   else
     {
       card_img = create_card_from_png (get_suit_full_name (card.color),
-                                       value_to_string (card.value));
+                                       value_to_string (card.value), config);
     }
 
   if (direction == WEST)
@@ -100,6 +100,7 @@ add_hand_to_grid (GtkWidget *grid, game_t *game, direction_t pos, int col,
   gboolean is_reversed = (pos != SOUTH && !config->open_game);
 
   GtkWidget *hand_fixed = gtk_fixed_new ();
+  gtk_widget_add_css_class (hand_fixed, "highlight-widget");
 
   // Dimensions de base (à ajuster selon tes fichiers PNG)
   int y_offset = pos == SOUTH ? CARD_HEIGHT * 0.15 : 0;
@@ -110,7 +111,7 @@ add_hand_to_grid (GtkWidget *grid, game_t *game, direction_t pos, int col,
   // rotation
 
   hand_t *hand = &game->player_list[pos].hand;
-  card_t *card_list = get_card_list_from_hand (*hand);
+  card_t *card_list = get_card_list_from_hand (*hand, config);
   int count = hand_count (hand);
 
   for (int i = 0; i < count; i++)
@@ -124,7 +125,8 @@ add_hand_to_grid (GtkWidget *grid, game_t *game, direction_t pos, int col,
           card_data->config = config;
         }
       GtkWidget *card_img = create_hand_card_widget (
-          card_list[i], is_reversed, pos, CARD_WIDTH, CARD_HEIGHT, card_data);
+          card_list[i], is_reversed, pos, CARD_WIDTH, CARD_HEIGHT, card_data,
+          config);
 
       // Calcul de la position dans le GtkFixed
       int x = is_vertical ? 0 : i * CARD_OVERLAP;
@@ -150,11 +152,11 @@ add_hand_to_grid (GtkWidget *grid, game_t *game, direction_t pos, int col,
 }
 
 void
-set_fold_area (GtkWidget *grid, game_t *game)
+set_fold_area (GtkWidget *grid, game_t *game, config_info_t *config)
 {
   (void)game;
   GtkWidget *center_pile = gtk_grid_new ();
-  gtk_widget_add_css_class (center_pile, "center-pile");
+  gtk_widget_add_css_class (center_pile, "highlight-widget");
   gtk_widget_set_margin_start (center_pile, 60);
   gtk_widget_set_margin_top (center_pile, 60);
   gtk_widget_set_margin_end (center_pile, 60);
@@ -180,7 +182,7 @@ set_fold_area (GtkWidget *grid, game_t *game)
       color_t suit = game->current_trick.cards[i].color;
       value_t value = game->current_trick.cards[i].value;
       GtkWidget *card = create_card_from_png (get_suit_full_name (suit),
-                                              value_to_string (value));
+                                              value_to_string (value), config);
 
       gtk_box_append (GTK_BOX (card_slot), card);
       gtk_widget_add_css_class (card_slot, "main-background");

@@ -114,11 +114,12 @@ int tokenize (char *line, char **argv, const char *separator,
 // GUI
 // ============================================================================
 
-card_t *get_card_list_from_hand (hand_t hand);
+card_t *get_card_list_from_hand (hand_t hand, config_info_t *config);
 
 char *get_suit_full_name (color_t color);
 
-GtkWidget *create_card_from_png (const char *suit, const char *value);
+GtkWidget *create_card_from_png (const char *suit, const char *value,
+                                 config_info_t *config);
 
 void clear_container (GtkWidget *container);
 
