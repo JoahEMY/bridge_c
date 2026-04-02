@@ -4,9 +4,9 @@
 
 .game-area {
     background: radial-gradient(
-        #186019 10%,
-        #185404 60%,
-        #113b03 100%
+        #1f8521 10%,
+        #055500 40%,
+        #053D00 100%
     );
     border: 2px solid rgb(255, 0, 0);
 }
@@ -61,8 +61,8 @@
 .bid-button {
     /* Fond avec reflet : clair en haut, cassure au milieu, sombre en bas */
     background: linear-gradient(to bottom, 
-        #aaa 0%, 
-        #888 48%, 
+        #ccc 0%, 
+        #aaa 48%, 
         #777 52%, 
         #666 100%);
     
@@ -80,6 +80,11 @@
     min-height: 35px;
     padding: 5px;
     transition: all 0.2s ease;
+}
+
+/* on some computer suit appears in the same color as NT*/
+.red-suits {
+    color: rgb(216, 0, 0);
 }
 
 /* Effet au survol */
@@ -111,22 +116,22 @@
 
 /* Bouton PASS en vert */
 .pass-button {
-    background: linear-gradient(to bottom, #2d5a27, #1e3c1a);
-    border-color: #142811;
+    background: linear-gradient(to bottom, #3a8830, #275521);
+    border-color: #23451e;
     min-width: 80px;
 }
 
 /* Bouton DOUBLE en rouge */
 .double-button {
     background: linear-gradient(to bottom, #a32a2a, #7a1f1f);
-    border-color: #5a1717;
+    border-color: #6f1d1d;
     min-width: 80px;
 }
 
 /* Bouton REDOUBLE en bleu */
 .redouble-button {
     background: linear-gradient(to bottom, #2a5aa3, #1f3f7a);
-    border-color: #172d5a;
+    border-color: #203e79;
     min-width: 80px;
 }
 

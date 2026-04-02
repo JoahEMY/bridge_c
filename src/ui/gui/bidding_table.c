@@ -2,10 +2,8 @@
 
 typedef struct bid_data
 {
+  bid_t bid;
   game_t *game;
-  bid_type_t type;
-  int level;
-  color_t suit;
   GtkWidget *box;
 } bid_data_t;
 
@@ -14,6 +12,14 @@ update_bidding_table (GtkWidget *box, game_t *game)
 {
   clear_container (box);
   set_bidding_box (game, box);
+  create_special_bids_row (game, box);
+  if (game->phase != PHASE_BIDDING)
+    {
+      box = gtk_widget_get_parent (box);
+      clear_container (box);
+      gtk_overlay_remove_overlay (GTK_OVERLAY (gtk_widget_get_parent (box)),
+                                  box);
+    }
 }
 
 void
@@ -27,12 +33,10 @@ on_bid_pressed (GtkGestureClick *gesture, int n_press, double x, double y,
 
   bid_data_t *data = (bid_data_t *)bid_data;
 
-  bid_t new_bid
-      = { data->game->current_player, data->type, data->level, data->suit };
-  g_print ("Clic detected ! Bid made : %d %s\n", data->level,
-           get_suit_full_name (data->suit));
+  g_print ("Clic detected ! Bid made : %d %s\n", data->bid.level,
+           get_suit_full_name (data->bid.strain));
 
-  if (game_add_bid (data->game, new_bid))
+  if (game_add_bid (data->game, data->bid))
     {
       printf ("BID SUCCESSFULL\n");
       update_bidding_table (data->box, data->game);
@@ -43,21 +47,8 @@ on_bid_pressed (GtkGestureClick *gesture, int n_press, double x, double y,
     }
 }
 
-static gboolean
-is_bid_valid (int row, int col, int current_level, color_t current_suit)
-{
-  if (current_level == 0)
-    return TRUE;
-
-  int new_bid_index = (row - 1) * 5 + col;
-  int current_bid_index = (current_level - 1) * 5 + (int)current_suit;
-
-  return new_bid_index > current_bid_index;
-}
-
 static GtkWidget *
-create_bidding_row (game_t *game, int row, int curr_lvl, color_t curr_suit,
-                    GtkWidget *box)
+create_bidding_row (game_t *game, int row, GtkWidget *box)
 {
   const char *columns[] = { S_CLUB, S_DIAMOND, S_HEART, S_SPADE, "NT" };
   GtkWidget *row_box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 10);
@@ -72,9 +63,18 @@ create_bidding_row (game_t *game, int row, int curr_lvl, color_t curr_suit,
   for (int col = 0; col < 5; col++)
     {
       GtkWidget *btn = gtk_button_new_with_label (columns[col]);
+      if (col == 1 || col == 2)
+        {
+          gtk_widget_add_css_class (btn, "red-suits");
+        }
       gtk_box_append (GTK_BOX (row_box), btn);
 
-      if (!is_bid_valid (row, col, curr_lvl, curr_suit))
+      bid_data_t *bid_data = g_new0 (bid_data_t, 1);
+      bid_t bid = { game->current_player, BID_CALL, row, (color_t)col };
+      bid_data->game = game;
+      bid_data->bid = bid;
+      bid_data->box = box;
+      if (!bidding_is_valid (game->bids, game->bid_count, bid))
         {
           gtk_widget_add_css_class (btn, "bid-button");
           gtk_widget_add_css_class (btn, "invalid-bid-button");
@@ -84,13 +84,6 @@ create_bidding_row (game_t *game, int row, int curr_lvl, color_t curr_suit,
         {
           gtk_widget_add_css_class (btn, "bid-button");
           gtk_widget_add_css_class (btn, "valid-bid-button");
-
-          bid_data_t *bid_data = g_new0 (bid_data_t, 1);
-          bid_data->game = game;
-          bid_data->type = BID_CALL;
-          bid_data->level = row;
-          bid_data->suit = (color_t)col;
-          bid_data->box = box;
 
           GtkGesture *gesture = gtk_gesture_click_new ();
           g_signal_connect (gesture, "pressed", G_CALLBACK (on_bid_pressed),
@@ -103,8 +96,8 @@ create_bidding_row (game_t *game, int row, int curr_lvl, color_t curr_suit,
   return row_box;
 }
 
-static GtkWidget *
-create_special_bids_row (game_t *game)
+void
+create_special_bids_row (game_t *game, GtkWidget *box)
 {
   // Une boîte horizontale avec un bel espacement
   GtkWidget *row_box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 15);
@@ -122,15 +115,26 @@ create_special_bids_row (game_t *game)
     {
       GtkWidget *btn = gtk_button_new_with_label (labels[i]);
       gtk_widget_add_css_class (btn, "bid-button"); // Base glossy
-      gtk_widget_add_css_class (btn, classes[i]);   // Couleur spécifique
+      gtk_box_append (GTK_BOX (row_box), btn);
 
       // Ici, il faudra ajouter une logique pour désactiver Double/Redouble
       // si les conditions de jeu ne sont pas remplies.
 
       bid_data_t *bid_data = g_new0 (bid_data_t, 1);
       bid_data->game = game;
-      bid_data->type = types[i];
+      bid_data->box = box;
+      bid_t bid = { game->current_player, types[i], 0, 0 };
+      bid_data->bid = bid;
       // level et suit ne servent pas pour un PASS
+      if (!bidding_is_valid (game->bids, game->bid_count, bid))
+        {
+          gtk_widget_add_css_class (btn, "invalid-bid-button");
+        }
+      else
+        {
+          gtk_widget_add_css_class (btn, "valid-bid-button");
+          gtk_widget_add_css_class (btn, classes[i]); // Couleur spécifique
+        }
 
       GtkGesture *gesture = gtk_gesture_click_new ();
       g_signal_connect (gesture, "pressed", G_CALLBACK (on_bid_pressed),
@@ -138,11 +142,9 @@ create_special_bids_row (game_t *game)
       g_object_set_data_full (G_OBJECT (gesture), "bid-data", bid_data,
                               g_free);
       gtk_widget_add_controller (btn, GTK_EVENT_CONTROLLER (gesture));
-
-      gtk_box_append (GTK_BOX (row_box), btn);
     }
 
-  return row_box;
+  gtk_box_append (GTK_BOX (box), row_box);
 }
 
 void
@@ -155,8 +157,7 @@ set_bidding_box (game_t *game, GtkWidget *box)
 
   for (int row = 1; row <= 7; row++)
     {
-      GtkWidget *row_widget
-          = create_bidding_row (game, row, current.level, current.strain, box);
+      GtkWidget *row_widget = create_bidding_row (game, row, box);
       gtk_box_append (GTK_BOX (box), row_widget);
     }
 }
@@ -171,11 +172,10 @@ create_bidding_table (game_t *game)
   gtk_widget_add_css_class (label, "bidding-text");
   gtk_box_append (GTK_BOX (bidding_table), label);
 
-  GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
-  gtk_box_append (GTK_BOX (bidding_table), box);
-  update_bidding_table (box, game);
+  GtkWidget *normal_bid_box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  gtk_box_append (GTK_BOX (bidding_table), normal_bid_box);
+  update_bidding_table (normal_bid_box, game);
 
-  gtk_box_append (GTK_BOX (bidding_table), create_special_bids_row (game));
   return bidding_table;
 }
 
