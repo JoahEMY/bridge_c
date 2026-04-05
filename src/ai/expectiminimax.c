@@ -247,22 +247,22 @@ expectiminimax (const sim_node_t *node, const search_context_t *ctx, int depth,
 {
   /* Time budget exhausted */
   if (search_time_exceeded (cfg))
-    return (float)cfg->ai->heuristic (node);
+    return (float)cfg->ai->heuristic (node, ctx);
 
   /* Terminal: deal finished */
   if (sim_is_finished (node))
-    return (float)cfg->ai->heuristic (node);
+    return (float)cfg->ai->heuristic (node, ctx);
 
   /* Depth limit reached */
   if (depth == 0)
-    return (float)cfg->ai->heuristic (node);
+    return (float)cfg->ai->heuristic (node, ctx);
 
   /* Collect legal moves */
   card_t legal[13];
   int n = sim_legal_moves (node, ctx, legal);
 
   if (n == 0)
-    return (float)cfg->ai->heuristic (node);
+    return (float)cfg->ai->heuristic (node, ctx);
 
   node_type_t type = expectiminimax_node_type (node, ctx);
 

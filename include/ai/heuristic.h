@@ -37,13 +37,15 @@
 /**
  * @brief Pointer to a heuristic evaluation function.
  *
- * Evaluates a game state from the declarer's perspective.
+ * Evaluates a simulation node from the declarer's perspective.
  * Higher values are better for the declarer's side.
  *
- * @param state  Game state to evaluate (PHASE_PLAY).
- * @return       Integer score. Positive favours the declarer's side.
+ * @param node  Fully-determined sim node (all hands known).
+ * @param ctx   Immutable search context (trump, contract, vulnerability).
+ * @return      Integer score. Positive favours the declarer's side.
  */
-typedef int (*heuristic_func_t) (const game_t *state);
+typedef int (*heuristic_func_t) (const sim_node_t *node,
+                                 const search_context_t *ctx);
 
 /* ------------------------------------------------------------------ */
 /*  Heuristic type enumeration                                          */

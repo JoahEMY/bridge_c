@@ -84,6 +84,11 @@ bool hand_has_color (const hand_t *hand, color_t color);
  */
 int hand_count (const hand_t *hand);
 
+/**
+ * @brief Count the number of cards in a hand for a specific suit
+ */
+int hand_count_suit (const hand_t *hand, color_t suit);
+
 // ============================================================================
 // Comparison
 // ============================================================================

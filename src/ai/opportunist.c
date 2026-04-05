@@ -52,7 +52,6 @@ heuristic_opportunist (const sim_node_t *node, const search_context_t *ctx)
              || (ctx->vulnerability == VULN_EW
                  && (declarer == EAST || declarer == WEST));
 
-  int tricks_won = node->tricks_ns + node->tricks_ew;
   int decl_tricks = (declarer == NORTH || declarer == SOUTH) ? node->tricks_ns
                                                              : node->tricks_ew;
 

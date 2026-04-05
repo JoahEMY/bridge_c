@@ -58,6 +58,7 @@ bid_t
 bid_strategy_opportunist (const game_t *state, const hand_eval_t *eval,
                           const int scores[4])
 {
+  (void)scores;
   direction_t player = state->current_player;
   bool vul = auction_is_vulnerable (state, player);
 
@@ -203,6 +204,7 @@ bid_t
 bid_strategy_strategist (const game_t *state, const hand_eval_t *eval,
                          const int scores[4])
 {
+  (void)scores;
   direction_t player = state->current_player;
   bool vul = auction_is_vulnerable (state, player);
 
