@@ -63,10 +63,11 @@ get_next_player (direction_t player)
 void
 game_init (game_t *state)
 {
-  // Initialize all 4 players
+  // Initialize all 4 players and their initial hands snapshot
   for (int i = 0; i < 4; i++)
     {
       hand_init (&state->player_list[i].hand);
+      hand_init (&state->initial_hands[i]);
       state->player_list[i].placement = (direction_t)i;
       state->player_list[i].is_ai = false;
       state->player_list[i].tricks_won = 0;
@@ -89,6 +90,7 @@ game_init (game_t *state)
 
   // No completed tricks yet (F25)
   state->played_trick_count = 0;
+  memset (state->played_tricks, 0, sizeof (state->played_tricks));
 
   // No undo history
   state->history = NULL;

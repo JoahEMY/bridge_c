@@ -435,26 +435,54 @@ Les sous-modules sont organisés par responsabilité :
 
 L'implémentation détaillée des algorithmes est présentée dans la Section~4.2 (Fonctionnalité 2).
 
-\subsection{Module UI (Interface Graphique / CLI)}
+\subsection{Module UI (Interface Utilisateur)}
 
-Le module UI gère l'interaction avec l'utilisateur via deux interfaces : une interface en ligne de commande (CLI) et une interface graphique (GUI) en cours de développement.
+Le module UI assure l'interaction avec l'utilisateur via deux interfaces distinctes partageant le même contrat avec le Core : une interface en ligne de commande (CLI) pour l'usage terminal et une interface graphique (GUI) basée sur GTK4. Cette dualité permet de cibler différents contextes d'utilisation sans dupliquer la logique métier.
 
-\paragraph{Interface CLI (\texttt{cli.c})}
-L'interface CLI implémente un shell interactif avec les fonctionnalités suivantes :
-\begin{itemize}
-    \item \textbf{Parseur de commandes (\texttt{command.c}) :} Analyse les entrées utilisateur et dispatche vers les handlers appropriés (new, play, bid, undo, save, load, quit, etc.).
-    \item \textbf{Édition readline (F17) :} Intégration de la bibliothèque GNU Readline pour l'édition de ligne, l'historique des commandes (F18), et la complétion par tabulation (F19).
-    \item \textbf{Affichage formaté :} Utilise les fonctions de \texttt{format.c} pour afficher les mains en diagramme compass et les plis en notation compacte.
-\end{itemize}
+\paragraph{Architecture du CLI}
+L'interface en ligne de commande repose sur le \textit{Command Pattern}, un patron de conception classique pour les interpréteurs. Chaque commande est représentée par une structure \texttt{command\_t} associant un nom, un pointeur de fonction handler, et une description d'aide. Ces structures sont regroupées dans une table de dispatch \texttt{command\_table[]} parcourue linéairement lors de l'exécution.
 
-\paragraph{Interface GUI (\texttt{gui.c})}
-L'interface graphique, basée sur GTK, est structurée en composants :
-\begin{itemize}
-    \item \textbf{Fenêtre principale (\texttt{window.c}) :} Conteneur principal avec menus (F26) et raccourcis clavier (F27).
-    \item \textbf{Zone de jeu (\texttt{game\_area.c}) :} Affichage des cartes avec support du drag-and-drop (F28).
-    \item \textbf{Table d'enchères (\texttt{bidding\_table.c}) :} Interface pour la phase d'enchères.
-    \item \textbf{Zone d'information (\texttt{info\_area.c}) :} Affichage du score, de la vulnérabilité, et des messages.
-\end{itemize}
+\begin{listing}[htbp]
+\begin{minted}[fontsize=\small, frame=lines]{c}
+typedef int (*command_func_t) (int argc, char **argv, game_t **game,
+                               config_info_t *config);
+typedef struct command {
+  const char *name;           /* Nom de la commande (ex: "new", "quit") */
+  command_func_t function;    /* Pointeur vers le handler */
+  const char *description;    /* Texte d'aide */
+} command_t;
+
+command_t command_table[] = {
+  { "new",  cmd_new,  "new [ARGS]: Starts a new game." },
+  { "help", cmd_help, "help [CMD]: Displays help." },
+  { "quit", cmd_quit, "quit: Quits the program." },
+  { "load", cmd_load, "load FILE: Loads a game." },
+  { "save", cmd_save, "save FILE: Saves the game." },
+  { "undo", cmd_undo, "undo [N]: Undoes the last N moves." },
+  /* ... autres commandes ... */
+  { NULL, NULL, NULL }  /* Marqueur de fin */
+};
+\end{minted}
+\caption{Pattern Command : structure et table de dispatch (extrait de \texttt{command.h/c}).}
+\label{lst:command_pattern}
+\end{listing}
+
+La signature uniforme \texttt{command\_func\_t} permet un dispatch générique : la boucle REPL tokenise l'entrée, recherche le nom dans la table, et appelle le handler correspondant. Les commandes reçoivent un double pointeur \texttt{game\_t **game} permettant aux handlers comme \texttt{cmd\_new} de réallouer l'état du jeu. Ce découplage facilite l'ajout de nouvelles commandes sans modifier la boucle principale.
+
+\paragraph{Complétion contextuelle}
+L'intégration de GNU Readline offre l'édition de ligne (F17), l'historique persistant (F18), et la complétion par tabulation (F19). Le mécanisme de complétion repose sur deux générateurs : \texttt{command\_generator()} propose les noms de commandes en début de ligne, tandis que \texttt{sub\_command\_generator()} prend le relais après certaines commandes comme \texttt{show} pour suggérer les sous-commandes (\texttt{hand}, \texttt{score}, \texttt{history}, \texttt{config}). La fonction \texttt{command\_completion()} analyse la position du curseur pour sélectionner le générateur approprié, offrant une complétion sensible au contexte.
+
+\paragraph{Boucle REPL et affichage contextuel}
+La boucle principale \texttt{launch\_cli()} alterne entre l'affichage du contexte de jeu et la lecture d'une commande. L'affichage s'adapte à la phase courante : en phase d'enchères, les dernières annonces sont listées ; en phase de jeu, le contrat, le score de levées, et les cartes déjà jouées dans le pli courant sont affichés. La main du joueur actif est systématiquement présentée avant le prompt, ou les quatre mains en mode \texttt{open-game}. Une syntaxe spéciale \texttt{+prefix} permet de rechercher dans l'historique les commandes commençant par un préfixe donné.
+
+\paragraph{Architecture GUI}
+L'interface graphique adopte GTK4, choisi pour sa modernité (rendu GPU via GSK), sa portabilité Linux/Windows, et son modèle déclaratif de stylisation CSS. L'architecture s'organise en composants hiérarchiques : \texttt{gui.c} initialise l'application et crée les signaux personnalisés, \texttt{window.c} construit la fenêtre principale avec un layout horizontal séparant la zone de jeu (\texttt{game\_area.c}) du panneau latéral (\texttt{info\_area.c}). La table d'enchères (\texttt{bidding\_table.c}) est superposée via un \texttt{GtkOverlay}, permettant une transition fluide vers la phase de jeu par simple suppression de l'overlay.
+
+\paragraph{Rendu et interactions}
+Les cartes sont rendues à partir de fichiers PNG chargés dynamiquement. Les mains Est et Ouest subissent une rotation CSS de $\pm 90°$ pour simuler l'orientation physique. Les cartes jouables bénéficient d'une animation de survol (agrandissement 15\%, translation verticale). Les clics sont capturés via \texttt{GtkGestureClick}, chaque widget encapsulant ses données contextuelles dans une structure attachée au contrôleur. La validation des enchères s'effectue en temps réel : les boutons illégaux sont grisés. Un signal personnalisé \texttt{"bid-made"} déclenche la mise à jour automatique du panneau d'historique sans couplage direct.
+
+\paragraph{Fonctionnalités en développement}
+Trois fonctionnalités GUI restent à implémenter. Les menus (F26) ajouteront une barre standard avec File (New, Open, Save, Quit) et Game (Undo, Redo, Hint). Les raccourcis clavier (F27) permettront l'accès rapide aux actions fréquentes (Ctrl+Z, Ctrl+S). Le drag-and-drop (F28) offrira une interaction plus naturelle en permettant de glisser une carte vers la zone de pli.
 
 \subsection{Module Network (Réseau)}
 
@@ -769,31 +797,18 @@ La technique de déterminisation transforme le jeu à information imparfaite en 
     \item Les cartes sont distribuées aux joueurs cachés en respectant les contraintes de chicane connues (\texttt{known\_void}).
 \end{enumerate}
 
-Les contraintes de chicane sont déduites automatiquement par le module \texttt{ai\_view.c} : si un joueur a défaussé au lieu de fournir lors d'un pli précédent, il est marqué comme "void" dans cette couleur. Cette information réduit l'espace des mondes possibles et améliore la qualité des décisions.
+Les contraintes de chicane (absence totale de cartes dans une couleur) sont déduites automatiquement par le module \texttt{ai\_view.c} : si un joueur a défaussé au lieu de fournir lors d'un pli précédent, il est marqué comme "void" dans cette couleur. Cette information réduit l'espace des mondes possibles et améliore la qualité des décisions.
 
 \paragraph{Structures de données de l'IA}
-L'architecture du module AI repose sur une hiérarchie de structures représentant l'état du jeu à différents niveaux d'abstraction. Cette conception sépare strictement l'information imparfaite (visible par l'IA) de l'information parfaite (après déterminisation).
+L'architecture du module AI repose sur une séparation stricte entre l'information imparfaite (visible par l'IA) et l'information parfaite (après déterminisation).
 
-\begin{description}
-    \item[\texttt{ai\_view\_t} (Vue racine)] Structure complète construite une seule fois à partir de \texttt{game\_t} avant chaque recherche. Elle encapsule :
-    \begin{itemize}
-        \item La main de l'IA (\texttt{own\_hand}) et celle du mort (\texttt{dummy\_hand}) --- les seules cartes visibles.
-        \item L'historique des plis joués (\texttt{played\_tricks[13]}) pour déduire les chicanes.
-        \item La matrice \texttt{known\_void[4][4]} indiquant, pour chaque joueur et chaque couleur, si une chicane est connue.
-        \item Le pool \texttt{unseen\_cards} contenant les cartes à distribuer lors de la déterminisation.
-        \item Les métadonnées du contrat : atout, niveau, déclarant, vulnérabilité.
-    \end{itemize}
+À la racine, la structure \texttt{ai\_view\_t} capture l'état du jeu depuis la perspective de l'IA au moment où elle doit jouer. Elle contient uniquement les informations légitimement accessibles : la main du joueur courant, celle du mort (si exposée), et les déductions logiques tirées des plis précédents --- notamment la matrice \texttt{known\_void[4][4]} qui encode les chicanes révélées lorsqu'un joueur a défaussé au lieu de fournir.
 
-    \item[\texttt{ai\_node\_t} (Nœud de recherche)] Version allégée de \texttt{ai\_view\_t} pour les nœuds de l'arbre de recherche. Identique mais sans le tableau \texttt{played\_tricks}, car l'information de chicane est déjà encodée dans \texttt{known\_void} à la construction de la racine. Cette optimisation minimise les copies mémoire lors du parcours de l'arbre.
+Cette vue est ensuite transformée en \texttt{ai\_node\_t}, une version allégée sans l'historique complet des plis (l'information de chicane étant déjà encodée). C'est sur cette structure que s'effectue la propagation dans l'arbre de recherche, minimisant les copies mémoire.
 
-    \item[\texttt{search\_context\_t} (Contexte immuable)] Structure regroupant les constantes qui ne changent jamais pendant une simulation : atout, niveau du contrat, déclarant, vulnérabilité. Passée par pointeur constant aux fonctions récursives pour éviter les copies redondantes.
+Lors de la déterminisation, un \texttt{ai\_node\_t} génère un \texttt{sim\_node\_t} : un monde complet où les 52 cartes sont distribuées. Cette structure contient les quatre mains complètes et permet l'exécution d'ExpectiMinimax en information parfaite. Deux structures auxiliaires, \texttt{search\_context\_t} (constantes du contrat) et \texttt{search\_config\_t} (paramètres de recherche), sont passées par pointeur constant pour éviter les copies redondantes.
 
-    \item[\texttt{sim\_node\_t} (Nœud de simulation)] Structure minimale utilisée pour le Minimax en information parfaite \textit{après} déterminisation. Contient les quatre mains complètes (\texttt{hands[4]}), le pli en cours, le joueur actif, et les compteurs de levées NS/EW. C'est sur cette structure que s'exécute l'algorithme ExpectiMinimax.
-
-    \item[\texttt{search\_config\_t} (Configuration de recherche)] Paramètres de la recherche : heuristique résolue (jamais \texttt{AI\_AUTO}), profondeur maximale, budget temporel, et horloge de départ pour le comportement \textit{anytime}.
-\end{description}
-
-La Figure~\ref{fig:ai_structs} illustre le flux de transformation entre ces structures.
+La Figure~\ref{fig:ai_structs} illustre ce flux de transformation progressif de l'information imparfaite vers l'information parfaite.
 
 \begin{figure}[H]
 \centering
@@ -841,13 +856,7 @@ La Figure~\ref{fig:ai_structs} illustre le flux de transformation entre ces stru
 Cette architecture garantit que les algorithmes de recherche n'accèdent jamais directement à \texttt{game\_t}, évitant ainsi toute fuite d'information cachée. Le seul point de contact est la fonction \texttt{ai\_view\_build()}, qui filtre explicitement les données visibles par l'IA.
 
 \paragraph{ExpectiMinimax avec élagage Alpha-Beta (F30, F32)}
-L'algorithme ExpectiMinimax étend Minimax pour gérer l'incertitude. Trois types de nœuds sont définis :
-
-\begin{itemize}
-    \item \textbf{NODE\_MAX :} Le déclarant ou le mort joue ; on maximise le score.
-    \item \textbf{NODE\_MIN :} Un défenseur joue ; on minimise le score.
-    \item \textbf{NODE\_CHANCE :} Fin de pli ; on calcule la moyenne des issues possibles.
-\end{itemize}
+L'algorithme ExpectiMinimax étend Minimax pour gérer l'incertitude. L'arbre de recherche distingue trois types de nœuds : les nœuds \texttt{MAX} où le déclarant ou le mort joue (maximisation du score), les nœuds \texttt{MIN} où un défenseur joue (minimisation), et les nœuds \texttt{CHANCE} en fin de pli où l'on calcule la moyenne des issues possibles.
 
 \begin{listing}[htbp]
 \begin{minted}[fontsize=\small, frame=lines]{c}
@@ -878,33 +887,12 @@ float expectiminimax (const sim_node_t *node, const search_context_t *ctx,
 L'élagage alpha-beta est appliqué sur les nœuds MAX et MIN, réduisant significativement le nombre de positions évaluées. La profondeur de recherche est configurable via \texttt{--ai-depth} (défaut : 10 demi-coups).
 
 \paragraph{Perfect Information Monte Carlo (F35)}
-PIMC améliore la robustesse des décisions en échantillonnant plusieurs mondes déterminisés. Pour chaque carte jouable, l'algorithme :
-
-\begin{enumerate}
-    \item Génère $N$ mondes via \texttt{sample\_world()} (défaut : 100).
-    \item Exécute ExpectiMinimax sur chaque monde.
-    \item Calcule le score moyen de la carte sur tous les mondes.
-    \item Retourne la carte avec le meilleur score moyen.
-\end{enumerate}
-
-Cette approche statistique lisse les erreurs dues à une distribution adverse particulièrement défavorable et produit des décisions plus robustes en moyenne.
+PIMC améliore la robustesse des décisions en échantillonnant plusieurs mondes déterminisés. Pour chaque carte jouable, l'algorithme génère $N$ mondes via \texttt{sample\_world()} (défaut : 100), exécute ExpectiMinimax sur chacun, puis calcule le score moyen. La carte avec le meilleur score moyen est retournée. Cette approche statistique lisse les erreurs dues à une distribution adverse particulièrement défavorable et produit des décisions plus robustes en moyenne.
 
 \paragraph{Fonctions d'évaluation heuristique (F31)}
-Trois personnalités d'IA sont implémentées, chacune avec sa propre fonction d'évaluation :
+Trois personnalités d'IA offrent des styles de jeu distincts. L'\textit{Opportuniste} maximise le score Chicago brut, acceptant des risques élevés pour viser les manches et chelems. À l'opposé, le \textit{Défensif} minimise le risque de chute en privilégiant les contrats sûrs, particulièrement en situation vulnérable. Le \textit{Stratège} adopte une approche positionnelle avancée : il évalue les entrées (cartes permettant de reprendre la main), identifie la main adverse la plus dangereuse, et détecte les opportunités de squeeze.
 
-\begin{description}
-    \item[Opportuniste (\texttt{opportunist.c}) :] Maximise le score Chicago brut. Favorise les contrats de manche et de chelem, acceptant des risques élevés pour des gains importants.
-    \item[Défensif (\texttt{defensive.c}) :] Minimise le risque de chute. Privilégie les contrats sûrs et évite les pénalités coûteuses, particulièrement en vulnérable.
-    \item[Stratège (\texttt{strategist.c}) :] Contrôle positionnel avancé. Évalue les entrées (cartes permettant de reprendre la main), identifie la "main danger" adverse, et détecte les opportunités de squeeze.
-\end{description}
-
-Un sélecteur automatique (\texttt{AI\_AUTO}) choisit la personnalité optimale selon le contexte Chicago :
-\begin{itemize}
-    \item Déclarant vulnérable $\rightarrow$ Défensif (pénalités trop coûteuses).
-    \item Dernière donne, en retard au score $\rightarrow$ Opportuniste (rattrapage nécessaire).
-    \item Dernière donne, en tête $\rightarrow$ Défensif (protéger l'avance).
-    \item Sinon $\rightarrow$ Stratège (contrôle positionnel).
-\end{itemize}
+Un sélecteur automatique (\texttt{AI\_AUTO}) adapte la personnalité au contexte Chicago : défensif si le déclarant est vulnérable ou en tête à la dernière donne, opportuniste pour un rattrapage nécessaire, et stratège par défaut.
 
 \paragraph{Approfondissement itératif (F33)}
 Pour respecter le budget temps (F29), le module \texttt{iterative.c} implémente l'approfondissement itératif. La recherche commence à profondeur 1 et augmente progressivement jusqu'à expiration du temps. À chaque itération, le meilleur coup trouvé est mémorisé. Si le temps expire pendant une itération, le résultat de l'itération précédente est retourné (\textit{anytime behaviour}).
@@ -1012,8 +1000,6 @@ Des outils conversationnels (Gemini, ChatGPT) ont servi à générer certains di
 %------------------------------------------------------------------------------
 \section{Liste des 40 besoins}
 \label{appendix:besoins}
-
-Les tableaux suivants récapitulent l'ensemble des 40 besoins fonctionnels du cahier des charges, avec leur statut de réalisation.
 
 \begin{table}[htbp]
 \centering
