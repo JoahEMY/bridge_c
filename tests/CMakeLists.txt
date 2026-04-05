@@ -63,6 +63,7 @@ target_link_libraries(test_command
     bridge_ui_cli
     bridge_ui_utils
     bridge_core
+    bridge_ai
     GTest::gtest_main
 )
 add_test(NAME test_command COMMAND test_command)
@@ -73,6 +74,7 @@ target_link_libraries(test_shell
     bridge_ui_cli
     bridge_ui_utils
     bridge_core
+    bridge_ai
     GTest::gtest_main
     ${GTK4_LIBRARIES}
     readline

@@ -1,4 +1,5 @@
 #define _GNU_SOURCE
+#include "ai/ai.h"
 #include "core/game.h"
 #include "core/save.h"
 #include "ui/cli/cli.h"
@@ -10,6 +11,108 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+/* Cumulative Chicago scores for AI decision making */
+static int chicago_scores[4] = { 0, 0, 0, 0 };
+
+/**
+ * @brief Execute all pending AI turns until a human player's turn.
+ *
+ * Loops while the current player is an AI, making bids or playing cards
+ * automatically. Stops when it's a human's turn or the game ends.
+ *
+ * @param g       The current game state.
+ * @param config  CLI configuration (for verbose output).
+ */
+static void
+handle_ai_turns (game_t *g, config_info_t *config)
+{
+  if (g == NULL || g->phase == PHASE_FINISHED)
+    return;
+
+  while (g->player_list[g->current_player].is_ai && g->phase != PHASE_FINISHED)
+    {
+      direction_t ai_player = g->current_player;
+
+      if (g->phase == PHASE_BIDDING)
+        {
+          bid_t bid = ai_select_bid (g, chicago_scores);
+
+          /* Always show AI bids */
+          if (bid.type == BID_PASS)
+            printf ("[AI] %s bids: PASS\n", direction_to_string (ai_player));
+          else if (bid.type == BID_DOUBLE)
+            printf ("[AI] %s bids: DOUBLE\n", direction_to_string (ai_player));
+          else if (bid.type == BID_REDOUBLE)
+            printf ("[AI] %s bids: REDOUBLE\n",
+                    direction_to_string (ai_player));
+          else
+            printf ("[AI] %s bids: %d%s\n", direction_to_string (ai_player),
+                    bid.level, color_to_string (bid.strain));
+
+          if (!game_add_bid (g, bid))
+            {
+              /* Fallback to pass if bid is invalid */
+              bid_t pass = { ai_player, BID_PASS, 0, CLUB };
+              game_add_bid (g, pass);
+              if (config && config->verbose)
+                printf ("[AI] %s: Invalid bid, falling back to PASS\n",
+                        direction_to_string (ai_player));
+            }
+        }
+      else if (g->phase == PHASE_PLAY)
+        {
+          card_t card = ai_select_card (g, chicago_scores);
+
+          /* Check if AI returned invalid card, fallback to first legal card */
+          if (card.id == -1 || !game_play_card (g, ai_player, card))
+            {
+              if (config && config->verbose)
+                printf ("[AI] %s: AI returned invalid card, trying fallback\n",
+                        direction_to_string (ai_player));
+
+              /* Find first legal card as fallback */
+              const hand_t *hand = &g->player_list[ai_player].hand;
+              bool found = false;
+              for (int suit = CLUB; suit <= SPADE && !found; suit++)
+                for (int bit = 0; bit <= 12 && !found; bit++)
+                  if (hand->suits[suit] & (1u << bit))
+                    {
+                      card_t c
+                          = card_create ((color_t)suit, (value_t)(bit + 2));
+                      if (game_play_card (g, ai_player, c))
+                        {
+                          if (config && config->verbose)
+                            printf ("[AI] %s plays (fallback): %s%s\n",
+                                    direction_to_string (ai_player),
+                                    value_to_string (c.value),
+                                    color_to_string (c.color));
+                          found = true;
+                        }
+                    }
+
+              if (!found)
+                {
+                  if (config && config->verbose)
+                    printf ("[AI] %s: No legal moves found!\n",
+                            direction_to_string (ai_player));
+                  break;
+                }
+            }
+          else
+            {
+              /* Always show AI plays */
+              printf ("[AI] %s plays: %s%s\n", direction_to_string (ai_player),
+                      value_to_string (card.value),
+                      color_to_string (card.color));
+            }
+        }
+      else
+        {
+          break;
+        }
+    }
+}
 
 static int
 handle_game_action (game_t *g, char *arg, config_info_t *config)
@@ -107,7 +210,12 @@ execute_command (char *line, game_t **game, config_info_t *config)
             fprintf (stdout, "[DEBUG] Dispatching to command: %s\n", argv[0]);
 
           /* Execute the command's associated function */
-          return command_table[i].function (argc, argv, game, config);
+          int result = command_table[i].function (argc, argv, game, config);
+
+          /* After commands that may change game state, let AI play */
+          handle_ai_turns (*game, config);
+
+          return result;
         }
     }
 
@@ -117,6 +225,9 @@ execute_command (char *line, game_t **game, config_info_t *config)
       if (config && config->verbose && action_res == 1)
         fprintf (stdout, "[INFO] Action '%s' executed successfully.\n",
                  argv[0]);
+
+      /* After human action, let AI players take their turns */
+      handle_ai_turns (*game, config);
 
       return 0;
     }
@@ -259,23 +370,26 @@ print_turn_context (const game_t *g, bool open_game)
       printf ("Tricks — NS: %d  EW: %d\n", ns, ew);
 
       const trick_t *t = game_get_current_trick (g);
-      direction_t leader = t->leader;
+
+      /* Count actually played cards (those with valid id) */
       int cards_played = 0;
-      direction_t d = leader;
-      while (d != cur)
-        {
+      for (int p = 0; p < 4; p++)
+        if (t->cards[p].id != -1)
           cards_played++;
-          d = get_next_player (d);
-        }
+
       if (cards_played > 0)
         {
           printf ("Table:");
-          d = leader;
-          for (int i = 0; i < cards_played; i++)
+          direction_t d = t->leader;
+          for (int i = 0; i < 4; i++)
             {
-              card_t c = t->cards[d];
-              printf ("  %s:%s%s", direction_to_string (d),
-                      value_to_string (c.value), color_to_string (c.color));
+              if (t->cards[d].id != -1)
+                {
+                  card_t c = t->cards[d];
+                  printf ("  %s:%s%s", direction_to_string (d),
+                          value_to_string (c.value),
+                          color_to_string (c.color));
+                }
               d = get_next_player (d);
             }
           printf ("\n");
@@ -317,6 +431,7 @@ launch_cli (config_info_t *config)
   if (!config->game_name)
     {
       game = game_new ();
+      game_deal (game);
     }
   else
     {
@@ -326,10 +441,15 @@ launch_cli (config_info_t *config)
           fprintf (stderr, "ERROR: Failed to load '%s'. Starting new game.\n",
                    config->game_name);
           game_init (game);
+          game_deal (game);
         }
+      /* If loaded successfully, cards are already dealt from save file */
     }
 
   apply_config_to_game (game, config);
+
+  /* Let AI play if it starts first */
+  handle_ai_turns (game, config);
 
   rl_attempted_completion_function = command_completion;
   while (!stop)
