@@ -1,6 +1,10 @@
 #include "ui/utils/utils.h"
 #include "ui/cli/command.h"
 
+// ============================================================================
+// CLI
+// ============================================================================
+
 const char *S_CLUB = "C";
 const char *S_DIAMOND = "D";
 const char *S_HEART = "H";
@@ -357,4 +361,113 @@ tokenize (char *line, char **argv, const char *separators,
     }
 
   return argc;
+}
+
+// ============================================================================
+// GUI
+// ============================================================================
+
+card_t *
+get_card_list_from_hand (hand_t hand, config_info_t *config)
+{
+  int num_card = hand_count (&hand);
+  if (config && config->debug)
+    printf ("[DEBUG] Extracting %d cards from hand to list\n", num_card);
+
+  card_t *card_list = malloc (num_card * sizeof (card_t));
+  if (!card_list && config->debug)
+    fprintf (stderr, "[ERROR] Malloc failed in get_card_list_from_hand\n");
+  int index = 0;
+
+  for (color_t color = CLUB; color <= SPADE; color++)
+    {
+      if (hand.suits[color] != 0)
+        {
+          for (value_t value = TWO; value <= ACE; value++)
+            {
+              if (hand.suits[color] & (1 << (value - 2)))
+                {
+                  card_list[index++] = card_create (color, value);
+                }
+            }
+        }
+    }
+  return card_list;
+}
+
+char *
+get_suit_full_name (color_t color)
+{
+  switch (color)
+    {
+    case CLUB:
+      return "club";
+      break;
+    case DIAMOND:
+      return "diamond";
+      break;
+    case HEART:
+      return "heart";
+      break;
+    case SPADE:
+      return "spade";
+      break;
+
+    default:
+      return "";
+      break;
+    }
+}
+
+GtkWidget *
+create_card_from_png (const char *suit, const char *value,
+                      config_info_t *config)
+{
+  char path[256];
+
+  if (config && config->verbose)
+    printf ("[INFO] Loading asset for %s of %s\n", value, suit);
+
+  // On construit le chemin, ex: "assets/spade/A.png"
+  snprintf (path, sizeof (path), "../data/assets/img/card/%s/%s.png", suit,
+            value);
+
+  if (config && config->debug)
+    printf ("[DEBUG] Full path: %s\n", path);
+
+  GtkWidget *picture = gtk_picture_new_for_filename (path);
+
+  gtk_widget_set_size_request (picture, 80, 120);
+  gtk_picture_set_content_fit (GTK_PICTURE (picture),
+                               GTK_CONTENT_FIT_SCALE_DOWN);
+  gtk_picture_set_can_shrink (GTK_PICTURE (picture), TRUE);
+
+  gtk_widget_set_halign (picture, GTK_ALIGN_CENTER);
+  gtk_widget_set_valign (picture, GTK_ALIGN_CENTER);
+
+  return picture;
+}
+
+void
+clear_container (GtkWidget *container)
+{
+  GtkWidget *child;
+  // On récupère le premier enfant, et tant qu'il y en a un, on le supprime
+  if (container)
+    {
+
+      while ((child = gtk_widget_get_first_child (container)) != NULL)
+        {
+          // Si c'est une Box
+          if (GTK_IS_BOX (container))
+            {
+              gtk_box_remove (GTK_BOX (container), child);
+            }
+          // Si c'est une Grid
+          else if (GTK_IS_GRID (container))
+            {
+              gtk_grid_remove (GTK_GRID (container), child);
+            }
+        }
+    }
 }

@@ -2,13 +2,14 @@
  * @file config.h
  * @brief configuration information
  * @details this file manages the configuration information for every part of
- * the shell
+ * the game
  */
 
 #ifndef CONFIG_H
 #define CONFIG_H
 
 #include "stdbool.h"
+#include <gtk/gtk.h>
 
 typedef struct config_info
 {

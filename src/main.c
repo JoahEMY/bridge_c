@@ -6,7 +6,7 @@
 
 #include "core/random.h"
 #include "ui/cli/cli.h"
-#include "ui/cli/config.h"
+#include "ui/gui/gui.h"
 #include "ui/utils/utils.h"
 
 void
@@ -93,6 +93,7 @@ main (int argc, char *argv[])
           config.seed = (unsigned int)atoi (optarg);
           break;
         case 'o':
+          printf ("Showing all cards\n");
           config.open_game = true;
           break;
         case 'm':
@@ -162,12 +163,6 @@ main (int argc, char *argv[])
       config.open_game = false;
     }
 
-  if (config.gui)
-    {
-      printf ("GUI is not implemented yet.\n");
-      return EXIT_SUCCESS;
-    }
-
   if (config.server_port > 0 || config.daemon)
     {
       printf ("Network/Server is not implemented yet.\n");
@@ -183,8 +178,15 @@ main (int argc, char *argv[])
   random_init (config.seed);
 
   printf ("Welcome to Bridge. Use -h for help.\n");
-
-  int ret = launch_cli (&config);
+  int ret;
+  if (config.gui)
+    {
+      ret = launch_gui (&config);
+    }
+  else
+    {
+      ret = launch_cli (&config);
+    }
   free_config (&config);
   return ret;
 }

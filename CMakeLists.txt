@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.10)
 project(BridgeGame C CXX)  # C++ added for GoogleTest
 
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # --- C11 Standard Configuration ---
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -18,12 +19,19 @@ endif()
 # --- Place executables at the build root ---
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 
+
 # --- Compilation Options ---
 # Enable warnings to ensure crash-free code [Requirement 1.1]
 add_compile_options(-Wall -Wextra -Werror)
 
+
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(GTK4 REQUIRED IMPORTED_TARGET gtk4)
+
 # --- Include Directories ---
 include_directories(include)
+include_directories(${GTK4_INCLUDE_DIRS})
+
 
 # --- GoogleTest 1.15.2 via FetchContent ---
 include(FetchContent)

@@ -1,5 +1,4 @@
 #define _POSIX_C_SOURCE 200809L
-#include "ui/cli/config.h"
 #include "ui/cli/command.h"
 #include "ui/utils/utils.h"
 #include <stdio.h>
