@@ -15,6 +15,8 @@
 #include "core/card.h"
 #include "core/game.h"
 #include "core/type.h"
+#include "ui/utils/utils.h"
+#include <stdio.h>
 #include <string.h>
 
 /* ------------------------------------------------------------------ */
@@ -68,9 +70,12 @@ derive_known_void (ai_view_t *view)
  * @param view  View being constructed (unseen_cards is written here).
  */
 static void
-build_unseen_cards (ai_view_t *view)
+build_unseen_cards (ai_view_t *view, bool debug)
 {
   hand_init (&view->unseen_cards);
+
+  if (debug)
+    fprintf (stdout, "[DEBUG] build_unseen_cards: checking 52 cards...\n");
 
   for (int suit = CLUB; suit <= SPADE; suit++)
     {
@@ -80,11 +85,22 @@ build_unseen_cards (ai_view_t *view)
 
           /* Skip own hand */
           if (hand_has_card (&view->own_hand, c))
-            continue;
+            {
+              if (debug)
+                fprintf (stdout, "[DEBUG]   Card %c%d in own_hand, skipping\n",
+                         "CDHS"[c.color], c.value);
+              continue;
+            }
 
           /* Skip dummy hand (visible) */
           if (view->dummy_visible && hand_has_card (&view->dummy_hand, c))
-            continue;
+            {
+              if (debug)
+                fprintf (stdout,
+                         "[DEBUG]   Card %c%d in dummy_hand, skipping\n",
+                         "CDHS"[c.color], c.value);
+              continue;
+            }
 
           /* Skip cards in completed tricks */
           bool played = false;
@@ -124,6 +140,17 @@ ai_view_build (const game_t *state)
   direction_t ai = state->current_player;
   direction_t dummy = state->dummy;
 
+  if (state->settings.debug)
+    {
+      fprintf (stdout, "[DEBUG] ai_view_build: ai=%s, dummy=%s, declarer=%s\n",
+               direction_to_string (ai), direction_to_string (dummy),
+               direction_to_string (state->declarer));
+      fprintf (stdout,
+               "[DEBUG]   ai.is_ai=%d, dummy.is_ai=%d, declarer.is_ai=%d\n",
+               state->player_list[ai].is_ai, state->player_list[dummy].is_ai,
+               state->player_list[state->declarer].is_ai);
+    }
+
   /* --- Identity --- */
   view.ai_player = ai;
   view.phase = state->phase;
@@ -132,7 +159,22 @@ ai_view_build (const game_t *state)
   view.own_hand = state->player_list[ai].hand;
   view.dummy_visible = (state->phase == PHASE_PLAY);
   if (view.dummy_visible)
-    view.dummy_hand = state->player_list[dummy].hand;
+    {
+      view.dummy_hand = state->player_list[dummy].hand;
+      if (state->settings.debug)
+        {
+          fprintf (stdout,
+                   "[DEBUG]   Setting own_hand from player %s (cards=%d)\n",
+                   direction_to_string (ai), hand_count (&view.own_hand));
+          fprintf (stdout,
+                   "[DEBUG]   Setting dummy_hand from player %s (cards=%d)\n",
+                   direction_to_string (dummy), hand_count (&view.dummy_hand));
+          if (ai == dummy)
+            fprintf (
+                stdout,
+                "[DEBUG]   WARNING: ai == dummy, both hands are the same!\n");
+        }
+    }
   else
     hand_init (&view.dummy_hand);
 
@@ -158,8 +200,19 @@ ai_view_build (const game_t *state)
           state->played_trick_count * sizeof (played_trick_t));
 
   /* --- Derived inference --- */
+  if (state->settings.debug)
+    fprintf (stdout, "[DEBUG]   About to derive_known_void...\n");
+
   derive_known_void (&view);
-  build_unseen_cards (&view);
+
+  if (state->settings.debug)
+    fprintf (stdout, "[DEBUG]   About to build_unseen_cards...\n");
+
+  build_unseen_cards (&view, state->settings.debug);
+
+  if (state->settings.debug)
+    fprintf (stdout, "[DEBUG]   unseen_cards built: %d cards\n",
+             hand_count (&view.unseen_cards));
 
   return view;
 }

@@ -30,7 +30,15 @@ handle_ai_turns (game_t *g, config_info_t *config)
   if (g == NULL || g->phase == PHASE_FINISHED)
     return;
 
-  while (g->player_list[g->current_player].is_ai && g->phase != PHASE_FINISHED)
+  /* In play phase, check if current player is dummy with AI declarer */
+  bool is_ai_turn = g->player_list[g->current_player].is_ai;
+  if (g->phase == PHASE_PLAY && g->current_player == g->dummy)
+    {
+      /* Dummy is controlled by declarer, not by dummy's is_ai flag */
+      is_ai_turn = g->player_list[g->declarer].is_ai;
+    }
+
+  while (is_ai_turn && g->phase != PHASE_FINISHED)
     {
       direction_t ai_player = g->current_player;
 
@@ -40,15 +48,18 @@ handle_ai_turns (game_t *g, config_info_t *config)
 
           /* Always show AI bids */
           if (bid.type == BID_PASS)
-            printf ("[AI] %s bids: PASS\n", direction_to_string (ai_player));
+            fprintf (stdout, "[AI] %s bids: PASS\n",
+                     direction_to_string (ai_player));
           else if (bid.type == BID_DOUBLE)
-            printf ("[AI] %s bids: DOUBLE\n", direction_to_string (ai_player));
+            fprintf (stdout, "[AI] %s bids: DOUBLE\n",
+                     direction_to_string (ai_player));
           else if (bid.type == BID_REDOUBLE)
-            printf ("[AI] %s bids: REDOUBLE\n",
-                    direction_to_string (ai_player));
+            fprintf (stdout, "[AI] %s bids: REDOUBLE\n",
+                     direction_to_string (ai_player));
           else
-            printf ("[AI] %s bids: %d%s\n", direction_to_string (ai_player),
-                    bid.level, color_to_string (bid.strain));
+            fprintf (stdout, "[AI] %s bids: %d%s\n",
+                     direction_to_string (ai_player), bid.level,
+                     color_to_string (bid.strain));
 
           if (!game_add_bid (g, bid))
             {
@@ -56,20 +67,55 @@ handle_ai_turns (game_t *g, config_info_t *config)
               bid_t pass = { ai_player, BID_PASS, 0, CLUB };
               game_add_bid (g, pass);
               if (config && config->verbose)
-                printf ("[AI] %s: Invalid bid, falling back to PASS\n",
-                        direction_to_string (ai_player));
+                fprintf (stdout,
+                         "[AI] %s: Invalid bid, falling back to PASS\n",
+                         direction_to_string (ai_player));
             }
         }
       else if (g->phase == PHASE_PLAY)
         {
+          if (config && config->debug)
+            {
+              fprintf (stdout, "[DEBUG] ai_player=%s, dummy=%s, declarer=%s\n",
+                       direction_to_string (ai_player),
+                       direction_to_string (g->dummy),
+                       direction_to_string (g->declarer));
+              fprintf (stdout,
+                       "[DEBUG] ai_player.is_ai=%d, declarer.is_ai=%d\n",
+                       g->player_list[ai_player].is_ai,
+                       g->player_list[g->declarer].is_ai);
+            }
+
+          /* If dummy is playing, temporarily set is_ai flag to satisfy AI
+           * precondition */
+          bool saved_is_ai = g->player_list[ai_player].is_ai;
+          if (ai_player == g->dummy)
+            {
+              if (config && config->debug)
+                fprintf (stdout, "[DEBUG] Setting dummy.is_ai = true\n");
+              g->player_list[ai_player].is_ai = true;
+            }
+
+          if (config && config->debug)
+            fprintf (stdout, "[DEBUG] About to call ai_select_card...\n");
+
           card_t card = ai_select_card (g, chicago_scores);
+
+          if (config && config->debug)
+            fprintf (stdout, "[DEBUG] ai_select_card returned card.id=%d\n",
+                     card.id);
+
+          /* Restore original is_ai flag */
+          g->player_list[ai_player].is_ai = saved_is_ai;
 
           /* Check if AI returned invalid card, fallback to first legal card */
           if (card.id == -1 || !game_play_card (g, ai_player, card))
             {
               if (config && config->verbose)
-                printf ("[AI] %s: AI returned invalid card, trying fallback\n",
-                        direction_to_string (ai_player));
+                fprintf (
+                    stdout,
+                    "[AI] %s: AI returned invalid card, trying fallback\n",
+                    direction_to_string (ai_player));
 
               /* Find first legal card as fallback */
               const hand_t *hand = &g->player_list[ai_player].hand;
@@ -83,10 +129,11 @@ handle_ai_turns (game_t *g, config_info_t *config)
                       if (game_play_card (g, ai_player, c))
                         {
                           if (config && config->verbose)
-                            printf ("[AI] %s plays (fallback): %s%s\n",
-                                    direction_to_string (ai_player),
-                                    value_to_string (c.value),
-                                    color_to_string (c.color));
+                            fprintf (stdout,
+                                     "[AI] %s plays (fallback): %s%s\n",
+                                     direction_to_string (ai_player),
+                                     value_to_string (c.value),
+                                     color_to_string (c.color));
                           found = true;
                         }
                     }
@@ -94,22 +141,29 @@ handle_ai_turns (game_t *g, config_info_t *config)
               if (!found)
                 {
                   if (config && config->verbose)
-                    printf ("[AI] %s: No legal moves found!\n",
-                            direction_to_string (ai_player));
+                    fprintf (stdout, "[AI] %s: No legal moves found!\n",
+                             direction_to_string (ai_player));
                   break;
                 }
             }
           else
             {
               /* Always show AI plays */
-              printf ("[AI] %s plays: %s%s\n", direction_to_string (ai_player),
-                      value_to_string (card.value),
-                      color_to_string (card.color));
+              fprintf (stdout, "[AI] %s plays: %s%s\n",
+                       direction_to_string (ai_player),
+                       value_to_string (card.value),
+                       color_to_string (card.color));
             }
         }
       else
         {
           break;
+        }
+      /* Recalculate is_ai_turn for next iteration */
+      is_ai_turn = g->player_list[g->current_player].is_ai;
+      if (g->phase == PHASE_PLAY && g->current_player == g->dummy)
+        {
+          is_ai_turn = g->player_list[g->declarer].is_ai;
         }
     }
 }

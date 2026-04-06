@@ -18,6 +18,7 @@ typedef struct search_config
   double time_limit;     /**< Thinking time in seconds (F29). */
   clock_t start_time;    /**< Clock value at search start. */
   bool time_exceeded;    /**< Set true when budget spent. */
+  bool debug;            /**< Enable debug output. */
 } search_config_t;
 
 bool search_time_exceeded (search_config_t *cfg);

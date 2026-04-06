@@ -18,6 +18,8 @@
 #include "ai/search_config.h"
 #include "core/game.h"
 #include "core/type.h"
+#include "ui/utils/utils.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
 
@@ -49,6 +51,12 @@ build_config (const ai_view_t *view, const game_t *state, const int scores[4])
                        : AI_DEFAULT_TIME;
   cfg.start_time = clock ();
   cfg.time_exceeded = false;
+  cfg.debug = state->settings.debug;
+
+  if (cfg.debug)
+    fprintf (stdout,
+             "[DEBUG] build_config complete: max_depth=%d, time_limit=%.1f\n",
+             cfg.max_depth, cfg.time_limit);
 
   return cfg;
 }
@@ -84,7 +92,30 @@ ai_select_card (const game_t *state, const int scores[4])
     }
 
   /* Build the AI view once — only access to game_t in this module */
+  if (state->settings.debug)
+    fprintf (
+        stdout,
+        "[DEBUG] ai_select_card: current_player=%s, dummy=%s, declarer=%s\n",
+        direction_to_string (state->current_player),
+        direction_to_string (state->dummy),
+        direction_to_string (state->declarer));
+
   ai_view_t view = ai_view_build (state);
+
+  if (state->settings.debug)
+    {
+      fprintf (
+          stdout,
+          "[DEBUG] ai_view_build complete: ai_player=%s, current_player=%s\n",
+          direction_to_string (view.ai_player),
+          direction_to_string (view.current_player));
+      fprintf (stdout,
+               "[DEBUG]   own_hand cards=%d, dummy_hand cards=%d, "
+               "dummy_visible=%d\n",
+               hand_count (&view.own_hand), hand_count (&view.dummy_hand),
+               view.dummy_visible);
+    }
+
   search_config_t cfg = build_config (&view, state, scores);
 
   switch (state->settings.ai_mode)

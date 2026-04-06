@@ -13,6 +13,7 @@
 #include "core/card.h"
 #include "core/type.h"
 #include <float.h>
+#include <stdio.h>
 #include <string.h>
 
 /* ------------------------------------------------------------------ */
@@ -48,15 +49,21 @@ sim_legal_moves (const sim_node_t *node, const search_context_t *ctx,
     {
       if (node->current_trick.cards[p].id != -1)
         {
-          led_suit
-              = node->current_trick.cards[node->current_trick.leader].color;
+          /* Validate leader is in bounds and has valid card */
+          direction_t leader = node->current_trick.leader;
+          if (leader >= 0 && leader < 4
+              && node->current_trick.cards[leader].id != -1)
+            {
+              led_suit = node->current_trick.cards[leader].color;
+            }
           trick_open = false;
           break;
         }
     }
 
   /* If must follow suit and can */
-  if (!trick_open && hand_has_color (hand, led_suit))
+  if (!trick_open && led_suit >= 0 && led_suit <= SPADE
+      && hand_has_color (hand, led_suit))
     {
       suit_bitboard_t bits = hand->suits[led_suit];
       for (int bit = 0; bit <= 12; bit++)
@@ -168,6 +175,8 @@ sim_apply_card (const sim_node_t *node, const search_context_t *ctx,
       for (int p = 0; p < 4; p++)
         next.current_trick.cards[p].id = -1;
 
+      /* Reset leader to winner (who leads next trick) */
+      next.current_trick.leader = winner;
       next.current_player = winner;
     }
   else
@@ -402,8 +411,23 @@ float
 expectiminimax_from_card (const sim_node_t *node, const search_context_t *ctx,
                           card_t card, int depth, search_config_t *cfg)
 {
+  if (cfg->debug)
+    fprintf (stdout,
+             "[DEBUG]         expectiminimax_from_card: card=%c%d, depth=%d\n",
+             "CDHS"[card.color], card.value, depth);
+
   sim_node_t next = sim_apply_card (node, ctx, card);
-  return expectiminimax (&next, ctx, depth, -FLT_MAX, FLT_MAX, cfg);
+
+  if (cfg->debug)
+    fprintf (stdout, "[DEBUG]         sim_apply_card complete, calling "
+                     "expectiminimax...\n");
+
+  float result = expectiminimax (&next, ctx, depth, -FLT_MAX, FLT_MAX, cfg);
+
+  if (cfg->debug)
+    fprintf (stdout, "[DEBUG]         expectiminimax returned %.2f\n", result);
+
+  return result;
 }
 
 sim_node_t
