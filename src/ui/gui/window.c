@@ -3,6 +3,12 @@
 #include "ui/gui/info_area.h"
 #include "ui/utils/utils.h"
 
+typedef struct
+{
+  game_t *game;
+  config_info_t *config;
+} activate_data_t;
+
 void
 apply_global_table_style ()
 {
@@ -22,7 +28,7 @@ apply_global_table_style ()
 }
 
 void
-set_game_grid (GtkWindow *window, game_t *game)
+set_game_grid (GtkWindow *window, game_t *game, config_info_t *config)
 {
   apply_global_table_style ();
 
@@ -31,22 +37,22 @@ set_game_grid (GtkWindow *window, game_t *game)
   gtk_window_set_child (window, main_layout);
 
   // 2. LA ZONE DE JEU (À gauche)
-  set_game_area (main_layout, game);
+  set_game_area (main_layout, game, config);
 
   // 3. LE PANNEAU LATÉRAL (À droite)
   set_info_panel (main_layout, game);
 }
 
 void
-activate (GtkApplication *game_app, gpointer data)
+activate (GtkApplication *game_app, gpointer activate_data)
 {
-  (void)data;
   GtkWidget *window = gtk_application_window_new (game_app);
 
   gtk_window_set_title (GTK_WINDOW (window), "Bridge");
   gtk_window_maximize (GTK_WINDOW (window));
 
-  set_game_grid (GTK_WINDOW (window), data);
+  activate_data_t *data = (activate_data_t *)activate_data;
+  set_game_grid (GTK_WINDOW (window), data->game, data->config);
 
   gtk_window_present (GTK_WINDOW (window));
 }
@@ -65,8 +71,12 @@ launch_window (config_info_t *config, game_t *game)
       = gtk_application_new ("com.bridge.test", G_APPLICATION_DEFAULT_FLAGS);
   int status;
 
+  activate_data_t *data = g_new0 (activate_data_t, 1);
+  data->config = config;
+  data->game = game;
+
   g_signal_connect (G_APPLICATION (game_app), "activate",
-                    G_CALLBACK (activate), game);
+                    G_CALLBACK (activate), data);
 
   status = g_application_run (G_APPLICATION (game_app), argc, argv);
 

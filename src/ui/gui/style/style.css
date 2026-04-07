@@ -3,23 +3,27 @@
 }
 
 .game-area {
-    background-color: #059c23;
+    background: radial-gradient(
+        #1f8521 10%,
+        /* #098200 40%, */
+        #0a7a00 100%
+    );
+}
+
+.highlight-widget {
     border: 2px solid rgb(255, 0, 0);
 }
 
-.center-pile {
-    background-color: #2e7d32;
-    border: 2px solid rgba(255, 255, 255, 0.1);
-    border-radius: 15px;
-    box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.3);
-}
-
-picture {
+/* picture {
     filter: drop-shadow(2px 4px 6px rgba(0, 0, 0, 0.5));
+} */
+
+.card-rotated-west {
+    transform: rotate(90deg);
 }
 
-.card-rotated {
-    transform: rotate(90deg);
+.card-rotated-east {
+    transform: rotate(-90deg);
 }
 
 .sidebar-style {
@@ -35,3 +39,131 @@ picture {
 .card-anim:hover {
     transform: scale(1.15) translateY(-15px);
 }
+
+.bidding-table {
+    background-color: #333;
+    border: 3px solid #666;
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    padding: 20px;
+}
+
+.bidding-row {
+    background-color: #111; /* Noir */
+    border-radius: 8px;
+    padding: 5px 15px;
+    margin: 2px 0;
+    /* Pour que les boutons ne mangent pas tout l'espace */
+    justify-content: space-between; 
+}
+
+.bid-button {
+    /* Fond avec reflet : clair en haut, cassure au milieu, sombre en bas */
+    background: linear-gradient(to bottom, 
+        #ccc 0%, 
+        #aaa 48%, 
+        #777 52%, 
+        #666 100%);
+    
+    /* Bordure fine et relief */
+    border: 1px solid #000;
+    border-radius: 6px;
+    
+    /* Lueur interne pour l'effet 3D (le "Glow") */
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.2);
+    
+    color: rgb(44, 44, 44);
+    font-size: xx-large;
+    font-weight: bold;
+    min-width: 45px;
+    min-height: 35px;
+    padding: 5px;
+    transition: all 0.2s ease;
+}
+
+/* on some computer suit appears in the same color as NT*/
+.red-suits {
+    color: rgb(216, 0, 0);
+}
+
+/* Effet au survol */
+.valid-bid-button:hover {
+    background: linear-gradient(to bottom, #5a5a5a 0%, #444 48%, #333 52%, #222 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), 0 0 10px rgba(255,255,255,0.1);
+}
+
+/* Effet quand on clique */
+.valid-bid-button:active {
+    background: #111; /* Inversion du relief */
+    box-shadow: inset 0 2px 5px rgba(0,0,0,0.8);
+    transform: translateY(1px);
+}
+
+.bidding-text {
+    color: #f5f5f5;
+    font-size: xx-large;
+}
+
+.invalid-bid-button {
+    background: linear-gradient(to bottom, 
+        #777 0%, 
+        #555 48%, 
+        #444 52%, 
+        #333 100%);
+    opacity: 0.5;
+}
+
+/* Bouton PASS en vert */
+.pass-button {
+    background: linear-gradient(to bottom, #3a8830, #275521);
+    border-color: #23451e;
+    min-width: 80px;
+}
+
+/* Bouton DOUBLE en rouge */
+.double-button {
+    background: linear-gradient(to bottom, #a32a2a, #7a1f1f);
+    border-color: #6f1d1d;
+    min-width: 80px;
+}
+
+/* Bouton REDOUBLE en bleu */
+.redouble-button {
+    background: linear-gradient(to bottom, #2a5aa3, #1f3f7a);
+    border-color: #203e79;
+    min-width: 80px;
+}
+
+.bidding-title {
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: white;
+    margin-bottom: 10px;
+}
+
+.history-header {
+    color: #ff4d4d; /* Rouge pour les lettres S, W, N, E */
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+.history-column {
+    background-color: #1a1a1a; /* Fond noir des colonnes */
+    border-radius: 8px;
+    padding: 10px;
+    min-width: 60px;
+    transition: all 0.3s;
+}
+
+.history-bid-card {
+    margin: 2px 0;
+    padding: 5px;
+    border-radius: 4px;
+    justify-content: center; /* Centrer le label dans la box */
+}
+
+.history-pass { background-color: #23451e; color: white; }
+.history-double { background-color: #6f1d1d; color: white; }
+.history-redouble { background-color: #203e79; color: white; }
+.history-suit { background-color: white; color: black; }
+.history-nt   { background-color: #d1e8ff; color: #004080; }

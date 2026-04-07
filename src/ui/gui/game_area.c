@@ -1,34 +1,23 @@
 #include "ui/gui/game_area.h"
+#include "ui/gui/bidding_table.h"
 
-void
-clear_container (GtkWidget *container)
+typedef struct card_data
 {
-  GtkWidget *child;
-  // On récupère le premier enfant, et tant qu'il y en a un, on le supprime
-  while ((child = gtk_widget_get_first_child (container)) != NULL)
-    {
-      // Si c'est une Box
-      if (GTK_IS_BOX (container))
-        {
-          gtk_box_remove (GTK_BOX (container), child);
-        }
-      // Si c'est une Grid
-      else if (GTK_IS_GRID (container))
-        {
-          gtk_grid_remove (GTK_GRID (container), child);
-        }
-    }
-}
+  game_t *game;
+  card_t card_played;
+  GtkWidget *grid;
+  config_info_t *config;
+} card_data_t;
 
 void
-update_game_display (GtkWidget *grid, game_t *game)
+update_game_display (GtkWidget *grid, game_t *game, config_info_t *config)
 {
   clear_container (grid);
-  set_fold_area (grid, game);
-  set_north_hand (grid, game);
-  set_west_hand (grid, game);
-  set_east_hand (grid, game);
-  set_south_hand (grid, game);
+  set_fold_area (grid, game, config);
+  add_hand_to_grid (grid, game, NORTH, 1, 0, config);
+  add_hand_to_grid (grid, game, SOUTH, 1, 2, config);
+  add_hand_to_grid (grid, game, EAST, 2, 1, config);
+  add_hand_to_grid (grid, game, WEST, 0, 1, config);
 }
 
 void
@@ -51,125 +40,123 @@ on_card_pressed (GtkGestureClick *gesture, int n_press, double x, double y,
     }
   else
     {
-      update_game_display (data->grid, data->game);
+      update_game_display (data->grid, data->game, data->config);
     }
 }
 
 void
-set_north_hand (GtkWidget *grid, game_t *game)
+make_card_playable (GtkWidget *card_img, card_data_t *card_data)
 {
-  GtkWidget *north_hand = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
-  gtk_widget_set_margin_start (north_hand, 65);
-  gtk_widget_set_valign (north_hand, GTK_ALIGN_END); // Collé au tapis
+  gtk_widget_add_css_class (card_img, "card-anim");
+  GtkGesture *gesture = gtk_gesture_click_new ();
+  gtk_widget_add_controller (card_img, GTK_EVENT_CONTROLLER (gesture));
 
-  hand_t hand = game->player_list[NORTH].hand;
+  g_signal_connect (gesture, "pressed", G_CALLBACK (on_card_pressed),
+                    card_data);
 
-  for (int i = 0; i < hand_count (&hand); i++)
+  g_object_set_data_full (G_OBJECT (gesture), "card-data", card_data, g_free);
+}
+
+static GtkWidget *
+create_hand_card_widget (card_t card, gboolean is_reversed,
+                         direction_t direction, int w, int h,
+                         card_data_t *card_data, config_info_t *config)
+{
+  GtkWidget *card_img;
+
+  if (is_reversed)
     {
-      GtkWidget *card = create_card_from_png ("", "Back");
-      gtk_widget_set_margin_start (card, -65);
-      gtk_box_append (GTK_BOX (north_hand), card);
+      card_img = create_card_from_png ("", "Back", config);
     }
-  gtk_grid_attach (GTK_GRID (grid), north_hand, 1, 0, 1, 1);
+  else
+    {
+      card_img = create_card_from_png (get_suit_full_name (card.color),
+                                       value_to_string (card.value), config);
+    }
+
+  if (direction == WEST)
+    {
+      gtk_widget_add_css_class (card_img, "card-rotated-west");
+    }
+  else if (direction == EAST)
+    {
+      gtk_widget_add_css_class (card_img, "card-rotated-east");
+    }
+  else if (direction == SOUTH)
+    {
+      make_card_playable (card_img, card_data);
+    }
+
+  gtk_widget_set_size_request (card_img, w, h);
+  return card_img;
 }
 
 void
-set_east_hand (GtkWidget *grid, game_t *game)
+add_hand_to_grid (GtkWidget *grid, game_t *game, direction_t pos, int col,
+                  int row, config_info_t *config)
 {
-  GtkWidget *east_hand = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
-  gtk_widget_set_halign (east_hand, GTK_ALIGN_START);
+  // 1. Configuration selon la position
+  gboolean is_vertical = (pos == EAST || pos == WEST);
+  gboolean is_reversed = (pos != SOUTH && !config->open_game);
 
-  hand_t hand = game->player_list[EAST].hand;
+  GtkWidget *hand_fixed = gtk_fixed_new ();
+  gtk_widget_add_css_class (hand_fixed, "highlight-widget");
 
-  for (int i = 0; i < hand_count (&hand); i++)
+  // Dimensions de base (à ajuster selon tes fichiers PNG)
+  int y_offset = pos == SOUTH ? CARD_HEIGHT * 0.15 : 0;
+  int w_offset
+      = pos == EAST || pos == WEST ? CARD_HEIGHT * 0.15 : CARD_WIDTH * 0.15;
+
+  // Si c'est Est ou Ouest, on inverse Largeur et Hauteur à cause de la
+  // rotation
+
+  hand_t *hand = &game->player_list[pos].hand;
+  card_t *card_list = get_card_list_from_hand (*hand, config);
+  int count = hand_count (hand);
+
+  for (int i = 0; i < count; i++)
     {
-      GtkWidget *card = create_card_from_png ("", "Back");
-      gtk_widget_add_css_class (card, "card-rotated"); // Rotation 90°
-
-      if (i > 0)
-        {
-          // Comme elles sont couchées, elles sont plus larges que hautes.
-          // On réduit l'espace vertical entre elles.
-          gtk_widget_set_margin_top (card, -120);
-        }
-      gtk_box_append (GTK_BOX (east_hand), card);
-    }
-  gtk_grid_attach (GTK_GRID (grid), east_hand, 2, 1, 1, 1);
-}
-
-void
-set_west_hand (GtkWidget *grid, game_t *game)
-{
-  GtkWidget *west_hand = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
-  gtk_widget_set_halign (west_hand,
-                         GTK_ALIGN_END); // Collé au bord gauche du tapis
-
-  hand_t hand = game->player_list[WEST].hand;
-
-  for (int i = 0; i < hand_count (&hand); i++)
-    {
-      GtkWidget *card = create_card_from_png ("", "Back");
-      gtk_widget_add_css_class (card, "card-rotated"); // Rotation 90°
-
-      if (i > 0)
-        {
-          // Comme elles sont couchées, elles sont plus larges que hautes.
-          // On réduit l'espace vertical entre elles.
-          gtk_widget_set_margin_top (card, -120);
-        }
-      gtk_box_append (GTK_BOX (west_hand), card);
-    }
-  gtk_grid_attach (GTK_GRID (grid), west_hand, 0, 1, 1, 1);
-}
-
-void
-set_south_hand (GtkWidget *grid, game_t *game)
-{
-  GtkWidget *south_hand = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
-  gtk_widget_set_margin_start (south_hand, 65);
-  gtk_widget_set_halign (south_hand, GTK_ALIGN_CENTER);
-  gtk_widget_set_margin_bottom (south_hand, 20);
-
-  hand_t hand = game->player_list[SOUTH].hand;
-  card_t *card_list = get_card_list_from_hand (hand);
-
-  for (int i = 0; i < hand_count (&hand); i++)
-    {
-      color_t suit = card_list[i].color;
-      value_t value = card_list[i].value;
-      GtkWidget *card = create_card_from_png (get_suit_full_name (suit),
-                                              value_to_string (value));
-
-      gtk_widget_set_margin_start (card, -65);
-
-      gtk_widget_add_css_class (card, "card-anim");
-
-      GtkGesture *gesture = gtk_gesture_click_new ();
-      gtk_widget_add_controller (card, GTK_EVENT_CONTROLLER (gesture));
-
       card_data_t *card_data = g_new0 (card_data_t, 1);
-      card_data->game = game;
-      card_data->card_played = card_list[i];
-      card_data->grid = grid;
+      if (pos == SOUTH)
+        {
+          card_data->game = game;
+          card_data->card_played = card_list[i];
+          card_data->grid = grid;
+          card_data->config = config;
+        }
+      GtkWidget *card_img = create_hand_card_widget (
+          card_list[i], is_reversed, pos, CARD_WIDTH, CARD_HEIGHT, card_data,
+          config);
 
-      g_signal_connect (gesture, "pressed", G_CALLBACK (on_card_pressed),
-                        card_data);
+      // Calcul de la position dans le GtkFixed
+      int x = is_vertical ? 0 : i * CARD_OVERLAP;
+      int y = is_vertical ? i * CARD_OVERLAP : 0;
 
-      g_object_set_data_full (G_OBJECT (gesture), "card-data", card_data,
-                              g_free);
-      gtk_box_append (GTK_BOX (south_hand), card);
+      gtk_fixed_put (GTK_FIXED (hand_fixed), card_img, x + w_offset,
+                     y + y_offset);
     }
 
-  free (card_list);
-  gtk_grid_attach (GTK_GRID (grid), south_hand, 1, 2, 1, 1);
+  // On donne une taille globale au container pour que la Grid sache quoi faire
+  int total_w = is_vertical ? CARD_WIDTH : (count * CARD_OVERLAP) + CARD_WIDTH;
+  int total_h
+      = is_vertical ? (count * CARD_OVERLAP) + CARD_HEIGHT : CARD_HEIGHT;
+  gtk_widget_set_size_request (hand_fixed, total_w, total_h);
+  printf ("%s : TOTAL WIDTH = %d, TOTAL HEIGHT = %d\n",
+          direction_to_string (pos), total_w, total_h);
+
+  // Alignement automatique selon la place
+  gtk_widget_set_halign (hand_fixed, GTK_ALIGN_CENTER);
+  gtk_widget_set_valign (hand_fixed, GTK_ALIGN_CENTER);
+
+  gtk_grid_attach (GTK_GRID (grid), hand_fixed, col, row, 1, 1);
 }
 
 void
-set_fold_area (GtkWidget *grid, game_t *game)
+set_fold_area (GtkWidget *grid, game_t *game, config_info_t *config)
 {
   (void)game;
   GtkWidget *center_pile = gtk_grid_new ();
-  gtk_widget_add_css_class (center_pile, "center-pile");
+  gtk_widget_add_css_class (center_pile, "highlight-widget");
   gtk_widget_set_margin_start (center_pile, 60);
   gtk_widget_set_margin_top (center_pile, 60);
   gtk_widget_set_margin_end (center_pile, 60);
@@ -195,9 +182,10 @@ set_fold_area (GtkWidget *grid, game_t *game)
       color_t suit = game->current_trick.cards[i].color;
       value_t value = game->current_trick.cards[i].value;
       GtkWidget *card = create_card_from_png (get_suit_full_name (suit),
-                                              value_to_string (value));
+                                              value_to_string (value), config);
 
       gtk_box_append (GTK_BOX (card_slot), card);
+      gtk_widget_add_css_class (card_slot, "main-background");
 
       gtk_grid_attach (GTK_GRID (center_pile), card_slot, col[i], row[i], 1,
                        1);
@@ -205,23 +193,32 @@ set_fold_area (GtkWidget *grid, game_t *game)
 }
 
 void
-set_game_area (GtkWidget *layout, game_t *game)
+set_game_area (GtkWidget *layout, game_t *game, config_info_t *config)
 {
+  GtkWidget *overlay = gtk_overlay_new ();
+
   GtkWidget *game_area = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_add_css_class (game_area, "game-area"); // Le fond vert
   gtk_widget_set_hexpand (game_area,
                           TRUE); // Elle prend toute la place restante
-  gtk_box_append (GTK_BOX (layout), game_area);
 
-  game->phase = PHASE_PLAY;
+  gtk_overlay_set_child (GTK_OVERLAY (overlay), game_area);
+  gtk_box_append (GTK_BOX (layout), overlay);
+
+  // game->phase = PHASE_PLAY;
   game->current_player = SOUTH;
 
   // On remet ta grille au milieu de la zone de jeu
   GtkWidget *grid = gtk_grid_new ();
+  int grid_width = (12 * CARD_OVERLAP) + CARD_WIDTH + (2 * CARD_HEIGHT) + 100;
+  gtk_widget_set_size_request (grid, grid_width, -1);
+  gtk_widget_set_hexpand (grid, FALSE);
+  gtk_widget_set_vexpand (grid, FALSE);
   gtk_widget_set_halign (grid, GTK_ALIGN_CENTER);
   gtk_widget_set_valign (grid, GTK_ALIGN_CENTER);
   gtk_box_append (GTK_BOX (game_area), grid);
 
-  // Création des zones (Placeholders pour les mains)
-  update_game_display (grid, game);
+  update_game_display (grid, game, config);
+
+  set_bidding_table (overlay, game, config);
 }

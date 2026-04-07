@@ -29,6 +29,35 @@ protected:
   {
     memset (&game, 0, sizeof (game_t));
     srand (time (NULL));
+    /* Initialize history/future to NULL for safe TearDown */
+    game.history = NULL;
+    game.future = NULL;
+  }
+
+  void
+  TearDown () override
+  {
+    /* Free the undo (history) chain */
+    game_t *h = game.history;
+    while (h)
+      {
+        game_t *prev = h->history;
+        h->history = NULL;
+        h->future = NULL;
+        free (h);
+        h = prev;
+      }
+
+    /* Free the redo (future) chain */
+    game_t *f = game.future;
+    while (f)
+      {
+        game_t *next = f->future;
+        f->history = NULL;
+        f->future = NULL;
+        free (f);
+        f = next;
+      }
   }
 
   void
@@ -158,6 +187,7 @@ TEST_F (GameTest, IsLegalMoveReturnsFalseForWrongPlayer)
 {
   game_init (&game);
   game_deal (&game);
+  game.phase = PHASE_PLAY;
 
   // NORTH's turn, try to play as EAST
   card_t card = card_create (CLUB, ACE);
@@ -169,6 +199,7 @@ TEST_F (GameTest, IsLegalMoveReturnsFalseForWrongPlayer)
 TEST_F (GameTest, IsLegalMoveReturnsFalseForCardNotHeld)
 {
   game_init (&game);
+  game.phase = PHASE_PLAY;
   game.current_player = NORTH;
 
   card_t card = card_create (CLUB, ACE);
@@ -180,6 +211,7 @@ TEST_F (GameTest, IsLegalMoveReturnsFalseForCardNotHeld)
 TEST_F (GameTest, IsLegalMoveReturnsTrueForFirstCardOfTrick)
 {
   game_init (&game);
+  game.phase = PHASE_PLAY;
   game.current_player = NORTH;
 
   card_t card = card_create (CLUB, ACE);
@@ -191,6 +223,7 @@ TEST_F (GameTest, IsLegalMoveReturnsTrueForFirstCardOfTrick)
 TEST_F (GameTest, IsLegalMoveEnforcesFollowSuit)
 {
   game_init (&game);
+  game.phase = PHASE_PLAY;
   game.current_player = NORTH;
 
   // NORTH plays HEART lead
@@ -211,6 +244,7 @@ TEST_F (GameTest, IsLegalMoveEnforcesFollowSuit)
 TEST_F (GameTest, IsLegalMoveAllowsDifferentSuitWhenVoid)
 {
   game_init (&game);
+  game.phase = PHASE_PLAY;
   game.current_player = NORTH;
 
   // NORTH plays HEART lead
@@ -225,6 +259,22 @@ TEST_F (GameTest, IsLegalMoveAllowsDifferentSuitWhenVoid)
   EXPECT_TRUE (game_is_legal_move (&game, EAST, spade));
 }
 
+TEST_F (GameTest, IsLegalMoveReturnsFalseWhenNotInPlayPhase)
+{
+  game_init (&game);
+  game.current_player = NORTH;
+  // phase is PHASE_BIDDING by default
+
+  card_t card = card_create (CLUB, ACE);
+  player_add_card (&game.player_list[NORTH], card);
+
+  EXPECT_FALSE (game_is_legal_move (&game, NORTH, card));
+
+  // Also test PHASE_FINISHED
+  game.phase = PHASE_FINISHED;
+  EXPECT_FALSE (game_is_legal_move (&game, NORTH, card));
+}
+
 // ============================================================================
 // game_play_card Tests
 // ============================================================================
@@ -232,6 +282,7 @@ TEST_F (GameTest, IsLegalMoveAllowsDifferentSuitWhenVoid)
 TEST_F (GameTest, PlayCardRemovesCardFromHand)
 {
   game_init (&game);
+  game.phase = PHASE_PLAY;
   game.current_player = NORTH;
 
   card_t card = card_create (CLUB, ACE);
@@ -245,6 +296,7 @@ TEST_F (GameTest, PlayCardRemovesCardFromHand)
 TEST_F (GameTest, PlayCardAddsCardToTrick)
 {
   game_init (&game);
+  game.phase = PHASE_PLAY;
   game.current_player = NORTH;
 
   card_t card = card_create (CLUB, ACE);
@@ -257,6 +309,7 @@ TEST_F (GameTest, PlayCardAddsCardToTrick)
 TEST_F (GameTest, PlayCardAdvancesToNextPlayer)
 {
   game_init (&game);
+  game.phase = PHASE_PLAY;
   game.current_player = NORTH;
 
   card_t card = card_create (CLUB, ACE);
@@ -272,6 +325,7 @@ TEST_F (GameTest, PlayCardCompletesTrick)
    * After completing: trick cards cleared, played_trick_count incremented,
    * NORTH's tricks_won incremented, current_player back to NORTH. */
   game_init (&game);
+  game.phase = PHASE_PLAY;
   game.trump = NO_TRUMP;
 
   card_t cards[4] = { card_create (CLUB, ACE), card_create (CLUB, KING),
@@ -303,6 +357,7 @@ TEST_F (GameTest, PlayCardCompletesTrick)
 TEST_F (GameTest, PlayCardWinnerLeadsNextTrick)
 {
   game_init (&game);
+  game.phase = PHASE_PLAY;
   game.trump = NO_TRUMP;
 
   // NORTH plays ACE (highest)
