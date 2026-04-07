@@ -59,25 +59,6 @@ protected:
         f = next;
       }
   }
-
-  void
-  TearDown () override
-  {
-    game_t *h = game.history;
-    while (h)
-      {
-        game_t *prev = h->history;
-        free (h);
-        h = prev;
-      }
-    game_t *f = game.future;
-    while (f)
-      {
-        game_t *next = f->future;
-        free (f);
-        f = next;
-      }
-  }
 };
 
 // ============================================================================
