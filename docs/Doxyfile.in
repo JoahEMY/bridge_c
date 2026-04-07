@@ -1,7 +1,14 @@
 # Project settings
+<<<<<<< HEAD
 PROJECT_NAME           = "bridge.c"
 PROJECT_NUMBER         = 1.0
 PROJECT_BRIEF          = "Bridge Software using C language (PDP 2025-2026)"
+=======
+PROJECT_NAME           = "Bridge in C"
+PROJECT_NUMBER         = 1.0
+PROJECT_BRIEF          = "Bridge Software implementation in C11 (PDP 2025-2026)"
+OUTPUT_LANGUAGE        = English
+>>>>>>> main
 
 # Input and output settings
 INPUT            = @CMAKE_CURRENT_SOURCE_DIR@/src/     \
@@ -26,10 +33,17 @@ EXTRACT_ALL           = YES
 EXTRACT_PRIVATE       = YES
 EXTRACT_STATIC        = YES
 
+<<<<<<< HEAD
 ENABLE_PREPROCESSING   = YES
 SEARCH_INCLUDES        = YES
 INCLUDE_PATH           = @CMAKE_CURRENT_SOURCE_DIR@/include
 INCLUDE_FILE_PATTERNS  = *.h
+=======
+ENABLE_PREPROCESSING  = YES
+SEARCH_INCLUDES       = YES
+INCLUDE_PATH          = @CMAKE_CURRENT_SOURCE_DIR@/include
+INCLUDE_FILE_PATTERNS = *.h
+>>>>>>> main
 
 # Source browser settings
 SOURCE_BROWSER         = YES
@@ -39,6 +53,7 @@ REFERENCES_LINK_SOURCE = YES
 SOURCE_TOOLTIPS        = YES
 
 # HTML documentation
+<<<<<<< HEAD
 GENERATE_HTML = YES
 
 # Disable other formats
@@ -56,3 +71,20 @@ GROUP_GRAPHS           = YES
 
 GRAPHICAL_HIERARCHY    = YES
 DIRECTORY_GRAPH        = YES
+=======
+GENERATE_HTML  = YES
+
+# Disable other formats
+GENERATE_LATEX = NO
+GENERATE_RTF   = NO
+
+# Diagram settings (requires graphviz)
+HAVE_DOT            = YES
+INCLUDE_GRAPH       = YES
+INCLUDED_BY_GRAPH   = YES
+CALL_GRAPH          = YES
+CALLER_GRAPH        = YES
+GROUP_GRAPHS        = YES
+GRAPHICAL_HIERARCHY = YES
+DIRECTORY_GRAPH     = YES
+>>>>>>> main

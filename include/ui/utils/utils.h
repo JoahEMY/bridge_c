@@ -1,3 +1,9 @@
+/**
+ * @file utils.h
+ * @brief Utilities for CLI UI, including string conversion and printing
+ * formats.
+ */
+
 #ifndef UTILS_H
 #define UTILS_H
 
@@ -6,9 +12,15 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "config.h"
 #include "core/card.h"
+#include "core/game.h"
 #include "core/player.h"
 #include "core/type.h"
+
+// ============================================================================
+// CLI
+// ============================================================================
 
 /** * @brief Global pointers for card suit symbols.
  * These are initialized as ASCII strings ("C", "D", "H", "S")
@@ -30,7 +42,7 @@ int support_utf8 (void);
  * @brief Detects terminal capabilities and sets global suit symbols
  * accordingly. Must be called once at the start of the program.
  */
-void init_symbols (void);
+void init_symbols (config_info_t *config);
 
 /* --- String Conversion Utilities --- */
 
@@ -74,17 +86,41 @@ void print_card (card_t card);
 /**
  * @brief Parses a user input string into a card structure.
  * Expected format: [Value][Suit] (e.g., "10H", "AS", "2C").
- * * @param play The raw input string from the shell.
+ * @param play The raw input string from the shell.
  * @param played_card Pointer to the card structure where the result will be
  * stored.
  * @return 1 if parsing succeeded, 0 if the format is invalid.
  */
-int parse_card (char *play, card_t *played_card);
+int parse_card (char *play, card_t *played_card, config_info_t *config);
 
 /**
  * @brief Parses a bid string like "1H", "7NT", "3D".
  * @return 1 if valid, 0 otherwise.
  */
-int parse_bid (char *str, int *level, color_t *strain);
+int parse_bid (char *str, int *level, color_t *strain, config_info_t *config);
+
+/**
+ * @brief Tokenizes a string line into an argument vector.
+ * @param line The string to tokenize.
+ * @param argv Array where the pointers to the tokens will be stored.
+ * @param separator The delimeter string
+ * @param config The cli config
+ * @return Number of arguments parsed.
+ */
+int tokenize (char *line, char **argv, const char *separator,
+              config_info_t *config);
+
+// ============================================================================
+// GUI
+// ============================================================================
+
+card_t *get_card_list_from_hand (hand_t hand, config_info_t *config);
+
+char *get_suit_full_name (color_t color);
+
+GtkWidget *create_card_from_png (const char *suit, const char *value,
+                                 config_info_t *config);
+
+void clear_container (GtkWidget *container);
 
 #endif // UTILS_H

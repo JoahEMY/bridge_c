@@ -1,4 +1,6 @@
+#define _GNU_SOURCE
 #include "core/game.h"
+#include "core/save.h"
 #include "ui/cli/cli.h"
 #include "ui/cli/command.h"
 #include "ui/utils/utils.h"
@@ -9,325 +11,70 @@
 #include <stdlib.h>
 #include <string.h>
 
-command_t command_table[] = {
-  { "new", cmd_new,
-    "new [ARGS] : Lance une nouvelle partie, si des arguments sont ajoutés il "
-    "est possible de jouer contre une IA, de choisir sa couleur, etc." },
-  { "help", cmd_help, "help [CMD] : Affiche l’aide du shell ou de ’CMD’." },
-  { "quit", cmd_quit, "quit : Quitte le programme." },
-  { "load", cmd_load, "load FILE : Charge une partie depuis un fichier." },
-  { "save", cmd_save, "save FILE : Sauvegarde la partie en cours." },
-  { "shuffle", cmd_shuffle, "shuffle : Mélange les cartes du jeu." },
-  { "hint", cmd_hint, "hint : Affiche un conseil pour le coup à jouer." },
-  { "undo", cmd_undo, "undo [N] : Annule le dernier coup joué (ou les N)." },
-  { "redo", cmd_redo, "redo [N] : Rejoue le dernier coup annulé (ou les N)." },
-  { "show", cmd_show,
-    "show hand : Affiche la main actuelle du joueur.\n"
-    "show score : Affiche le score actuel des joueurs.\n"
-    "show history : Affiche l’historique des coups joués.\n"
-    "show configuration : Affiche la configuration." },
-  { "set", cmd_set,
-    "set PARAM=VALUE : Change la configuration courante, par exemple : ’set "
-    "debug = true’." },
-  { NULL, NULL, NULL } // Marquage de fin
-};
-
-int
-cmd_new (int argc, char **argv, game_t **game)
+static int
+handle_game_action (game_t *g, char *arg, config_info_t *config)
 {
-  (void)argc;
-  (void)argv;
-
-  fprintf (stdout, "new game started !\n");
-
-  if (*game != NULL)
+  if (g->phase == PHASE_BIDDING)
     {
-      game_free (*game);
-    }
-
-  *game = game_new ();
-
-  return 0;
-}
-
-int
-cmd_help (int argc, char **argv, game_t **game)
-{
-  (void)argc;
-  (void)argv;
-  (void)game;
-
-  for (int i = 0; command_table[i].description != NULL; i++)
-    {
-      fprintf (stdout, "%s\n", command_table[i].description);
-    }
-
-  return 0;
-}
-
-int
-cmd_quit (int argc, char **argv, game_t **game)
-{
-  (void)argc;
-  (void)argv;
-
-  char input[32];
-  fprintf (stdout, "Save the game before quitting ? [y/N] ");
-  fflush (stdout);
-
-  if (fgets (input, sizeof (input), stdin) != NULL)
-    {
-      char choice = tolower (input[0]);
-      if (choice == 'y')
+      int lvl;
+      color_t suit;
+      if (!strcmp (arg, "P") || !strcmp (arg, "PASS"))
         {
-          char filepath[256];
-          int success = 0;
+          return game_add_bid (
+              g, (bid_t){ game_get_current_player (g), BID_PASS, 0, 0 });
+        }
 
-          while (!success)
+      if (!strcmp (arg, "X"))
+        {
+          bid_t b = { game_get_current_player (g), BID_DOUBLE, 0, 0 };
+          if (!game_add_bid (g, b))
+            return fprintf (stderr, "ERROR: invalid double\n"), 0;
+          return 1;
+        }
+
+      if (!strcmp (arg, "XX"))
+        {
+          bid_t b = { game_get_current_player (g), BID_REDOUBLE, 0, 0 };
+          if (!game_add_bid (g, b))
+            return fprintf (stderr, "ERROR: invalid redouble\n"), 0;
+          return 1;
+        }
+
+      if (parse_bid (arg, &lvl, &suit, config))
+        {
+          bid_t b = { game_get_current_player (g), BID_CALL, lvl, suit };
+
+          if (!game_add_bid (g, b))
             {
-              printf ("Enter save file path: ");
-              fflush (stdout);
-              if (fgets (filepath, sizeof (filepath), stdin) == NULL)
-                {
-                  break;
-                }
-              filepath[strcspn (filepath, "\n")] = '\0';
-              if (game_save (*game, filepath) == 0)
-                {
-                  success = 1;
-                }
-              else
-                {
-                  fprintf (stderr, "ERROR: could not save to %s\n", filepath);
-                  fprintf (stdout, "Do you want to try again ? [y/N] ");
-
-                  if (fgets (input, sizeof (input), stdin) != NULL)
-                    {
-                      char choice = tolower (input[0]);
-                      if (choice != 'y')
-                        {
-                          break;
-                        }
-                    }
-                }
+              return fprintf (stderr, "ERROR: invalid bid command\n"), 0;
             }
-          game_free (*game);
+
+          if (lvl > g->contract_level
+              || (lvl == g->contract_level && suit > g->trump))
+            {
+              g->contract_level = lvl;
+              g->trump = suit;
+            }
+          return 1;
         }
     }
-  exit (0);
-}
-
-int
-cmd_load (int argc, char **argv, game_t **game)
-{
-  if (argc != 2)
+  else if (g->phase == PHASE_PLAY)
     {
-      fprintf (stderr, "ERROR : %d argument given (2 expected)\n", argc);
-      return 0;
-    }
-
-  if (*game != NULL)
-    {
-      game_free (*game);
-    }
-
-  fprintf (stdout, "%s\n", argv[0]);
-  *game = game_load (argv[1]);
-
-  return 0;
-}
-
-int
-cmd_save (int argc, char **argv, game_t **game)
-{
-  if (argc != 2)
-    {
-      fprintf (stderr, "ERROR : %d argument given (2 expected)\n", argc);
-      return 0;
-    }
-
-  fprintf (stdout, "%s\n", argv[0]);
-
-  return game_save (*game, argv[1]);
-}
-
-int
-cmd_shuffle (int argc, char **argv, game_t **game)
-{
-  (void)argc;
-  fprintf (stdout, "%s\n", argv[0]);
-  game_deal (*game);
-  return 0;
-}
-
-// TODO
-int
-cmd_hint (int argc, char **argv, game_t **game)
-{
-  (void)argc;
-  (void)game;
-  fprintf (stdout, "%s\n", argv[0]);
-  return 0;
-}
-
-int
-cmd_undo (int argc, char **argv, game_t **game)
-{
-  fprintf (stdout, "%s\n", argv[0]);
-
-  int undo_num;
-
-  if (argc == 1)
-    {
-      undo_num = 1;
-    }
-  else
-    {
-      undo_num = atoi (argv[1]);
-
-      if (undo_num <= 0)
+      card_t card;
+      if (parse_card (arg, &card, config))
         {
-          fprintf (stderr, "ERROR : invalid number of undo\n");
+          if (game_play_card (g, game_get_current_player (g), card))
+            {
+              return 1;
+            }
+          fprintf (stderr, "ERROR: Invalid move\n");
         }
     }
-
-  game_t *game_copy = *game;
-
-  for (int i = 0; i < undo_num; i++)
-    {
-      if (game_undo (&game_copy) != 0)
-        {
-          fprintf (stderr, "ERROR : something went wrong in the undo\n");
-          break;
-        }
-    }
-  *game = game_copy;
-  return 0;
+  return -1; // No match found
 }
 
 int
-cmd_redo (int argc, char **argv, game_t **game)
-{
-  fprintf (stdout, "%s\n", argv[0]);
-
-  int redo_num;
-
-  if (argc == 1)
-    {
-      redo_num = 1;
-    }
-  else
-    {
-      redo_num = atoi (argv[1]);
-
-      if (redo_num <= 0)
-        {
-          fprintf (stderr, "ERROR : invalid number of redo\n");
-        }
-    }
-
-  game_t *game_copy = *game;
-
-  for (int i = 0; i < redo_num; i++)
-    {
-      if (game_redo (&game_copy) != 0)
-        {
-          fprintf (stderr, "ERROR : something went wrong in the redo\n");
-          break;
-        }
-    }
-  *game = game_copy;
-  return 0;
-}
-
-command_t sub_cmds[] = { { "hand", show_hand, NULL },
-                         { "score", show_score, NULL },
-                         { "history", show_history, NULL },
-                         { "config", show_config, NULL },
-                         { NULL, NULL, NULL } };
-
-// WIP
-int
-show_hand (int argc, char **argv, game_t **game)
-{
-  // pour l'instant affiche la main du joueur actuel
-  (void)argc;
-  (void)argv;
-  fprintf (stdout, "current player hand :\n");
-  print_hand (*game_get_hand (*game, game_get_current_player (*game)));
-  printf ("trump is %s \n", color_to_string ((*game)->trump));
-  return 0;
-}
-
-int
-show_score (int argc, char **argv, game_t **game)
-{
-  (void)argc;
-  (void)argv;
-  fprintf (stdout, "current scores are :\n");
-  fprintf (stdout, "NORTH : %d\n", (*game)->player_list[NORTH].tricks_won);
-  fprintf (stdout, "EAST : %d\n", (*game)->player_list[EAST].tricks_won);
-  fprintf (stdout, "SOUTH : %d\n", (*game)->player_list[SOUTH].tricks_won);
-  fprintf (stdout, "WEST : %d\n", (*game)->player_list[WEST].tricks_won);
-  return 0;
-}
-
-// TODO
-int
-show_history (int argc, char **argv, game_t **game)
-{
-  (void)argc;
-  (void)argv;
-  (void)game;
-  return 0;
-}
-
-// TODO
-int
-show_config (int argc, char **argv, game_t **game)
-{
-  (void)argc;
-  (void)argv;
-  (void)game;
-  return 0;
-}
-
-int
-cmd_show (int argc, char **argv, game_t **game)
-{
-  if (argc != 2)
-    {
-      fprintf (stderr, "Usage: show [hand|score|history|configuration]\n");
-      return 0;
-    }
-
-  for (int i = 0; sub_cmds[i].name != NULL; i++)
-    {
-      if (strcmp (argv[1], sub_cmds[i].name) == 0)
-        {
-          sub_cmds[i].function (argc, argv, game);
-          return 0;
-        }
-    }
-
-  fprintf (stderr, "Error: '%s' is not a valid show option.\n", argv[1]);
-  return 0;
-
-  return 0;
-}
-
-// TODO
-int
-cmd_set (int argc, char **argv, game_t **game)
-{
-  (void)argc;
-  (void)game;
-  fprintf (stdout, "%s\n", argv[0]);
-  return 0;
-}
-
-int
-execute_command (char *line, game_t **game)
+execute_command (char *line, game_t **game, config_info_t *config)
 {
   /* Early exit if the input line is empty or NULL */
   if (line == NULL)
@@ -335,92 +82,43 @@ execute_command (char *line, game_t **game)
       return 0;
     }
 
+  if (config && config->debug)
+    fprintf (stdout, "[DEBUG] Shell received line: '%s'\n", line);
+
   char *argv[MAX_ARGS];
   int argc = 0;
 
   /* Tokenize the input string using spaces and newlines as delimiters */
-  char *separators = " \n";
-  char *token = strtok (line, separators);
-
-  while (token != NULL)
+  char *separator = " \n\r\t";
+  argc = tokenize (line, argv, separator, config);
+  if (argc == 0)
     {
-      if (argc < MAX_ARGS - 1)
-        {
-          argv[argc++] = token;
-        }
-      else
-        {
-          fprintf (stderr, "ERROR: Too many arguments (max is %d)\n", MAX_ARGS);
-          return 0;
-        }
-      token = strtok (NULL, separators);
+      return 0;
     }
 
-  /* Null-terminate the argument vector for safety */
-  argv[argc] = NULL;
-
-  /* 1. Check if the first argument matches a known command in the command table
+  /* 1. Check if the first argument matches a known command in the command
+   * table
    */
   for (int i = 0; command_table[i].name != NULL; i++)
     {
       if (strcmp (argv[0], command_table[i].name) == 0)
         {
+          if (config && config->debug)
+            fprintf (stdout, "[DEBUG] Dispatching to command: %s\n", argv[0]);
+
           /* Execute the command's associated function */
-          return command_table[i].function (argc, argv, game);
+          return command_table[i].function (argc, argv, game, config);
         }
     }
 
-  /* 2. If it's not a command, try to parse it as a card play (e.g., "10H",
-   * "AS") or a bid*/
-
-  if ((*game)->phase == PHASE_BIDDING)
+  int action_res = handle_game_action (*game, argv[0], config);
+  if (action_res != -1)
     {
-      /* Case 1: The user wants to Pass */
-      int bid_level;
-      color_t bid_suit;
-      if (strcmp (argv[0], "P") == 0 || strcmp (argv[0], "PASS") == 0)
-        {
-          bid_t bid = { game_get_current_player (*game), BID_PASS, 0, 0 };
-          game_add_bid (*game, bid);
-          return 0;
-        }
-      /* Case 2: The user wants to call a contract (e.g., "1H") */
+      if (config && config->verbose && action_res == 1)
+        fprintf (stdout, "[INFO] Action '%s' executed successfully.\n",
+                 argv[0]);
 
-      else if (parse_bid (argv[0], &bid_level, &bid_suit))
-        {
-          bid_t bid = { game_get_current_player (*game), BID_CALL, bid_level,
-                        bid_suit };
-          if (!game_add_bid (*game, bid))
-            {
-              fprintf (stderr, "ERROR: invalid bid\n");
-            }
-          else if ((bid_level >= (*game)->contract_level
-                    && bid_suit > (*game)->trump)
-                   || bid_level > (*game)->contract_level)
-            {
-              (*game)->contract_level = bid_level;
-              (*game)->trump = bid_suit;
-            }
-          return 0;
-        }
-    }
-  else if ((*game)->phase == PHASE_PLAY)
-    {
-      card_t played_card;
-      if (parse_card (argv[0], &played_card))
-        {
-          /* Attempt to play the card for the current player */
-          if (game_play_card (*game, game_get_current_player (*game),
-                              played_card))
-            {
-              return 0; /* Move successful, continue shell loop */
-            }
-          else
-            {
-              fprintf (stderr, "ERROR: Invalid move\n");
-              return 0;
-            }
-        }
+      return 0;
     }
 
   /* 3. If neither a command nor a valid card format was found */
@@ -432,38 +130,289 @@ execute_command (char *line, game_t **game)
   return 0;
 }
 
-// WIP
-int
-launch_cli (config_info_t config)
+char *
+search_in_history (const char *search)
 {
+  if (!search)
+    {
+      return NULL;
+    }
+
+  HIST_ENTRY **hist_list = history_list ();
+  if (hist_list)
+    {
+      for (int i = history_length - 1; i >= 0; i--)
+        {
+          if (strncmp (hist_list[i]->line, search, strlen (search)) == 0)
+            {
+              return hist_list[i]->line;
+            }
+        }
+    }
+  return NULL;
+}
+
+char *
+command_generator (const char *text, int state)
+{
+  static int list_index, len;
+  const char *name;
+
+  if (!state)
+    {
+      list_index = 0;
+      len = strlen (text);
+    }
+
+  while ((name = command_table[list_index].name))
+    {
+      list_index++;
+      if (strncmp (name, text, len) == 0)
+        {
+          return strdup (name);
+        }
+    }
+  return NULL;
+}
+
+char *
+sub_command_generator (const char *text, int state)
+{
+  static int list_index, len;
+  const char *name;
+
+  if (!state)
+    {
+      list_index = 0;
+      len = strlen (text);
+    }
+
+  while ((name = sub_cmds[list_index].name))
+    {
+      list_index++;
+      if (strncmp (name, text, len) == 0)
+        {
+          return strdup (name);
+        }
+    }
+  return NULL;
+}
+
+char **
+command_completion (const char *text, int start, int end)
+{
+  (void)end;
+  rl_attempted_completion_over = 1;
+
+  if (start == 0)
+    {
+      return rl_completion_matches (text, command_generator);
+    }
+
+  if (start > 0 && strncmp (rl_line_buffer, "show", 4) == 0)
+    {
+      return rl_completion_matches (text, sub_command_generator);
+    }
+  return NULL;
+}
+
+static void
+print_turn_context (const game_t *g, bool open_game)
+{
+  if (g == NULL || g->phase == PHASE_FINISHED)
+    return;
+
+  direction_t cur = game_get_current_player (g);
+  printf ("\n=== %s's turn [%s] ===\n", direction_to_string (cur),
+          g->phase == PHASE_BIDDING ? "Bidding" : "Play");
+
+  if (g->phase == PHASE_BIDDING)
+    {
+      int count;
+      const bid_t *bids = game_get_bids (g, &count);
+      if (count > 0)
+        {
+          int start = (count > 8) ? count - 8 : 0;
+          printf ("Bids:");
+          for (int i = start; i < count; i++)
+            {
+              bid_t b = bids[i];
+              if (b.type == BID_PASS)
+                printf ("  %s:P", direction_to_string (b.bidder));
+              else if (b.type == BID_DOUBLE)
+                printf ("  %s:X", direction_to_string (b.bidder));
+              else if (b.type == BID_REDOUBLE)
+                printf ("  %s:XX", direction_to_string (b.bidder));
+              else
+                printf ("  %s:%d%s", direction_to_string (b.bidder), b.level,
+                        color_to_string (b.strain));
+            }
+          printf ("\n");
+        }
+    }
+  else
+    {
+      printf ("Contract: %d%s by %s\n", g->contract_level,
+              color_to_string (g->trump), direction_to_string (g->declarer));
+      int ns = game_get_tricks_won (g, NORTH) + game_get_tricks_won (g, SOUTH);
+      int ew = game_get_tricks_won (g, EAST) + game_get_tricks_won (g, WEST);
+      printf ("Tricks — NS: %d  EW: %d\n", ns, ew);
+
+      const trick_t *t = game_get_current_trick (g);
+      direction_t leader = t->leader;
+      int cards_played = 0;
+      direction_t d = leader;
+      while (d != cur)
+        {
+          cards_played++;
+          d = get_next_player (d);
+        }
+      if (cards_played > 0)
+        {
+          printf ("Table:");
+          d = leader;
+          for (int i = 0; i < cards_played; i++)
+            {
+              card_t c = t->cards[d];
+              printf ("  %s:%s%s", direction_to_string (d),
+                      value_to_string (c.value), color_to_string (c.color));
+              d = get_next_player (d);
+            }
+          printf ("\n");
+        }
+    }
+
+  if (open_game)
+    {
+      for (int i = 0; i < 4; i++)
+        {
+          direction_t di = (direction_t)i;
+          printf ("%s:\n", direction_to_string (di));
+          print_hand (*game_get_hand (g, di));
+        }
+    }
+  else
+    {
+      printf ("Hand:\n");
+      print_hand (*game_get_hand (g, cur));
+    }
+}
+
+int
+launch_cli (config_info_t *config)
+{
+  if (config && config->verbose)
+    fprintf (stdout, "[INFO] Entering CLI mode...\n");
+
   printf ("--- Bridge CLI Mode ---\n");
   printf ("Type 'help' for commands or 'exit' to quit.\n");
 
   char *line;
   int stop = 0;
+  int games_played = 0;
+  bool was_finished = false;
 
   game_t *game;
 
-  if (!config.game_name)
+  if (!config->game_name)
     {
       game = game_new ();
     }
   else
     {
-      game = game_load (config.game_name);
+      game = game_new ();
+      if (game != NULL && !load_from_file (game, config->game_name))
+        {
+          fprintf (stderr, "ERROR: Failed to load '%s'. Starting new game.\n",
+                   config->game_name);
+          game_init (game);
+        }
     }
 
+  apply_config_to_game (game, config);
+
+  rl_attempted_completion_function = command_completion;
   while (!stop)
     {
-      line = readline ("bridge> ");
+      if (game != NULL && game_is_finished (game))
+        {
+          if (!was_finished)
+            {
+              was_finished = true;
+              games_played++;
+              if (config->max_games > 0 && games_played >= config->max_games)
+                {
+                  printf ("\n[INFO] Reached maximum number of games (%d). "
+                          "Exiting...\n",
+                          config->max_games);
+                  break;
+                }
+              printf ("\n[INFO] Game is finished!\n");
+              score_result_t s = game_calculate_score (game);
+              int ns = game_get_tricks_won (game, NORTH)
+                       + game_get_tricks_won (game, SOUTH);
+              int ew = game_get_tricks_won (game, EAST)
+                       + game_get_tricks_won (game, WEST);
+              const char *declarer_side
+                  = (game->declarer == NORTH || game->declarer == SOUTH)
+                        ? "NS"
+                        : "EW";
+              printf ("Contract: %d%s by %s — Tricks NS: %d  EW: %d\n",
+                      game->contract_level, color_to_string (game->trump),
+                      direction_to_string (game->declarer), ns, ew);
+              printf ("Score %s: %d\n", declarer_side, s.declarer_total);
+              printf ("Type 'new' to start another.\n");
+            }
+        }
+      else
+        {
+          was_finished = false;
+        }
+
+      if (game != NULL && !game_is_finished (game))
+        print_turn_context (game, config->open_game && config->debug);
+      line = readline (">> ");
+
+      if (!line)
+        {
+          /* EOF reached (Ctrl+D) */
+          break;
+        }
 
       if (*line)
         {
-          stop = execute_command (line, &game);
+          if (line[0] == '+')
+            {
+              char *search = line + 1; // skip the +
+              char *found = search_in_history (search);
+
+              if (found)
+                {
+                  fprintf (stdout, "found in history: %s\n", found);
+                }
+              else
+                {
+                  fprintf (stdout, "no command in history starting with %s\n",
+                           search);
+                }
+            }
+          else
+            {
+              add_history (line);
+              stop = execute_command (line, &game, config);
+            }
         }
 
       free (line);
     }
+
+  if (game != NULL)
+    {
+      game_free (game);
+    }
+
+  if (config && config->verbose)
+    fprintf (stdout, "[INFO] CLI session ended. Goodbye!\n");
 
   return 0;
 }

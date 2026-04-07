@@ -19,11 +19,12 @@
  */
 typedef struct
 {
-  int level;            /**< Contract level 1-7 (0 if passed out). */
-  color_t strain;       /**< Trump suit or NO_TRUMP. */
-  direction_t declarer; /**< First player on the winning team to name strain. */
-  int doubled;          /**< 0=Normal, 1=Doubled (X), 2=Redoubled (XX). */
-  bool passed_out;      /**< True if all 4 initial bids were PASS. */
+  int level;      /**< Contract level 1-7 (0 if passed out). */
+  color_t strain; /**< Trump suit or NO_TRUMP. */
+  direction_t
+      declarer;    /**< First player on the winning team to name strain. */
+  int doubled;     /**< 0=Normal, 1=Doubled (X), 2=Redoubled (XX). */
+  bool passed_out; /**< True if all 4 initial bids were PASS. */
 } contract_t;
 
 /**

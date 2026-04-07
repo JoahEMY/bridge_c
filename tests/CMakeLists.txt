@@ -1,6 +1,5 @@
-# BINDIR permet aux tests CLI de trouver l'exécutable bridge au runtime
+# BINDIR allows CLI tests to find the bridge executable at runtime
 add_compile_definitions(BINDIR="${CMAKE_BINARY_DIR}")
-
 
 # Test for shuffle algorithms (F7)
 add_executable(test_shuffle test_shuffle.cpp)
@@ -36,4 +35,59 @@ target_link_libraries(test_history
     bridge_core
     GTest::gtest_main
 )
-add_test(NAME test_history COMMAND test_history)
+gtest_discover_tests(test_history)
+
+# Tests for parsing section
+add_executable(test_parsing test_parsing.cpp)
+target_link_libraries(test_parsing
+    bridge_ui_utils
+    bridge_ui_cli
+    bridge_core
+    GTest::gtest_main
+)
+gtest_discover_tests(test_parsing)
+
+# Tests for save/load functionality
+add_executable(test_save test_save.cpp)
+target_link_libraries(test_save PRIVATE bridge_core GTest::gtest_main)
+gtest_discover_tests(test_save)
+
+# Tests for full save/load integration
+add_executable(test_save_load test_save_load.cpp)
+target_link_libraries(test_save_load PRIVATE bridge_core GTest::gtest_main)
+gtest_discover_tests(test_save_load)
+
+# Tests for command section
+add_executable(test_command test_command.cpp)
+target_link_libraries(test_command
+    bridge_ui_cli
+    bridge_ui_utils
+    bridge_core
+    GTest::gtest_main
+)
+add_test(NAME test_command COMMAND test_command)
+
+# Tests for shell section
+add_executable(test_shell test_shell.cpp)
+target_link_libraries(test_shell
+    bridge_ui_cli
+    bridge_ui_utils
+    bridge_core
+    GTest::gtest_main
+    ${GTK4_LIBRARIES}
+    readline
+)
+add_test(NAME test_shell COMMAND test_shell)
+
+# Tests for bidding logic (F37)
+add_executable(test_bidding test_bidding.cpp)
+target_link_libraries(test_bidding
+    bridge_core
+    GTest::gtest_main
+)
+add_test(NAME test_bidding COMMAND test_bidding)
+
+# Tests for undo/redo (F13)
+add_executable(test_undo_redo test_undo_redo.cpp)
+target_link_libraries(test_undo_redo PRIVATE bridge_core GTest::gtest_main)
+add_test(NAME test_undo_redo COMMAND test_undo_redo)
