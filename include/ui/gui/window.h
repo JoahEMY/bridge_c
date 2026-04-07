@@ -5,6 +5,13 @@
 #include "core/save.h"
 #include "game_area.h"
 
+typedef struct
+{
+  game_t *game;
+  config_info_t *config;
+  GtkApplication *app;
+} activate_data_t;
+
 int launch_window (config_info_t *config, game_t *game);
 
 #endif // WINDOW_H

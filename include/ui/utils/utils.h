@@ -126,4 +126,10 @@ GtkWidget *create_card_from_png (const char *suit, const char *value,
 
 void clear_container (GtkWidget *container);
 
+// ============================================================================
+// NETWORK
+// ============================================================================
+
+void parse_join_address (const char *input, config_info_t *config);
+
 #endif // UTILS_H

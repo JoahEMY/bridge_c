@@ -471,3 +471,40 @@ clear_container (GtkWidget *container)
         }
     }
 }
+
+// ============================================================================
+// NETWORK
+// ============================================================================
+
+void
+parse_join_address (const char *input, config_info_t *config)
+{
+  // On cherche le caractère ':'
+  char *colon = strchr (input, ':');
+
+  if (colon == NULL)
+    {
+      // Pas de ':', on prend l'adresse telle quelle et on met un port par
+      // défaut
+      config->server_addr = g_strdup (input);
+      config->server_port = 1234; // Ton port par défaut
+      if (config->verbose)
+        printf ("[INFO] No port specified, using default port : %d\n",
+                config->server_port);
+    }
+  else
+    {
+      // On calcule la longueur de l'adresse (tout ce qui est avant le ':')
+      size_t addr_len = colon - input;
+      config->server_addr = g_strndup (input, addr_len);
+
+      // Le port est juste après le ':'
+      config->server_port = atoi (colon + 1);
+    }
+
+  if (config->debug)
+    {
+      printf ("[DEBUG] Parsing Join: Addr='%s', Port=%d\n",
+              config->server_addr, config->server_port);
+    }
+}

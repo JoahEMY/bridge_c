@@ -141,11 +141,6 @@ load_bridgerc (config_info_t *config)
           config->gui
               = (strcmp (value, "true") == 0 || strcmp (value, "1") == 0);
         }
-      else if (strcmp (key, "blitz") == 0)
-        {
-          config->blitz
-              = (strcmp (value, "true") == 0 || strcmp (value, "1") == 0);
-        }
     }
 
   fclose (file);
@@ -158,8 +153,10 @@ free_config (config_info_t *config)
   free (config->shuffle_algo);
   free (config->ai_mode);
   free (config->ai_expecti_scoring);
+  free (config->server_addr);
   config->ai_player = NULL;
   config->shuffle_algo = NULL;
   config->ai_mode = NULL;
   config->ai_expecti_scoring = NULL;
+  config->server_addr = NULL;
 }

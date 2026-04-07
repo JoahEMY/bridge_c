@@ -155,7 +155,8 @@ net_server_list (void)
       select (udp_fd + 1, &read_fds, NULL, NULL, NULL);
       if (FD_ISSET (udp_fd, &read_fds))
         {
-          int n = recvfrom (udp_fd, buffer, sizeof (buffer) - 1, 0, NULL, NULL);
+          int n
+              = recvfrom (udp_fd, buffer, sizeof (buffer) - 1, 0, NULL, NULL);
           if (n > 0)
             {
               buffer[n] = '\0';

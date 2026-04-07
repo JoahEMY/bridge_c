@@ -1,9 +1,8 @@
 #define _POSIX_C_SOURCE 200809L
 #include <getopt.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 
+#include "core/random.h"
+#include "network/client.h"
 #include "ui/cli/cli.h"
 #include "ui/gui/gui.h"
 #include "ui/utils/utils.h"
@@ -22,8 +21,6 @@ print_help ()
   printf ("  -m, --max-games N        Maximum number of games (F9)\n");
   printf ("  -a, --ai-player PLAYER   Set AI player (F10)\n");
   printf ("      --ai-time SEC        Set AI bounded time (F29)\n");
-  printf ("      --turns-limit N      Set time limit per turn in blitz\n");
-  printf ("  -b, --blitz              Enable blitz mode\n");
   printf (
       "      --ai-expecti-depth N Set ExpectiMinimax search depth (F32)\n");
   printf ("  -x, --shuffle ALGO       Set shuffle algorithm (F7)\n");
@@ -31,8 +28,10 @@ print_help ()
   printf ("      --ai-mode MODE       Set AI generic mode (F34, F35, etc.)\n");
   printf ("      --ai-pimc-samples N  Set AI PIMC samples count\n");
   printf ("      --ai-expecti-scoring SCORING Set AI expecti scoring mode\n");
-  printf ("      --server PORT        Start a server on given port (F38)\n");
-  printf ("      --daemon             Run server in daemon mode (F39)\n");
+  printf ("  -S, --server PORT        Start a server on given port (F38)\n");
+  printf ("  -D, --daemon             Run server in daemon mode (F39)\n");
+  printf ("  -j, --join ADDRESS:PORT  Join the server at ADDRESS and PORT "
+          "(F39)\n");
 }
 
 int
@@ -46,13 +45,28 @@ main (int argc, char *argv[])
   init_symbols (&config);
 
   int opt;
-  static struct option long_options[] = { { "help", no_argument, 0, 'h' },
-                                          { "version", no_argument, 0, 'V' },
-                                          { "verbose", no_argument, 0, 'v' },
-                                          { "debug", no_argument, 0, 'd' },
-                                          { 0, 0, 0, 0 } };
+  static struct option long_options[]
+      = { { "help", no_argument, 0, 'h' },
+          { "version", no_argument, 0, 'V' },
+          { "verbose", no_argument, 0, 'v' },
+          { "debug", no_argument, 0, 'd' },
+          { "seed", required_argument, 0, 's' },
+          { "open-game", no_argument, 0, 'o' },
+          { "max-games", required_argument, 0, 'm' },
+          { "ai-player", required_argument, 0, 'a' },
+          { "ai-time", required_argument, 0, 't' },
+          { "ai-expecti-depth", required_argument, 0, 'e' },
+          { "shuffle", required_argument, 0, 'x' },
+          { "gui", no_argument, 0, 'g' },
+          { "ai-mode", required_argument, 0, 1001 },
+          { "ai-pimc-samples", required_argument, 0, 1002 },
+          { "ai-expecti-scoring", required_argument, 0, 1003 },
+          { "server", required_argument, 0, 'S' },
+          { "daemon", no_argument, 0, 'D' },
+          { "join", required_argument, 0, 'j' },
+          { 0, 0, 0, 0 } };
 
-  while ((opt = getopt_long (argc, argv, "hVvds:om:a:x:gt:e:b", long_options,
+  while ((opt = getopt_long (argc, argv, "hVvds:om:a:x:gt:e:bj:", long_options,
                              NULL))
          != -1)
     {
@@ -72,6 +86,65 @@ main (int argc, char *argv[])
           printf ("Showing debug messages\n");
           config.debug = true;
           break;
+        case 's':
+          config.seed = (unsigned int)atoi (optarg);
+          break;
+        case 'o':
+          printf ("Showing all cards\n");
+          config.open_game = true;
+          break;
+        case 'm':
+          config.max_games = atoi (optarg);
+          break;
+        case 'a':
+          if (optarg[1] != '\0'
+              || (optarg[0] != 'n' && optarg[0] != 'N' && optarg[0] != 's'
+                  && optarg[0] != 'S' && optarg[0] != 'e' && optarg[0] != 'E'
+                  && optarg[0] != 'w' && optarg[0] != 'W' && optarg[0] != 'a'
+                  && optarg[0] != 'A'))
+            {
+              fprintf (stderr,
+                       "Error: Invalid AI player '%s'. Must be one of n, e, "
+                       "s, w, a (case insensitive).\n",
+                       optarg);
+              exit (EXIT_FAILURE);
+            }
+          free (config.ai_player);
+          config.ai_player = strdup (optarg);
+          break;
+        case 't':
+          config.ai_time = atoi (optarg);
+          break;
+        case 'e':
+          config.ai_expecti_depth = atoi (optarg);
+          break;
+        case 'x':
+          free (config.shuffle_algo);
+          config.shuffle_algo = strdup (optarg);
+          break;
+        case 'g':
+          config.gui = true;
+          break;
+        case 1001:
+          free (config.ai_mode);
+          config.ai_mode = strdup (optarg);
+          break;
+        case 1002:
+          config.ai_pimc_samples = atoi (optarg);
+          break;
+        case 1003:
+          free (config.ai_expecti_scoring);
+          config.ai_expecti_scoring = strdup (optarg);
+          break;
+        case 'S':
+          config.server_port = atoi (optarg);
+          break;
+        case 'D':
+          config.daemon = true;
+          break;
+        case 'j':
+          parse_join_address (optarg, &config);
+          break;
         default:
           print_help ();
           return EXIT_FAILURE;
@@ -84,6 +157,14 @@ main (int argc, char *argv[])
       config.open_game = false;
     }
 
+  if (config.verbose)
+    {
+      if (config.server_addr)
+        {
+          printf ("[INFO] Client mode activated. Target : %s on port %d\n",
+                  config.server_addr, config.server_port);
+        }
+    }
   if (config.server_port > 0 || config.daemon)
     {
       printf ("Network/Server is not implemented yet.\n");
