@@ -154,7 +154,6 @@ main (int argc, char *argv[])
         }
     }
 
-  // open-game is only active in debug mode
   if (!config.debug)
     {
       config.open_game = false;
@@ -162,20 +161,15 @@ main (int argc, char *argv[])
 
   if (config.server_addr)
     {
-      // 1. On appelle ta fonction de connexion
       int client_fd
           = net_join_server (config.server_addr, config.server_port, &config);
 
       if (client_fd < 0)
         {
-          fprintf (stderr,
-                   "[ERROR] : Impossible de se connecter au serveur.\n");
+          fprintf (stderr, "[ERROR] : Can't connect to server.\n");
           return EXIT_FAILURE;
         }
 
-      // 2. On le stocke pour que l'UI puisse l'utiliser plus tard
-      // Tu peux le mettre dans ta structure 'config' ou une structure
-      // 'app_state'
       config.server_fd = client_fd;
       if (config.verbose)
         {

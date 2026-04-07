@@ -24,8 +24,7 @@ update_bidding_table (GtkWidget *box, game_t *game, config_info_t *config)
       if (config && config->verbose)
         {
 
-          g_print ("[INFO] Phase d'enchères terminée. Fermeture de la Bidding "
-                   "Table.\n");
+          g_print ("[INFO] Bidding phase done. Closing bidding table\n");
         }
 
       box = gtk_widget_get_parent (box);
@@ -45,16 +44,17 @@ on_bid_pressed (GtkGestureClick *gesture, int n_press, double x, double y,
   (void)y;
 
   bid_data_t *data = (bid_data_t *)bid_data;
-
   if (data->config->verbose)
-    g_print ("[INFO] Tentative d'enchère : %d %s par %s\n", data->bid.level,
-             get_suit_full_name (data->bid.strain),
-             direction_to_string (data->bid.bidder));
+    {
+      g_print ("[INFO] Trying to bid : %d %s by %s\n", data->bid.level,
+               get_suit_full_name (data->bid.strain),
+               direction_to_string (data->bid.bidder));
+    }
 
   if (game_add_bid (data->game, data->bid))
     {
       if (data->config->debug)
-        g_print ("[DEBUG] Enchère validée par le moteur de jeu.\n");
+        g_print ("[DEBUG] Bid accepted by game engine.\n");
       update_bidding_table (data->box, data->game, data->config);
       g_signal_emit_by_name (g_application_get_default (), SIGNAL_BID_MADE);
     }
@@ -92,6 +92,7 @@ create_bidding_row (game_t *game, int row, GtkWidget *box,
       bid_data->game = game;
       bid_data->bid = bid;
       bid_data->box = box;
+      bid_data->config = config;
       if (!bidding_is_valid (game->bids, game->bid_count, bid))
         {
           gtk_widget_add_css_class (btn, "bid-button");
@@ -147,12 +148,13 @@ create_special_bids_row (game_t *game, GtkWidget *box, config_info_t *config)
       bid_data->box = box;
       bid_t bid = { game->current_player, types[i], 0, 0 };
       bid_data->bid = bid;
+      bid_data->config = config;
       // level et suit ne servent pas pour un PASS
       if (!bidding_is_valid (game->bids, game->bid_count, bid))
         {
           if (config && config->debug)
             {
-              g_print ("[DEBUG] Bid is invalid.\n");
+              g_print ("[DEBUG] %s bid is invalid.\n", labels[i]);
             }
           gtk_widget_add_css_class (btn, "invalid-bid-button");
         }

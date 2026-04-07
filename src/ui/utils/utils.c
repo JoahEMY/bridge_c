@@ -414,7 +414,7 @@ get_suit_full_name (color_t color)
       break;
 
     default:
-      return "";
+      return "NAN";
       break;
     }
 }
