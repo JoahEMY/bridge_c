@@ -143,7 +143,54 @@ handle_system_command (int fd, char *buffer, int client_idx,
     }
 }
 
-/* --- Sous-Handler : Phase d'Enchères --- */
+/* ---  Sub-Handler : Dealing Phase ---*/
+/**
+ * @brief Sends a player's hand to their client by extracting cards from
+ * bitboards.
+ * * Since player->hand.suits[4] uses bitboards, we iterate through each suit
+ * and each possible bit (value) to reconstruct the cards for the network
+ * message.
+ */
+static void
+send_private_hand (int client_fd, direction_t player_id, game_t *game,
+                   config_info_t *config)
+{
+  char buffer[1024]; // Larger buffer to be safe
+  int offset = sprintf (buffer, "HAND ");
+
+  player_t *player = &game->player_list[player_id];
+
+  // 1. Iterate through each of the 4 colors (CLUBS, DIAMONDS, HEARTS, SPADES)
+  for (int color = 0; color < 4; color++)
+    {
+      uint16_t suit_board = player->hand.suits[color];
+
+      // 2. Iterate through each bit (0 to 12, representing values 2 to 14/Ace)
+      for (int val_idx = 0; val_idx < 13; val_idx++)
+        {
+          // Check if the bit at position 'val_idx' is set to 1
+          if ((suit_board >> val_idx) & 1)
+            {
+              int card_value
+                  = val_idx + 2; // Bit 0 is value 2, Bit 12 is value 14
+
+              /* Append the card data to the string.
+               * Format: "value color " */
+              offset += sprintf (buffer + offset, "%d %d ", card_value, color);
+            }
+        }
+    }
+
+  strcat (buffer, "\n");
+
+  if (config->debug)
+    printf ("[DEBUG] Sending bitboard-extracted hand to %s (FD %d): %s",
+            direction_to_string (player_id), client_fd, buffer);
+
+  send (client_fd, buffer, strlen (buffer), 0);
+}
+
+/* --- SubHandler : Bidding Phase --- */
 static void
 handle_bidding_command (int fd, direction_t player, char *buffer, game_t *game,
                         config_info_t *config)
@@ -194,7 +241,7 @@ handle_bidding_command (int fd, direction_t player, char *buffer, game_t *game,
     }
 }
 
-/* --- Sous-Handler : Phase de Jeu --- */
+/* --- Sub-Handler : Playing Phase --- */
 static void
 handle_play_command (int fd, direction_t player, char *buffer, game_t *game,
                      config_info_t *config)
@@ -222,6 +269,7 @@ handle_play_command (int fd, direction_t player, char *buffer, game_t *game,
     }
 }
 
+/* --- Main Handdler --- */
 void
 handle_client_message (client_t *clients, int client_idx, char *buffer,
                        int bytes_read, game_t *game, config_info_t *config)
@@ -264,14 +312,150 @@ handle_client_message (client_t *clients, int client_idx, char *buffer,
 
 /* --- Main Server Loop --- */
 
+/**
+ * @brief Deals cards and notifies all clients that the game starts.
+ */
+static void
+start_bridge_game (game_t *game, config_info_t *config)
+{
+  if (config->verbose)
+    printf ("[INFO] Table full! Dealing cards and starting game.\n");
+
+  // 1. Logic: Deal the cards (Server's copy)
+  game_deal (game);
+
+  // 2. Network: Broadcast the start info
+  char start_msg[128];
+  snprintf (start_msg, sizeof (start_msg), "GAME_START dealer=%d current=%d\n",
+            game->dealer, game->current_player);
+  broadcast_message (game, start_msg, config);
+
+  // 3. Network: Send private hands using the bitboard extraction
+  for (int p = 0; p < 4; p++)
+    {
+      send_private_hand (game->player_list[p].client_fd, (direction_t)p, game,
+                         config);
+    }
+}
+
+static void
+handle_new_connection (int tcp_s, client_t *clients, int client_max,
+                       int *players_seated, game_t *game,
+                       config_info_t *config)
+{
+  struct sockaddr_in client_addr;
+  socklen_t len = sizeof (client_addr);
+  int new_fd = accept (tcp_s, (struct sockaddr *)&client_addr, &len);
+
+  if (new_fd == -1)
+    return;
+
+  register_new_client (clients, &client_addr, new_fd, client_max, config);
+
+  // Seat the player if there is room
+  if (*players_seated < 4)
+    {
+      int id = *players_seated;
+      game->player_list[id].client_fd = new_fd;
+
+      char id_msg[32];
+      sprintf (id_msg, "YOUR_ID %d\n", id);
+      send (new_fd, id_msg, strlen (id_msg), 0);
+
+      (*players_seated)++;
+
+      // Check if we can start
+      if (*players_seated == 4)
+        {
+          start_bridge_game (game, config);
+        }
+    }
+}
+
+/**
+ * @brief Clears and fills the fd_set with the server socket and all active
+ * clients.
+ * @return The maximum file descriptor value (needed for select).
+ */
+static int
+prepare_fd_set (fd_set *read_fds, int tcp_s, client_t *clients, int client_max)
+{
+  FD_ZERO (read_fds);
+  FD_SET (tcp_s, read_fds);
+  int max_fd = tcp_s;
+
+  for (int i = 0; i < client_max; i++)
+    {
+      if (clients[i].ID != -1)
+        {
+          FD_SET (clients[i].FD, read_fds);
+          if (clients[i].FD > max_fd)
+            max_fd = clients[i].FD;
+        }
+    }
+  return max_fd;
+}
+
+/**
+ * @brief Sends a UDP broadcast packet so clients can discover the server.
+ */
+static void
+send_discovery_broadcast (int udp_s, char *server_name, config_info_t *config)
+{
+  struct sockaddr_in broadcast_addr;
+  memset (&broadcast_addr, 0, sizeof (broadcast_addr));
+  broadcast_addr.sin_family = AF_INET;
+  broadcast_addr.sin_port = htons (12346); // Discovery port
+  broadcast_addr.sin_addr.s_addr = inet_addr ("255.255.255.255");
+
+  char udp_msg[256];
+  snprintf (udp_msg, sizeof (udp_msg), "%s %d", server_name,
+            config->server_port);
+
+  sendto (udp_s, udp_msg, strlen (udp_msg) + 1, 0,
+          (struct sockaddr *)&broadcast_addr, sizeof (broadcast_addr));
+
+  if (config->debug)
+    printf ("[DEBUG] UDP Discovery broadcast sent: %s\n", udp_msg);
+}
+
+/**
+ * @brief Checks each client for activity and handles incoming messages or
+ * disconnections.
+ */
+static void
+process_client_activity (client_t *clients, int client_max, fd_set *read_fds,
+                         game_t *game, config_info_t *config)
+{
+  char buffer[1024];
+  for (int i = 0; i < client_max; i++)
+    {
+      if (clients[i].ID != -1 && FD_ISSET (clients[i].FD, read_fds))
+        {
+          int ret = recv (clients[i].FD, buffer, sizeof (buffer) - 1, 0);
+
+          if (ret <= 0)
+            {
+              if (config->verbose)
+                printf ("[INFO] Client %d disconnected.\n", i);
+              close (clients[i].FD);
+              clients[i].ID = -1;
+            }
+          else
+            {
+              handle_client_message (clients, i, buffer, ret, game, config);
+            }
+        }
+    }
+}
+
 int
 net_server_start (config_info_t *config, char *server_name, game_t *game)
 {
   int client_max = 10;
   client_t clients[client_max];
   int players_seated = 0;
-
-  for (int i = 0; i < client_max; i++)
+  for (int i = 0; i < 10; i++)
     clients[i].ID = -1;
 
   int tcp_s = setup_tcp_server (config);
@@ -279,103 +463,32 @@ net_server_start (config_info_t *config, char *server_name, game_t *game)
   if (tcp_s == -1 || udp_s == -1)
     return -1;
 
-  struct sockaddr_in broadcast_addr;
-  memset (&broadcast_addr, 0, sizeof (broadcast_addr));
-  broadcast_addr.sin_family = AF_INET;
-  broadcast_addr.sin_port = htons (12346); // Discovery port
-  broadcast_addr.sin_addr.s_addr = inet_addr ("255.255.255.255");
-
   int timeout_count = 0;
-  char buffer[1024];
 
-  while (timeout_count < 10) // Server closes after 100s of total inactivity
+  while (timeout_count < 10)
     {
       fd_set read_fds;
-      FD_ZERO (&read_fds);
-      FD_SET (tcp_s, &read_fds);
-      int max_fd = tcp_s;
-
-      for (int i = 0; i < client_max; i++)
-        {
-          if (clients[i].ID != -1)
-            {
-              FD_SET (clients[i].FD, &read_fds);
-              if (clients[i].FD > max_fd)
-                max_fd = clients[i].FD;
-            }
-        }
+      int max_fd = prepare_fd_set (&read_fds, tcp_s, clients,
+                                   10); // Optionnel: isoler ça aussi
 
       struct timeval timeout = { 10, 0 };
       int activity = select (max_fd + 1, &read_fds, NULL, NULL, &timeout);
 
-      if (activity == 0)
+      if (activity == 0) // Timeout: Broadcast UDP
         {
-          // BROADCAST UDP DISCOVERY
-          char udp_msg[256];
-          sprintf (udp_msg, "%s %d", server_name, config->server_port);
-          sendto (udp_s, udp_msg, strlen (udp_msg) + 1, 0,
-                  (struct sockaddr *)&broadcast_addr, sizeof (broadcast_addr));
+          send_discovery_broadcast (udp_s, server_name, config);
           timeout_count++;
-          if (config->debug)
-            printf (
-                "[DEBUG] Timeout reached, broadcast sent. Idle count: %d\n",
-                timeout_count);
         }
-      else if (activity > 0 && FD_ISSET (tcp_s, &read_fds))
+      else if (activity > 0 && FD_ISSET (tcp_s, &read_fds)) // New Client
         {
-          // NEW CONNECTION
           timeout_count = 0;
-          struct sockaddr_in client_addr;
-          socklen_t len = sizeof (client_addr);
-          int new_fd = accept (tcp_s, (struct sockaddr *)&client_addr, &len);
-
-          if (new_fd != -1)
-            {
-              register_new_client (clients, &client_addr, new_fd, client_max,
-                                   config);
-
-              if (players_seated < 4 && game != NULL)
-                {
-                  game->player_list[players_seated].client_fd = new_fd;
-                  if (config->verbose)
-                    printf ("[INFO] Player %s seated (FD %d)\n",
-                            direction_to_string (players_seated), new_fd);
-
-                  char id_msg[32];
-                  sprintf (id_msg, "YOUR_ID %d\n", players_seated);
-                  send (new_fd, id_msg, strlen (id_msg), 0);
-
-                  players_seated++;
-                  if (players_seated == 4 && config->verbose)
-                    printf ("[INFO] Table is full. Ready to start.\n");
-                }
-            }
+          handle_new_connection (tcp_s, clients, 10, &players_seated, game,
+                                 config);
         }
-      else if (activity > 0)
+      else if (activity > 0) // Existing Clients
         {
-          // CLIENT MESSAGES
-          for (int i = 0; i < client_max; i++)
-            {
-              if (clients[i].ID != -1 && FD_ISSET (clients[i].FD, &read_fds))
-                {
-                  timeout_count = 0;
-                  int ret
-                      = recv (clients[i].FD, buffer, sizeof (buffer) - 1, 0);
-
-                  if (ret <= 0)
-                    {
-                      if (config->verbose)
-                        printf ("[INFO] Client in slot %d disconnected.\n", i);
-                      close (clients[i].FD);
-                      clients[i].ID = -1;
-                    }
-                  else
-                    {
-                      handle_client_message (clients, i, buffer, ret, game,
-                                             config);
-                    }
-                }
-            }
+          timeout_count = 0;
+          process_client_activity (clients, 10, &read_fds, game, config);
         }
     }
 

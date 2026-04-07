@@ -82,7 +82,10 @@ launch_window (config_info_t *config, game_t *game)
 {
   (void)config;
 
-  game_deal (game);
+  if (config->server_fd < 0)
+    {
+      game_deal (game);
+    }
 
   int argc = 1;
   char *argv[argc];
