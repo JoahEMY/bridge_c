@@ -239,6 +239,10 @@ game_deal (game_t *state)
 bool
 game_is_legal_move (const game_t *state, direction_t player, card_t card)
 {
+  // 0. Must be in play phase
+  if (state->phase != PHASE_PLAY)
+    return false;
+
   // 1. Must be player's turn
   if (player != state->current_player)
     return false;
