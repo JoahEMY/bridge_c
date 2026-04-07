@@ -487,7 +487,7 @@ parse_join_address (const char *input, config_info_t *config)
       // Pas de ':', on prend l'adresse telle quelle et on met un port par
       // défaut
       config->server_addr = g_strdup (input);
-      config->server_port = 1234; // Ton port par défaut
+      config->server_port = 12345; // Ton port par défaut
       if (config->verbose)
         printf ("[INFO] No port specified, using default port : %d\n",
                 config->server_port);

@@ -12,12 +12,11 @@ create_signals ()
 }
 
 int
-launch_gui (config_info_t *config)
+launch_gui (config_info_t *config, game_t *game)
 {
   g_setenv ("GDK_BACKEND", "x11", 0);
   g_setenv ("GSK_RENDERER", "cairo", 0);
   create_signals ();
-  game_t *game = game_new ();
 
   if (config->game_name)
     {
@@ -32,7 +31,7 @@ launch_gui (config_info_t *config)
                 config->server_addr, config->server_port);
 
       config->server_fd
-          = net_join_server (config->server_addr, config->server_port);
+          = net_join_server (config->server_addr, config->server_port, config);
 
       if (config->server_fd < 0)
         {

@@ -1,5 +1,8 @@
 #define _POSIX_C_SOURCE 200809L
+
 #include "core/random.h"
+#include "network/client.h"
+#include "network/server.h"
 #include "ui/cli/cli.h"
 #include "ui/gui/gui.h"
 #include "ui/utils/utils.h"
@@ -42,6 +45,7 @@ main (int argc, char *argv[])
 
   init_symbols (&config);
 
+  bool start_server = false;
   int opt;
   static struct option long_options[]
       = { { "help", no_argument, 0, 'h' },
@@ -64,8 +68,8 @@ main (int argc, char *argv[])
           { "join", required_argument, 0, 'j' },
           { 0, 0, 0, 0 } };
 
-  while ((opt = getopt_long (argc, argv, "hVvds:om:a:x:gt:e:bj:", long_options,
-                             NULL))
+  while ((opt = getopt_long (argc, argv,
+                             "hVvds:om:a:x:gt:e:bS:Dj:", long_options, NULL))
          != -1)
     {
       switch (opt)
@@ -136,6 +140,7 @@ main (int argc, char *argv[])
           break;
         case 'S':
           config.server_port = atoi (optarg);
+          start_server = true;
           break;
         case 'D':
           config.daemon = true;
@@ -155,9 +160,24 @@ main (int argc, char *argv[])
       config.open_game = false;
     }
 
-  if (config.verbose)
+  if (config.server_addr)
     {
-      if (config.server_addr)
+      // 1. On appelle ta fonction de connexion
+      int client_fd
+          = net_join_server (config.server_addr, config.server_port, &config);
+
+      if (client_fd < 0)
+        {
+          fprintf (stderr,
+                   "[ERROR] : Impossible de se connecter au serveur.\n");
+          return EXIT_FAILURE;
+        }
+
+      // 2. On le stocke pour que l'UI puisse l'utiliser plus tard
+      // Tu peux le mettre dans ta structure 'config' ou une structure
+      // 'app_state'
+      config.server_fd = client_fd;
+      if (config.verbose)
         {
           printf ("[INFO] Client mode activated. Target : %s on port %d\n",
                   config.server_addr, config.server_port);
@@ -166,7 +186,6 @@ main (int argc, char *argv[])
   if (config.server_port > 0 || config.daemon)
     {
       printf ("Network/Server is not implemented yet.\n");
-      return EXIT_SUCCESS;
     }
 
   if (config.ai_mode || config.ai_expecti_scoring
@@ -178,14 +197,20 @@ main (int argc, char *argv[])
   random_init (config.seed);
 
   printf ("Welcome to Bridge. Use -h for help.\n");
+  game_t *game = game_new ();
+
+  if (start_server)
+    {
+      return net_server_start (&config, "local", game);
+    }
   int ret;
   if (config.gui)
     {
-      ret = launch_gui (&config);
+      ret = launch_gui (&config, game);
     }
   else
     {
-      ret = launch_cli (&config);
+      ret = launch_cli (&config, game);
     }
   free_config (&config);
   return ret;

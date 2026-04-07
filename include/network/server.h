@@ -3,12 +3,11 @@
  * @brief function relative to hosting a game
  */
 
+#include "ui/utils/utils.h"
+
 #include <netdb.h>
 #include <netinet/in.h>
 #include <stdbool.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -32,13 +31,13 @@ typedef struct client
 
 /**
  * @brief launch a server with a user defined TCP port.
- * @param port the TCP port the server will use
+ * @param config the game config where the port will be extracted
  * @param server_name the server name which will be broadcasted
  * @param config for launch a game passing by the server with configuration
  * determined in launche
  * @return a control integer for socket or binding error,
  */
-int net_server_start (uint16_t port, char *server_name);
+int net_server_start (config_info_t *config, char *server_name, game_t *game);
 
 /**
  * @brief close the server, by close
@@ -115,6 +114,7 @@ int net_set_status (int ID);
 void net_update_player_history (struct sockaddr_in client_ip, char *arg,
                                 int value, bool incremente);
 
+void broadcast_move (game_t *game, char *type, int arg1, int arg2);
 /*TODO in main and others :
     For F38:
         convert ip and port in string to dedicated structure

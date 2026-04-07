@@ -299,7 +299,7 @@ print_turn_context (const game_t *g, bool open_game)
 }
 
 int
-launch_cli (config_info_t *config)
+launch_cli (config_info_t *config, game_t *game)
 {
   if (config && config->verbose)
     fprintf (stdout, "[INFO] Entering CLI mode...\n");
@@ -311,8 +311,6 @@ launch_cli (config_info_t *config)
   int stop = 0;
   int games_played = 0;
   bool was_finished = false;
-
-  game_t *game;
 
   if (!config->game_name)
     {
