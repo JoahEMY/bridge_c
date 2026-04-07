@@ -49,15 +49,33 @@ apply_config_to_game (game_t *game, const config_info_t *config)
   /* Apply AI player configuration */
   if (config->ai_player != NULL)
     {
-      char p = config->ai_player[0];
-      game->player_list[NORTH].is_ai
-          = (p == 'a' || p == 'A' || p == 'n' || p == 'N');
-      game->player_list[SOUTH].is_ai
-          = (p == 'a' || p == 'A' || p == 's' || p == 'S');
-      game->player_list[EAST].is_ai
-          = (p == 'a' || p == 'A' || p == 'e' || p == 'E');
-      game->player_list[WEST].is_ai
-          = (p == 'a' || p == 'A' || p == 'w' || p == 'W');
+      /* Reset all players to human first */
+      game->player_list[NORTH].is_ai = false;
+      game->player_list[SOUTH].is_ai = false;
+      game->player_list[EAST].is_ai = false;
+      game->player_list[WEST].is_ai = false;
+
+      /* Parse each character to set AI players */
+      for (int i = 0; config->ai_player[i] != '\0'; i++)
+        {
+          char p = config->ai_player[i];
+          if (p == 'a' || p == 'A')
+            {
+              game->player_list[NORTH].is_ai = true;
+              game->player_list[SOUTH].is_ai = true;
+              game->player_list[EAST].is_ai = true;
+              game->player_list[WEST].is_ai = true;
+              break;
+            }
+          if (p == 'n' || p == 'N')
+            game->player_list[NORTH].is_ai = true;
+          if (p == 's' || p == 'S')
+            game->player_list[SOUTH].is_ai = true;
+          if (p == 'e' || p == 'E')
+            game->player_list[EAST].is_ai = true;
+          if (p == 'w' || p == 'W')
+            game->player_list[WEST].is_ai = true;
+        }
     }
 }
 
@@ -79,6 +97,7 @@ cmd_new (int argc, char **argv, game_t **game, config_info_t *config)
 
   *game = game_new ();
   apply_config_to_game (*game, config);
+  game_deal (*game);
 
   if (config && config->verbose)
     fprintf (stdout, "[INFO] New bridge game initialized.\n");
@@ -583,15 +602,33 @@ cmd_set (int argc, char **argv, game_t **game, config_info_t *config)
       config->ai_player = strdup (val);
       if (g)
         {
-          char p = val[0];
-          g->player_list[NORTH].is_ai
-              = (p == 'a' || p == 'A' || p == 'n' || p == 'N');
-          g->player_list[SOUTH].is_ai
-              = (p == 'a' || p == 'A' || p == 's' || p == 'S');
-          g->player_list[EAST].is_ai
-              = (p == 'a' || p == 'A' || p == 'e' || p == 'E');
-          g->player_list[WEST].is_ai
-              = (p == 'a' || p == 'A' || p == 'w' || p == 'W');
+          /* Reset all players to human first */
+          g->player_list[NORTH].is_ai = false;
+          g->player_list[SOUTH].is_ai = false;
+          g->player_list[EAST].is_ai = false;
+          g->player_list[WEST].is_ai = false;
+
+          /* Parse each character to set AI players */
+          for (int i = 0; val[i] != '\0'; i++)
+            {
+              char p = val[i];
+              if (p == 'a' || p == 'A')
+                {
+                  g->player_list[NORTH].is_ai = true;
+                  g->player_list[SOUTH].is_ai = true;
+                  g->player_list[EAST].is_ai = true;
+                  g->player_list[WEST].is_ai = true;
+                  break;
+                }
+              if (p == 'n' || p == 'N')
+                g->player_list[NORTH].is_ai = true;
+              if (p == 's' || p == 'S')
+                g->player_list[SOUTH].is_ai = true;
+              if (p == 'e' || p == 'E')
+                g->player_list[EAST].is_ai = true;
+              if (p == 'w' || p == 'W')
+                g->player_list[WEST].is_ai = true;
+            }
         }
     }
   else if (strcmp (key, "ai-expecti-depth") == 0)

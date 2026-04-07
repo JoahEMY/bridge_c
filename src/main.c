@@ -21,7 +21,9 @@ print_help ()
   printf ("  -s, --seed N             Set the random seed (F6)\n");
   printf ("  -o, --open-game          Start an open game (F8)\n");
   printf ("  -m, --max-games N        Maximum number of games (F9)\n");
-  printf ("  -a, --ai-player PLAYER   Set AI player (F10)\n");
+  printf (
+      "  -a, --ai-player PLAYERS  Set AI players (e.g., NES for North, East, "
+      "South; A for all)\n");
   printf ("      --ai-time SEC        Set AI bounded time (F29)\n");
   printf (
       "      --ai-expecti-depth N Set ExpectiMinimax search depth (F32)\n");
@@ -96,17 +98,20 @@ main (int argc, char *argv[])
           config.max_games = atoi (optarg);
           break;
         case 'a':
-          if (optarg[1] != '\0'
-              || (optarg[0] != 'n' && optarg[0] != 'N' && optarg[0] != 's'
-                  && optarg[0] != 'S' && optarg[0] != 'e' && optarg[0] != 'E'
-                  && optarg[0] != 'w' && optarg[0] != 'W' && optarg[0] != 'a'
-                  && optarg[0] != 'A'))
+          /* Validate each character in the AI player string */
+          for (int i = 0; optarg[i] != '\0'; i++)
             {
-              fprintf (stderr,
-                       "Error: Invalid AI player '%s'. Must be one of n, e, "
-                       "s, w, a (case insensitive).\n",
-                       optarg);
-              exit (EXIT_FAILURE);
+              char c = optarg[i];
+              if (c != 'n' && c != 'N' && c != 's' && c != 'S' && c != 'e'
+                  && c != 'E' && c != 'w' && c != 'W' && c != 'a' && c != 'A')
+                {
+                  fprintf (
+                      stderr,
+                      "Error: Invalid AI player '%s'. Each character "
+                      "must be one of n, e, s, w, a (case insensitive).\n",
+                      optarg);
+                  exit (EXIT_FAILURE);
+                }
             }
           free (config.ai_player);
           config.ai_player = strdup (optarg);

@@ -115,3 +115,9 @@ hand_count (const hand_t *hand)
     }
   return total;
 }
+
+int
+hand_count_suit (const hand_t *hand, color_t suit)
+{
+  return __builtin_popcount (hand->suits[suit]);
+}
