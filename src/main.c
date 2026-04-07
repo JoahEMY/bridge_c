@@ -83,10 +83,10 @@ main (int argc, char *argv[])
           break;
         case 'd':
           printf ("Showing debug messages\n");
-          config.debug = true;
+          config.settings.debug = true;
           break;
         case 's':
-          config.seed = (unsigned int)atoi (optarg);
+          config.settings.random_seed = (unsigned int)atoi (optarg);
           break;
         case 'o':
           printf ("Showing all cards\n");
@@ -117,43 +117,39 @@ main (int argc, char *argv[])
             }
           break;
         case 't':
-          config.ai_time = atoi (optarg);
+          config.settings.ai_time = atoi (optarg);
           break;
         case 'e':
-          config.ai_expecti_depth = atoi (optarg);
+          config.settings.ai_expecti_depth = atoi (optarg);
           break;
         case 'x':
-          free (config.shuffle_algo);
-          config.shuffle_algo = strdup (optarg);
-          if (!config.shuffle_algo)
-            {
-              fprintf (stderr, "Error: Memory allocation failed\n");
-              exit (EXIT_FAILURE);
-            }
+          strncpy (config.settings.shuffle_algo, optarg,
+                   sizeof (config.settings.shuffle_algo) - 1);
+          config.settings
+              .shuffle_algo[sizeof (config.settings.shuffle_algo) - 1]
+              = '\0';
           break;
         case 'g':
           config.gui = true;
           break;
         case 1001:
-          free (config.ai_mode);
-          config.ai_mode = strdup (optarg);
-          if (!config.ai_mode)
-            {
-              fprintf (stderr, "Error: Memory allocation failed\n");
-              exit (EXIT_FAILURE);
-            }
+          if (strcmp (optarg, "pimc") == 0)
+            config.settings.ai_mode = AI_PIMC;
+          else if (strcmp (optarg, "random") == 0)
+            config.settings.ai_mode = AI_RANDOM;
+          else
+            config.settings.ai_mode = AI_EXPECTIMINIMAX;
           break;
         case 1002:
-          config.ai_pimc_samples = atoi (optarg);
+          config.settings.ai_pimc_samples = atoi (optarg);
           break;
         case 1003:
-          free (config.ai_expecti_scoring);
-          config.ai_expecti_scoring = strdup (optarg);
-          if (!config.ai_expecti_scoring)
-            {
-              fprintf (stderr, "Error: Memory allocation failed\n");
-              exit (EXIT_FAILURE);
-            }
+          strncpy (config.settings.ai_expecti_scoring, optarg,
+                   sizeof (config.settings.ai_expecti_scoring) - 1);
+          config.settings
+              .ai_expecti_scoring[sizeof (config.settings.ai_expecti_scoring)
+                                  - 1]
+              = '\0';
           break;
         case 1004:
           config.server_port = atoi (optarg);
@@ -168,7 +164,7 @@ main (int argc, char *argv[])
     }
 
   // open-game is only active in debug mode
-  if (!config.debug)
+  if (!config.settings.debug)
     {
       config.open_game = false;
     }
@@ -179,13 +175,14 @@ main (int argc, char *argv[])
       return EXIT_SUCCESS;
     }
 
-  if (config.ai_mode || config.ai_expecti_scoring
-      || config.ai_pimc_samples > 0)
+  if (config.settings.ai_mode != AI_EXPECTIMINIMAX
+      || config.settings.ai_expecti_scoring[0] != '\0'
+      || config.settings.ai_pimc_samples > 0)
     {
       printf ("Advanced AI features are not implemented yet.\n");
     }
 
-  random_init (config.seed);
+  random_init (config.settings.random_seed);
 
   printf ("Welcome to Bridge. Use -h for help.\n");
   int ret;

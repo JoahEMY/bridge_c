@@ -59,7 +59,7 @@ TEST(ParseBid, CoverageFull) {
     int level;
     color_t suit;
     config_info_t config_d = {};
-    config_d.debug = true;
+    config_d.settings.debug = true;
 
     // Cover success branches
     EXPECT_EQ(parse_bid((char *)"1H", &level, &suit, &config_d), 1);
@@ -128,7 +128,7 @@ TEST(ParseCard, InvalidCards) {
 TEST(ParseCard, CoverageFull) {
     card_t card;
     config_info_t config_d = {};
-    config_d.debug = true;
+    config_d.settings.debug = true;
 
     // Valid cases
     EXPECT_EQ(parse_card((char *)"2S", &card, &config_d), 1);
@@ -188,7 +188,7 @@ TEST(ParsingTest, TokenizeCoverageAndModes) {
 
     // Test Debug mode
     config_info_t config_d = {};
-    config_d.debug = true;
+    config_d.settings.debug = true;
     char input_d[] = "set debug on";
     EXPECT_EQ(tokenize(input_d, argv, separators, &config_d), 3);
 

@@ -1,3 +1,4 @@
+#define _POSIX_C_SOURCE 200809L
 #include "ui/cli/command.h"
 #include "core/game.h"
 #include "core/history.h"
@@ -42,38 +43,10 @@ apply_config_to_game (game_t *game, const config_info_t *config)
   if (game == NULL || config == NULL)
     return;
 
-  game->settings.random_seed = config->seed;
-  game->settings.debug = config->debug;
-  if (config->ai_time > 0)
-    game->settings.ai_time = config->ai_time;
-  if (config->ai_mode != NULL)
-    {
-      if (strcmp (config->ai_mode, "pimc") == 0)
-        game->settings.ai_mode = AI_PIMC;
-      else if (strcmp (config->ai_mode, "random") == 0)
-        game->settings.ai_mode = AI_RANDOM;
-      else
-        game->settings.ai_mode = AI_EXPECTIMINIMAX;
-    }
-  if (config->ai_expecti_depth > 0)
-    game->settings.ai_expecti_depth = config->ai_expecti_depth;
-  if (config->ai_pimc_samples > 0)
-    game->settings.ai_pimc_samples = config->ai_pimc_samples;
-  if (config->ai_expecti_scoring != NULL)
-    {
-      strncpy (game->settings.ai_expecti_scoring, config->ai_expecti_scoring,
-               sizeof (game->settings.ai_expecti_scoring) - 1);
-      game->settings
-          .ai_expecti_scoring[sizeof (game->settings.ai_expecti_scoring) - 1]
-          = '\0';
-    }
-  if (config->shuffle_algo != NULL)
-    {
-      strncpy (game->settings.shuffle_algo, config->shuffle_algo,
-               sizeof (game->settings.shuffle_algo) - 1);
-      game->settings.shuffle_algo[sizeof (game->settings.shuffle_algo) - 1]
-          = '\0';
-    }
+  /* Copy all game settings at once */
+  game->settings = config->settings;
+
+  /* Apply AI player configuration */
   if (config->ai_player != NULL)
     {
       char p = config->ai_player[0];
@@ -94,7 +67,7 @@ cmd_new (int argc, char **argv, game_t **game, config_info_t *config)
   (void)argc;
   (void)argv;
 
-  if (config && config->debug)
+  if (config && config->settings.debug)
     fprintf (stdout, "[DEBUG] Executing cmd_new\n");
 
   if (*game != NULL)
@@ -135,7 +108,7 @@ cmd_quit (int argc, char **argv, game_t **game, config_info_t *config)
   (void)argc;
   (void)argv;
 
-  if (config && config->debug)
+  if (config && config->settings.debug)
     fprintf (stdout, "[DEBUG] Executing cmd_quit\n");
 
   char input[32];
@@ -201,7 +174,7 @@ cmd_load (int argc, char **argv, game_t **game, config_info_t *config)
       return 0;
     }
 
-  if (config && config->debug)
+  if (config && config->settings.debug)
     {
       fprintf (stdout, "[DEBUG] Executing cmd_load\n");
       fprintf (stdout, "[DEBUG] Attempting to load %s\n", argv[1]);
@@ -241,7 +214,7 @@ cmd_save (int argc, char **argv, game_t **game, config_info_t *config)
       return 0;
     }
 
-  if (config && config->debug)
+  if (config && config->settings.debug)
     {
       fprintf (stdout, "[DEBUG] Executing cmd_save\n");
       fprintf (stdout, "[DEBUG] Attempting to save to: %s\n", argv[1]);
@@ -261,7 +234,7 @@ cmd_shuffle (int argc, char **argv, game_t **game, config_info_t *config)
   (void)argc;
   (void)argv;
 
-  if (config && config->debug)
+  if (config && config->settings.debug)
     fprintf (stdout, "[DEBUG] Executing cmd_shuffle\n");
 
   game_deal (*game);
@@ -275,7 +248,7 @@ cmd_hint (int argc, char **argv, game_t **game, config_info_t *config)
   (void)argv;
   (void)game;
 
-  if (config && config->debug)
+  if (config && config->settings.debug)
     fprintf (stdout, "[DEBUG] Executing cmd_hint\n");
 
   return 0;
@@ -306,7 +279,7 @@ cmd_undo (int argc, char **argv, game_t **game, config_info_t *config)
       return 0;
     }
 
-  if (config && config->debug)
+  if (config && config->settings.debug)
     {
       fprintf (stdout, "[DEBUG] Executing cmd_undo\n");
       fprintf (stdout, "[DEBUG] Undoing %d move(s)\n", undo_num);
@@ -350,7 +323,7 @@ cmd_redo (int argc, char **argv, game_t **game, config_info_t *config)
       return 0;
     }
 
-  if (config && config->debug)
+  if (config && config->settings.debug)
     {
       fprintf (stdout, "[DEBUG] Executing cmd_redo\n");
       fprintf (stdout, "[DEBUG] Redoing %d move(s)\n", redo_num);
@@ -381,10 +354,10 @@ show_hand (int argc, char **argv, game_t **game, config_info_t *config)
   (void)argc;
   (void)argv;
 
-  if (config && config->debug)
+  if (config && config->settings.debug)
     fprintf (stdout, "[DEBUG] Executing show_hand\n");
 
-  if (config && config->open_game && config->debug)
+  if (config && config->open_game && config->settings.debug)
     {
       fprintf (stdout, "--- OPEN GAME: Showing all hands ---\n");
       for (int i = 0; i < 4; i++)
@@ -414,7 +387,7 @@ show_score (int argc, char **argv, game_t **game, config_info_t *config)
   (void)argc;
   (void)argv;
 
-  if (config && config->debug)
+  if (config && config->settings.debug)
     fprintf (stdout, "[DEBUG] Executing show_score\n");
 
   int ns = game_get_tricks_won (*game, NORTH)
@@ -449,7 +422,7 @@ show_history (int argc, char **argv, game_t **game, config_info_t *config)
   (void)argc;
   (void)argv;
 
-  if (config && config->debug)
+  if (config && config->settings.debug)
     fprintf (stdout, "[DEBUG] Executing show_history\n");
 
   if (*game == NULL)
@@ -469,12 +442,13 @@ show_config (int argc, char **argv, game_t **game, config_info_t *config)
 {
   (void)argc;
   (void)argv;
-  if (config && config->debug)
+  if (config && config->settings.debug)
     fprintf (stdout, "[DEBUG] Executing show_config\n");
 
   fprintf (stdout, "=== Session ===\n");
   fprintf (stdout, "verbose       = %s\n", config->verbose ? "true" : "false");
-  fprintf (stdout, "debug         = %s\n", config->debug ? "true" : "false");
+  fprintf (stdout, "debug         = %s\n",
+           config->settings.debug ? "true" : "false");
   fprintf (stdout, "open-game     = %s\n",
            config->open_game ? "true" : "false");
   fprintf (stdout, "game-name     = %s\n",
@@ -517,7 +491,7 @@ show_config (int argc, char **argv, game_t **game, config_info_t *config)
 int
 cmd_show (int argc, char **argv, game_t **game, config_info_t *config)
 {
-  if (config && config->debug)
+  if (config && config->settings.debug)
     fprintf (stdout, "[DEBUG] Executing cmd_show\n");
 
   if (argc != 2)
@@ -563,7 +537,7 @@ cmd_set (int argc, char **argv, game_t **game, config_info_t *config)
 
   if (strcmp (key, "debug") == 0)
     {
-      config->debug = bool_val;
+      config->settings.debug = bool_val;
       if (g)
         g->settings.debug = bool_val;
     }
@@ -573,43 +547,40 @@ cmd_set (int argc, char **argv, game_t **game, config_info_t *config)
     }
   else if (strcmp (key, "seed") == 0)
     {
-      config->seed = (unsigned int)int_val;
+      config->settings.random_seed = (unsigned int)int_val;
       if (g)
         g->settings.random_seed = (unsigned int)int_val;
     }
   else if (strcmp (key, "ai-time") == 0)
     {
-      config->ai_time = int_val;
+      config->settings.ai_time = int_val;
       if (g)
         g->settings.ai_time = int_val;
     }
   else if (strcmp (key, "shuffle") == 0)
     {
-      config->shuffle_algo = val;
+      strncpy (config->settings.shuffle_algo, val,
+               sizeof (config->settings.shuffle_algo) - 1);
+      config->settings.shuffle_algo[sizeof (config->settings.shuffle_algo) - 1]
+          = '\0';
       if (g)
-        {
-          strncpy (g->settings.shuffle_algo, val,
-                   sizeof (g->settings.shuffle_algo) - 1);
-          g->settings.shuffle_algo[sizeof (g->settings.shuffle_algo) - 1]
-              = '\0';
-        }
+        g->settings = config->settings;
     }
   else if (strcmp (key, "ai-mode") == 0)
     {
-      config->ai_mode = val;
+      if (strcmp (val, "pimc") == 0)
+        config->settings.ai_mode = AI_PIMC;
+      else if (strcmp (val, "random") == 0)
+        config->settings.ai_mode = AI_RANDOM;
+      else
+        config->settings.ai_mode = AI_EXPECTIMINIMAX;
       if (g)
-        {
-          if (strcmp (val, "pimc") == 0)
-            g->settings.ai_mode = AI_PIMC;
-          else if (strcmp (val, "random") == 0)
-            g->settings.ai_mode = AI_RANDOM;
-          else
-            g->settings.ai_mode = AI_EXPECTIMINIMAX;
-        }
+        g->settings = config->settings;
     }
   else if (strcmp (key, "ai-player") == 0)
     {
-      config->ai_player = val;
+      free (config->ai_player);
+      config->ai_player = strdup (val);
       if (g)
         {
           char p = val[0];
@@ -625,31 +596,29 @@ cmd_set (int argc, char **argv, game_t **game, config_info_t *config)
     }
   else if (strcmp (key, "ai-expecti-depth") == 0)
     {
-      config->ai_expecti_depth = int_val;
+      config->settings.ai_expecti_depth = int_val;
       if (g)
-        g->settings.ai_expecti_depth = int_val;
+        g->settings = config->settings;
     }
   else if (strcmp (key, "ai-pimc-samples") == 0)
     {
-      config->ai_pimc_samples = int_val;
+      config->settings.ai_pimc_samples = int_val;
       if (g)
-        g->settings.ai_pimc_samples = int_val;
+        g->settings = config->settings;
     }
   else if (strcmp (key, "ai-expecti-scoring") == 0)
     {
-      config->ai_expecti_scoring = val;
+      strncpy (config->settings.ai_expecti_scoring, val,
+               sizeof (config->settings.ai_expecti_scoring) - 1);
+      config->settings
+          .ai_expecti_scoring[sizeof (config->settings.ai_expecti_scoring) - 1]
+          = '\0';
       if (g)
-        {
-          strncpy (g->settings.ai_expecti_scoring, val,
-                   sizeof (g->settings.ai_expecti_scoring) - 1);
-          g->settings
-              .ai_expecti_scoring[sizeof (g->settings.ai_expecti_scoring) - 1]
-              = '\0';
-        }
+        g->settings = config->settings;
     }
   else
     {
-      if (config->debug)
+      if (config->settings.debug)
         fprintf (stdout, "[DEBUG] Set command failed for input: %s\n",
                  argv[1]);
       fprintf (stderr, "ERROR: Unknown parameter '%s'\n", key);

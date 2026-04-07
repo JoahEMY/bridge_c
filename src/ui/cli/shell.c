@@ -82,7 +82,7 @@ execute_command (char *line, game_t **game, config_info_t *config)
       return 0;
     }
 
-  if (config && config->debug)
+  if (config && config->settings.debug)
     fprintf (stdout, "[DEBUG] Shell received line: '%s'\n", line);
 
   char *argv[MAX_ARGS];
@@ -103,7 +103,7 @@ execute_command (char *line, game_t **game, config_info_t *config)
     {
       if (strcmp (argv[0], command_table[i].name) == 0)
         {
-          if (config && config->debug)
+          if (config && config->settings.debug)
             fprintf (stdout, "[DEBUG] Dispatching to command: %s\n", argv[0]);
 
           /* Execute the command's associated function */
@@ -370,7 +370,7 @@ launch_cli (config_info_t *config)
         }
 
       if (game != NULL && !game_is_finished (game))
-        print_turn_context (game, config->open_game && config->debug);
+        print_turn_context (game, config->open_game && config->settings.debug);
       line = readline (">> ");
 
       if (!line)

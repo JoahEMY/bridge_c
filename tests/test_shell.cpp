@@ -17,7 +17,7 @@ TEST(ShellTest, ExecuteCommandDispatch) {
     game_t *game = game_new();
     config_info_t config = {};
     config.verbose = true;
-    config.debug = true;
+    config.settings.debug = true;
     config.game_name = (char *)"Test";
 
     // Test a known command
@@ -35,7 +35,7 @@ TEST(ShellTest, HandleGameActions) {
     game_t *game = game_new();  // Default phase: BIDDING
     config_info_t config = {};
     config.verbose = true;
-    config.debug = true;
+    config.settings.debug = true;
 
     // Test Bid via execute_command (goes through handle_game_action)
     char bid_pass[] = "P";

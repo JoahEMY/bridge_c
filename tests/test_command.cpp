@@ -14,7 +14,7 @@ TEST(CommandTest, Lifecycle) {
     game_t *game = nullptr;
     config_info_t config = {};
     config.verbose = true;
-    config.debug = true;
+    config.settings.debug = true;
     config.game_name = (char *)"TestGame";
 
     // Test New (covers initialization and game != NULL case)
@@ -39,7 +39,7 @@ TEST(CommandTest, Persistence) {
     game_t *game = game_new();
     config_info_t config = {};
     config.verbose = true;
-    config.debug = true;
+    config.settings.debug = true;
     config.game_name = (char *)"TestGame";
     char *argv_valid[] = {(char *)"cmd", (char *)"test_save.brg", nullptr};
     char *argv_invalid[] = {(char *)"cmd", nullptr};
@@ -63,7 +63,7 @@ TEST(CommandTest, History) {
     game_t *game = game_new();
     config_info_t config = {};
     config.verbose = true;
-    config.debug = true;
+    config.settings.debug = true;
     config.game_name = (char *)"TestGame";
     char *argv_val[] = {(char *)"undo", (char *)"1", nullptr};
     char *argv_err[] = {(char *)"undo", (char *)"-1", nullptr};
@@ -90,7 +90,7 @@ TEST(CommandTest, Show) {
     game_t *game = game_new();
     config_info_t config = {};
     config.verbose = true;
-    config.debug = true;
+    config.settings.debug = true;
     config.game_name = (char *)"TestGame";
 
     char *args[][2] = {{(char *)"show", (char *)"hand"},
@@ -133,7 +133,7 @@ TEST(CommandTest, Set) {
 
     // Test successes
     EXPECT_EQ(cmd_set(2, argv_debug, &game, &config), 0);
-    EXPECT_TRUE(config.debug);
+    EXPECT_TRUE(config.settings.debug);
 
     EXPECT_EQ(cmd_set(2, argv_verb, &game, &config), 0);
     EXPECT_TRUE(config.verbose);
@@ -151,7 +151,7 @@ TEST(CommandTest, QuitLogic) {
     game_t *game = game_new();
     config_info_t config = {};
     config.verbose = true;
-    config.debug = true;
+    config.settings.debug = true;
     config.game_name = (char *)"TestGame";
 
     // Trick: Redirect stdin to a temporary file or pipe
