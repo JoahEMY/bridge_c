@@ -71,9 +71,10 @@ int net_ask_server_status ();
  * @brief send a message asking a new game
  * @param ID ID of the player you want for the game, the order change the
  * direction for the game
+ * @param socket socket of the server for send message
  * @return a control integer for error,
  */
-int net_ask_new_game_with (int ID[3]);
+int net_ask_new_game_with (int ID[3], int socket);
 
 // F40
 /**

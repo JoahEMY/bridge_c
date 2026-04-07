@@ -34,6 +34,8 @@ typedef struct client
  * @brief launch a server with a user defined TCP port.
  * @param port the TCP port the server will use
  * @param server_name the server name which will be broadcasted
+ * @param config for launch a game passing by the server with configuration
+ * determined in launche
  * @return a control integer for socket or binding error,
  */
 int net_server_start (uint16_t port, char *server_name);
