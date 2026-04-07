@@ -9,6 +9,7 @@
 #include "core/game.h"
 #include "core/history.h"
 #include <ctype.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -150,7 +151,10 @@ parse_card_val (const char *str, value_t *v)
       *v = ACE;
       return true;
     }
-  int val = atoi (str);
+  char *endptr;
+  long val = strtol (str, &endptr, 10);
+  if (endptr == str || *endptr != '\0')
+    return false; /* not a valid number or trailing garbage */
   if (val >= 2 && val <= 10)
     {
       *v = (value_t)val;
@@ -244,11 +248,16 @@ parse_compact_card_token (const char *token, direction_t *d, card_t *c)
   if (inner_len < 2)
     return false;
 
+  /* Value portion (everything before last char) must fit in val_str. */
+  size_t val_len = inner_len - 1;
+  if (val_len >= sizeof (char[4]))
+    return false; /* e.g. "12345H" — malformed token */
+
   /* Last char is the suit, everything before it is the value string. */
   char suit_char = inner[inner_len - 1];
   char val_str[4] = { 0 };
-  strncpy (val_str, inner, inner_len - 1);
-  val_str[inner_len - 1] = '\0';
+  memcpy (val_str, inner, val_len);
+  val_str[val_len] = '\0';
 
   color_t color;
   if (!parse_color_char (suit_char, &color))
@@ -723,8 +732,10 @@ parse_settings_line (game_t *state, const char *line, int line_num)
     }
   else if (strcmp (key, "random-seed") == 0)
     {
-      long long_val = atoll (value);
-      if (long_val < 0 || long_val > 4294967295LL)
+      char *endptr;
+      long long long_val = strtoll (value, &endptr, 10);
+      if (endptr == value || *endptr != '\0' || long_val < 0
+          || long_val > 4294967295LL)
         {
           fprintf (stderr, "Line %d: Invalid random-seed '%s'\n", line_num,
                    value);
@@ -734,24 +745,28 @@ parse_settings_line (game_t *state, const char *line, int line_num)
     }
   else if (strcmp (key, "turns-limit") == 0)
     {
-      int limit = atoi (value);
-      if (limit <= 0)
+      char *endptr_limit;
+      long limit = strtol (value, &endptr_limit, 10);
+      if (endptr_limit == value || *endptr_limit != '\0' || limit <= 0
+          || limit > INT_MAX)
         {
           fprintf (stderr, "Line %d: Invalid turns-limit '%s'\n", line_num,
                    value);
           return false;
         }
-      state->settings.turns_limit = limit;
+      state->settings.turns_limit = (int)limit;
     }
   else if (strcmp (key, "ai-time") == 0)
     {
-      int time = atoi (value);
-      if (time <= 0)
+      char *endptr_time;
+      long time = strtol (value, &endptr_time, 10);
+      if (endptr_time == value || *endptr_time != '\0' || time <= 0
+          || time > INT_MAX)
         {
           fprintf (stderr, "Line %d: Invalid ai-time '%s'\n", line_num, value);
           return false;
         }
-      state->settings.ai_time = time;
+      state->settings.ai_time = (int)time;
     }
   else if (strcmp (key, "ai-mode") == 0)
     {
@@ -776,25 +791,29 @@ parse_settings_line (game_t *state, const char *line, int line_num)
     }
   else if (strcmp (key, "ai-expecti-depth") == 0)
     {
-      int depth = atoi (value);
-      if (depth <= 0)
+      char *endptr_depth;
+      long depth = strtol (value, &endptr_depth, 10);
+      if (endptr_depth == value || *endptr_depth != '\0' || depth <= 0
+          || depth > INT_MAX)
         {
           fprintf (stderr, "Line %d: Invalid ai-expecti-depth '%s'\n",
                    line_num, value);
           return false;
         }
-      state->settings.ai_expecti_depth = depth;
+      state->settings.ai_expecti_depth = (int)depth;
     }
   else if (strcmp (key, "ai-pimc-samples") == 0)
     {
-      int samples = atoi (value);
-      if (samples <= 0)
+      char *endptr_samples;
+      long samples = strtol (value, &endptr_samples, 10);
+      if (endptr_samples == value || *endptr_samples != '\0' || samples <= 0
+          || samples > INT_MAX)
         {
           fprintf (stderr, "Line %d: Invalid ai-pimc-samples '%s'\n", line_num,
                    value);
           return false;
         }
-      state->settings.ai_pimc_samples = samples;
+      state->settings.ai_pimc_samples = (int)samples;
     }
   else if (strcmp (key, "ai-expecti-scoring") == 0)
     {
@@ -1007,7 +1026,7 @@ parse_game_line (game_t *state, const char *line, parse_game_ctx_t *ctx,
           state->bid_count = 0;
           direction_t cur_bidder = state->dealer;
 
-          while (token && state->bid_count < 318)
+          while (token && state->bid_count < BRIDGE_MAX_BIDS)
             {
               bid_t b;
               b.bidder = cur_bidder;
@@ -1103,7 +1122,17 @@ parse_game_line (game_t *state, const char *line, parse_game_ctx_t *ctx,
                    line_num, line);
           return false;
         }
-      state->player_list[NORTH].tricks_won = atoi (line + 11);
+      {
+        char *endptr_ns;
+        long ns_val = strtol (line + 11, &endptr_ns, 10);
+        if (endptr_ns == line + 11 || ns_val < 0 || ns_val > 13)
+          {
+            fprintf (stderr, "Line %d: Invalid Tricks-NS value '%s'\n",
+                     line_num, line + 11);
+            return false;
+          }
+        state->player_list[NORTH].tricks_won = (int)ns_val;
+      }
       /* Since it's a team game, we just put it on one for now and 0 on SOUTH,
        * or we split. F11 simplified: NORTH+SOUTH = tricks.
        * Putting all on NORTH is safest for game_calculate_score. */
@@ -1118,7 +1147,17 @@ parse_game_line (game_t *state, const char *line, parse_game_ctx_t *ctx,
                    line_num, line);
           return false;
         }
-      state->player_list[EAST].tricks_won = atoi (line + 11);
+      {
+        char *endptr_ew;
+        long ew_val = strtol (line + 11, &endptr_ew, 10);
+        if (endptr_ew == line + 11 || ew_val < 0 || ew_val > 13)
+          {
+            fprintf (stderr, "Line %d: Invalid Tricks-EW value '%s'\n",
+                     line_num, line + 11);
+            return false;
+          }
+        state->player_list[EAST].tricks_won = (int)ew_val;
+      }
       state->player_list[WEST].tricks_won = 0;
       ctx->state = GAME_STATE_EXPECT_OPTIONAL;
       return true;
@@ -1351,15 +1390,29 @@ load_from_file (game_t *state, const char *filename)
                            "section in file.\n");
           success = false;
         }
-      else if (game_ctx.state != GAME_STATE_EXPECT_OPTIONAL
-               && game_ctx.state != GAME_STATE_EXPECT_CONTRACT)
+      else
         {
-          /* EXPECT_CONTRACT is a valid terminal state: the game is mid-auction
-           * (PHASE_BIDDING) and no contract has been decided yet, so the
-           * Contract/Doubled/Tricks lines are absent from the file. */
-          fprintf (stderr, "Error: Incomplete [game] section. Unexpected EOF "
-                           "or missing lines.\n");
-          success = false;
+          /* Validate that the FSM reached a terminal state consistent with
+           * the declared phase.  EXPECT_CONTRACT is valid only for
+           * PHASE_BIDDING (auction still open, no contract lines).
+           * EXPECT_OPTIONAL is valid for PHASE_PLAY / PHASE_FINISHED.
+           * Any other state (e.g. EXPECT_DOUBLED, EXPECT_TRICKS_*) means
+           * the file is truncated. */
+          bool valid_terminal = false;
+          if (game_ctx.state == GAME_STATE_EXPECT_OPTIONAL)
+            valid_terminal = true;
+          else if (game_ctx.state == GAME_STATE_EXPECT_CONTRACT
+                   && tmp_state.phase == PHASE_BIDDING)
+            valid_terminal = true;
+
+          if (!valid_terminal)
+            {
+              fprintf (stderr,
+                       "Error: Incomplete [game] section (parser state %d, "
+                       "phase %d). Unexpected EOF or missing lines.\n",
+                       game_ctx.state, tmp_state.phase);
+              success = false;
+            }
         }
     }
 
