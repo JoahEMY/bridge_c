@@ -46,10 +46,6 @@ apply_config_to_game (game_t *game, const config_info_t *config)
   game->settings.debug = config->debug;
   if (config->ai_time > 0)
     game->settings.ai_time = config->ai_time;
-  if (config->turns_limit > 0)
-    game->settings.turns_limit = config->turns_limit;
-  if (config->blitz)
-    game->settings.blitz = true;
   if (config->ai_mode != NULL)
     {
       if (strcmp (config->ai_mode, "pimc") == 0)
@@ -502,8 +498,6 @@ show_config (int argc, char **argv, game_t **game, config_info_t *config)
   fprintf (stdout, "seed              = %u\n", s->random_seed);
   fprintf (stdout, "shuffle           = %s\n",
            s->shuffle_algo[0] ? s->shuffle_algo : "fisher-yates");
-  fprintf (stdout, "blitz             = %s\n", s->blitz ? "true" : "false");
-  fprintf (stdout, "turns-limit       = %d\n", s->turns_limit);
   fprintf (stdout, "ai-time           = %d\n", s->ai_time);
   fprintf (stdout, "ai-mode           = %s\n", mode_str);
   fprintf (stdout, "ai-expecti-depth  = %d\n", s->ai_expecti_depth);
@@ -577,23 +571,11 @@ cmd_set (int argc, char **argv, game_t **game, config_info_t *config)
     {
       config->verbose = bool_val;
     }
-  else if (strcmp (key, "blitz") == 0)
-    {
-      config->blitz = bool_val;
-      if (g)
-        g->settings.blitz = bool_val;
-    }
   else if (strcmp (key, "seed") == 0)
     {
       config->seed = (unsigned int)int_val;
       if (g)
         g->settings.random_seed = (unsigned int)int_val;
-    }
-  else if (strcmp (key, "turns-limit") == 0)
-    {
-      config->turns_limit = int_val;
-      if (g)
-        g->settings.turns_limit = int_val;
     }
   else if (strcmp (key, "ai-time") == 0)
     {
