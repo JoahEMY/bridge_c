@@ -46,6 +46,8 @@ add_executable(bridge
     ui/cli/command.c
     ui/utils/config.c
     ui/utils/utils.c
+    network/server.c
+    network/client.c
 )
 
 # 4. On le lie. Il hérite automatiquement de include/ via ses dépendances !
