@@ -1,12 +1,12 @@
 #define _POSIX_C_SOURCE 200809L
+#include "core/random.h"
+#include "ui/cli/cli.h"
+#include "ui/gui/gui.h"
+#include "ui/utils/utils.h"
 #include <getopt.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-#include "ui/cli/cli.h"
-#include "ui/gui/gui.h"
-#include "ui/utils/utils.h"
 
 void
 print_help ()

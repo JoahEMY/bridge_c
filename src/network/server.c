@@ -19,6 +19,10 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "ui/cli/cli.h"
+#include "ui/gui/gui.h"
+#include "ui/utils/utils.h"
+
 int net_server_status (client_t *client, int FD, char port[6], int size,
                        int nb_game);
 
@@ -180,6 +184,7 @@ net_server_start (uint16_t port, char *server_name)
             {
               if (client[i].ID != -1 && FD_ISSET (client[i].FD, &read_fds))
                 {
+                  out_time = 0;
                   int ret = recv (client[i].FD, buffer, 1024, 0);
                   if (ret <= 0)
                     {
@@ -209,6 +214,52 @@ net_server_start (uint16_t port, char *server_name)
                           net_server_status (client, client[i].FD, char_port,
                                              client_max, nb_game);
                           printf ("SERVER: SERVER STATUS SEND \n");
+                        }
+
+                      if (strncmp (buffer, "new", strlen ("new")) == 0)
+                        {
+
+                          int asked_id[4];
+
+                          int find = sscanf (buffer, "%*s %d %d %d %d",
+                                             &asked_id[0], &asked_id[1],
+                                             &asked_id[2], &asked_id[3]);
+
+                          int err = 0;
+                          if (find == 0 || find == EOF)
+                            {
+                              send (client[i].FD,
+                                    "SERVEUR: CANNOT NEW: NO ID FOUND\n",
+                                    strlen (
+                                        "SERVEUR: CANNOT NEW: NO ID FOUND\n"),
+                                    0);
+                              err = -1;
+                            }
+                          else
+                            {
+                              for (int j = 0; j < find; j++)
+                                {
+                                  if (asked_id[j] < -1
+                                      || asked_id[i] > client_max)
+                                    {
+                                      send (
+                                          client[i].FD,
+                                          "SERVEUR: CANNOT NEW: INVALID ID\n",
+                                          strlen ("SERVEUR: CANNOT NEW: "
+                                                  "INVALID ID\n"),
+                                          0);
+                                      err = -1;
+                                    }
+                                }
+                            }
+                          if (err == 0)
+                            {
+                              /* int tempID[4];
+                               for (int j = 0; j<find; j++) {
+                                   tempID[j] = asked_id[j];
+                               }*/
+                              // launch_cli(&config, tempID);
+                            }
                         }
                     }
                 }

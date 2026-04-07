@@ -24,6 +24,10 @@
 int net_quit (int socket);
 int net_ping (int socket);
 
+// F39
+int net_ask_server_status ();
+int net_ask_new_game_with (int ID[3], int socket);
+
 void
 emptyBuffer ()
 {
@@ -111,6 +115,34 @@ net_join_server (char *host_ip, uint16_t port)
           else if (strcmp (buffer, "server_status") == 0)
             {
             }
+          else if (strncmp (buffer, "new", 3) == 0)
+            {
+              int asked_id[4];
+
+              int find = sscanf (buffer, "%*s %d %d %d %d", &asked_id[0],
+                                 &asked_id[1], &asked_id[2], &asked_id[3]);
+
+              int err = 0;
+              if (find != 4)
+                {
+                  printf ("new: there lack some argument, write 4 ID and -1 "
+                          "in empty space if needed \n");
+                  err = -1;
+                }
+
+              for (int i = 0; i < 4; i++)
+                {
+                  if (asked_id[i] > 9 || asked_id[i] < -1)
+                    {
+                      printf ("new: one or some ID is invalid \n");
+                      err = -1;
+                    }
+                }
+              if (err == 0)
+                {
+                  net_ask_new_game_with (asked_id, fd);
+                }
+            }
           else
             {
               printf ("command not implemented or not possible\n");
@@ -155,7 +187,8 @@ net_server_list (void)
       select (udp_fd + 1, &read_fds, NULL, NULL, NULL);
       if (FD_ISSET (udp_fd, &read_fds))
         {
-          int n = recvfrom (udp_fd, buffer, sizeof (buffer) - 1, 0, NULL, NULL);
+          int n
+              = recvfrom (udp_fd, buffer, sizeof (buffer) - 1, 0, NULL, NULL);
           if (n > 0)
             {
               buffer[n] = '\0';
@@ -247,9 +280,27 @@ net_ask_server_status ()
   return 0;
 }
 int
-net_ask_new_game_with (int ID[3])
+net_ask_new_game_with (int ID[3], int socket)
 {
-  (void)ID;
+  char char_id[4][2];
+  for (int i = 0; i < 4; i++)
+    {
+      if (ID[i] > 10 || ID[i] < -1)
+        {
+          return -1;
+        }
+      sprintf (char_id[i], "%d", ID[i]);
+    }
+  char buffer[64];
+  strcpy (buffer, "new ");
+  for (int i = 0; i < 4; i++)
+    {
+      strcat (buffer, char_id[i]);
+      strcat (buffer, " ");
+    }
+
+  send (socket, buffer, strlen (buffer), 0);
+
   return 0;
 }
 
