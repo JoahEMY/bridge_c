@@ -77,9 +77,7 @@ TEST(SaveTest, LoadSettingsSnapshotIsCorrect) {
         "\n"
         "[settings]   # This is an inline comment\n"
         "debug=true\n"
-        "blitz=true\n"
         "random-seed=123456\n"
-        "turns-limit=100 {inline block}\n"
         "ai-time=5\n"
         "ai-mode=expectiminimax\n"
         "shuffle-algo=naive\n"
@@ -90,34 +88,34 @@ TEST(SaveTest, LoadSettingsSnapshotIsCorrect) {
         "\n"
         "[game]\n"
         "# Joueur courant\n"
-        "East\n"  // current player
+        "East\n"
         "\n"
         "# Les mains initiales des joueurs\n"
         "North\n"
-        "S: _ _ _\n"
+        "S: A K Q J 10 9 8 7 6 5 4 3 2\n"
         "H: _ _ _\n"
         "D: _ _ _\n"
         "C: _ _ _\n"
         "East\n"
         "S: _ _ _\n"
-        "H: _ _ _\n"
+        "H: A K Q J 10 9 8 7 6 5 4 3 2\n"
         "D: _ _ _\n"
         "C: _ _ _\n"
         "South\n"
         "S: _ _ _\n"
         "H: _ _ _\n"
-        "D: _ _ _\n"
+        "D: A K Q J 10 9 8 7 6 5 4 3 2\n"
         "C: _ _ _\n"
         "West\n"
         "S: _ _ _\n"
         "H: _ _ _\n"
         "D: _ _ _\n"
-        "C: _ _ _\n"
+        "C: A K Q J 10 9 8 7 6 5 4 3 2\n"
         "\n"
         "# Informations sur la partie\n"
         "Dealer: North\n"
         "Vulnerability: None\n"
-        "Phase: finished\n"
+        "Phase: bidding\n"
         "Bidding: None\n"
         "Contract: Pass\n"
         "Tricks-NS: 0\n"
@@ -136,9 +134,7 @@ TEST(SaveTest, LoadSettingsSnapshotIsCorrect) {
 
     if (result) {
         EXPECT_TRUE(g->settings.debug);
-        EXPECT_TRUE(g->settings.blitz);
         EXPECT_EQ(g->settings.random_seed, 123456);
-        EXPECT_EQ(g->settings.turns_limit, 100);
         EXPECT_EQ(g->settings.ai_time, 5);
         EXPECT_EQ(g->settings.ai_mode, AI_EXPECTIMINIMAX);
         EXPECT_STREQ(g->settings.shuffle_algo, "naive");
@@ -159,50 +155,47 @@ TEST(SaveTest, LoadGameSnapshotIsCorrect) {
         "[settings]\n"
         "debug=true\n"
         "random-seed=123456\n"
-        "turns-limit=100\n"
         "ai-time=5\n"
         "ai-mode=expectiminimax\n"
         "\n"
         "[game]\n"
         "# Joueur courant\n"
-        "East\n"  // current player
+        "East\n"
         "\n"
         "# Les mains initiales des joueurs\n"
         "North\n"
-        "S: A K Q J\n"
-        "H: 10 9 8\n"
-        "D: 7 6 5\n"
-        "C: 4 3 2\n"
-        "East\n"
-        "S: 2\n"
-        "H: 3\n"
-        "D: 4\n"
-        "C: 5\n"
-        "South\n"
-        "S: _ _ _\n"  // empty suit
+        "S: A K Q J 10 9 8 7 6 5 4 3 2\n"
         "H: _ _ _\n"
         "D: _ _ _\n"
+        "C: _ _ _\n"
+        "East\n"
+        "S: _ _ _\n"
+        "H: A K Q J 10 9 8 7 6 5 4 3 2\n"
+        "D: _ _ _\n"
+        "C: _ _ _\n"
+        "South\n"
+        "S: _ _ _\n"
+        "H: _ _ _\n"
+        "D: A K Q J 10 9 8 7 6 5 4 3 2\n"
         "C: _ _ _\n"
         "West\n"
         "S: _ _ _\n"
         "H: _ _ _\n"
         "D: _ _ _\n"
-        "C: _ _ _\n"
+        "C: A K Q J 10 9 8 7 6 5 4 3 2\n"
         "\n"
         "# Informations sur la partie\n"
         "Dealer: North\n"
         "Vulnerability: NS\n"
         "Phase: playing\n"
-        "Bidding: 1H P 2H P 4H P P P\n"
-        "Contract: 4H / North\n"
+        "Bidding: 1S P 2S P 4S P P P\n"
+        "Contract: 4S / North\n"
         "Doubled: no\n"
-        "Tricks-NS: 3\n"
-        "Tricks-EW: 2\n"
-        "# Optionel si un pli est en cours\n"
-        "CurrentTrick: E:5C N:2C\n"  // Optional, ignored by parser for tricks
-                                     // tracking for now based on strictness
-        "LeadSuit: C\n"
-        "Dummy: South / visible\n\n";
+        "Tricks-NS: 1\n"
+        "Tricks-EW: 0\n"
+        "Dummy: South / visible\n"
+        "[history]\n"
+        "Trick 1: N:AS E:AH S:AD W:AC\n";
 
     FILE *f = fopen("/tmp/bridge_mock_load_game.txt", "w");
     ASSERT_NE(f, nullptr);
@@ -218,17 +211,19 @@ TEST(SaveTest, LoadGameSnapshotIsCorrect) {
         EXPECT_EQ(g->current_player, EAST);
         EXPECT_EQ(g->dealer, NORTH);
         EXPECT_EQ(g->contract_level, 4);
-        EXPECT_EQ(g->trump, HEART);
+        EXPECT_EQ(g->trump, SPADE);
         EXPECT_EQ(g->declarer, NORTH);
         EXPECT_EQ(g->dummy, SOUTH);
         EXPECT_EQ(g->phase, PHASE_PLAY);
-        EXPECT_EQ(g->player_list[NORTH].tricks_won, 3);
+        EXPECT_EQ(g->player_list[NORTH].tricks_won, 1);
 
         // Check hand North
+        // Note: North played AS in Trick 1 history, so it's NO LONGER in his
+        // hand. We check for a card he didn't play.
         EXPECT_TRUE(
-            player_has_card(&g->player_list[NORTH], card_create(SPADE, ACE)));
+            player_has_card(&g->player_list[NORTH], card_create(SPADE, KING)));
         EXPECT_TRUE(
-            player_has_card(&g->player_list[NORTH], card_create(CLUB, THREE)));
+            player_has_card(&g->player_list[NORTH], card_create(SPADE, TEN)));
         EXPECT_FALSE(
             player_has_card(&g->player_list[NORTH], card_create(HEART, TWO)));
     }
