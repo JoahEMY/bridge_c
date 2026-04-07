@@ -6,7 +6,10 @@
  * algorithm with a period of 2^19937-1. The random_int() function uses
  * rejection sampling to guarantee perfectly uniform distribution.
  *
- * @note Implementation meets rule F6 with cryptographic-quality uniformity.
+ * @note MT19937 provides excellent statistical uniformity for simulations
+ *       and games, but is NOT cryptographically secure. An observer who
+ *       collects 624 consecutive outputs can predict all future values.
+ *       For cryptographic purposes, use a CSPRNG (e.g., ChaCha20).
  */
 
 #ifndef RANDOM_H
