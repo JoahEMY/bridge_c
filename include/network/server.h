@@ -27,6 +27,7 @@ typedef struct client
   int ID;
   struct sockaddr_in addr;
   int FD;
+  int status;
 } client_t;
 
 /**

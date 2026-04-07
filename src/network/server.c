@@ -49,6 +49,7 @@ new_client (client_t *client, struct sockaddr_in *addr, int fd, int size)
           client[i].ID = i;
           client[i].addr = *addr;
           client[i].FD = fd;
+          client[i].status = 0;
           break;
         }
     }

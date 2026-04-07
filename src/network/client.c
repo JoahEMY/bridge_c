@@ -145,7 +145,7 @@ net_server_list (void)
   fd_set read_fds;
 
   printf ("server which broadcast will be display with other broadcast "
-          "message, tap q followed by enter to leave");
+          "message, tap q followed by enter to leave \n");
   while (1)
     {
       FD_ZERO (&read_fds);
