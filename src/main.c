@@ -4,12 +4,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-<<<<<<< HEAD
 #include "network/client.h"
 #include "network/server.h"
-=======
-#include "core/random.h"
->>>>>>> main
 #include "ui/cli/cli.h"
 #include "ui/gui/gui.h"
 #include "ui/utils/utils.h"
@@ -51,15 +47,6 @@ main (int argc, char *argv[])
 
   init_symbols (&config);
 
-<<<<<<< HEAD
-  int opt, ret;
-  static struct option long_options[] = {
-    { "help", no_argument, 0, 'h' },    { "version", no_argument, 0, 'V' },
-    { "verbose", no_argument, 0, 'v' }, { "server", no_argument, 0, 's' },
-    { "join", no_argument, 0, 'j' },    { "serverlist", no_argument, 0, 'S' },
-    { "debug", no_argument, 0, 'd' },   { 0, 0, 0, 0 }
-  };
-=======
   int opt;
   static struct option long_options[]
       = { { "help", no_argument, 0, 'h' },
@@ -82,7 +69,6 @@ main (int argc, char *argv[])
           { "server", required_argument, 0, 1004 },
           { "daemon", no_argument, 0, 1005 },
           { 0, 0, 0, 0 } };
->>>>>>> main
 
   while ((opt = getopt_long (argc, argv, "hVvds:om:a:x:gt:e:b", long_options,
                              NULL))
@@ -104,22 +90,6 @@ main (int argc, char *argv[])
           printf ("Showing debug messages\n");
           config.debug = true;
           break;
-<<<<<<< HEAD
-        case 'j':
-          ret = net_join_server ("127.0.0.1", 12345);
-          if (ret == -1)
-            return -1;
-          break;
-        case 's':
-          ret = net_server_start ((uint16_t)12345, "local");
-          if (ret == -1)
-            return -1;
-          break;
-        case 'S':
-          ret = net_server_list ();
-          if (ret == -1)
-            return -1;
-=======
         case 's':
           config.seed = (unsigned int)atoi (optarg);
           break;
@@ -181,7 +151,6 @@ main (int argc, char *argv[])
           break;
         case 1005:
           config.daemon = true;
->>>>>>> main
           break;
         default:
           print_help ();
