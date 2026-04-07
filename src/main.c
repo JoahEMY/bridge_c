@@ -23,8 +23,6 @@ print_help ()
   printf ("  -m, --max-games N        Maximum number of games (F9)\n");
   printf ("  -a, --ai-player PLAYER   Set AI player (F10)\n");
   printf ("      --ai-time SEC        Set AI bounded time (F29)\n");
-  printf ("      --turns-limit N      Set time limit per turn in blitz\n");
-  printf ("  -b, --blitz              Enable blitz mode\n");
   printf (
       "      --ai-expecti-depth N Set ExpectiMinimax search depth (F32)\n");
   printf ("  -x, --shuffle ALGO       Set shuffle algorithm (F7)\n");
@@ -57,8 +55,6 @@ main (int argc, char *argv[])
           { "max-games", required_argument, 0, 'm' },
           { "ai-player", required_argument, 0, 'a' },
           { "ai-time", required_argument, 0, 't' },
-          { "turns-limit", required_argument, 0, 1006 },
-          { "blitz", no_argument, 0, 'b' },
           { "ai-expecti-depth", required_argument, 0, 'e' },
           { "shuffle", required_argument, 0, 'x' },
           { "gui", no_argument, 0, 'g' },
@@ -69,8 +65,8 @@ main (int argc, char *argv[])
           { "daemon", no_argument, 0, 1005 },
           { 0, 0, 0, 0 } };
 
-  while ((opt = getopt_long (argc, argv, "hVvds:om:a:x:gt:e:b", long_options,
-                             NULL))
+  while ((opt
+          = getopt_long (argc, argv, "hVvds:om:a:x:gt:e:", long_options, NULL))
          != -1)
     {
       switch (opt)
@@ -87,10 +83,10 @@ main (int argc, char *argv[])
           break;
         case 'd':
           printf ("Showing debug messages\n");
-          config.debug = true;
+          config.settings.debug = true;
           break;
         case 's':
-          config.seed = (unsigned int)atoi (optarg);
+          config.settings.random_seed = (unsigned int)atoi (optarg);
           break;
         case 'o':
           printf ("Showing all cards\n");
@@ -114,36 +110,46 @@ main (int argc, char *argv[])
             }
           free (config.ai_player);
           config.ai_player = strdup (optarg);
+          if (!config.ai_player)
+            {
+              fprintf (stderr, "Error: Memory allocation failed\n");
+              exit (EXIT_FAILURE);
+            }
           break;
         case 't':
-          config.ai_time = atoi (optarg);
-          break;
-        case 1006:
-          config.turns_limit = atoi (optarg);
-          break;
-        case 'b':
-          config.blitz = true;
+          config.settings.ai_time = atoi (optarg);
           break;
         case 'e':
-          config.ai_expecti_depth = atoi (optarg);
+          config.settings.ai_expecti_depth = atoi (optarg);
           break;
         case 'x':
-          free (config.shuffle_algo);
-          config.shuffle_algo = strdup (optarg);
+          strncpy (config.settings.shuffle_algo, optarg,
+                   sizeof (config.settings.shuffle_algo) - 1);
+          config.settings
+              .shuffle_algo[sizeof (config.settings.shuffle_algo) - 1]
+              = '\0';
           break;
         case 'g':
           config.gui = true;
           break;
         case 1001:
-          free (config.ai_mode);
-          config.ai_mode = strdup (optarg);
+          if (strcmp (optarg, "pimc") == 0)
+            config.settings.ai_mode = AI_PIMC;
+          else if (strcmp (optarg, "random") == 0)
+            config.settings.ai_mode = AI_RANDOM;
+          else
+            config.settings.ai_mode = AI_EXPECTIMINIMAX;
           break;
         case 1002:
-          config.ai_pimc_samples = atoi (optarg);
+          config.settings.ai_pimc_samples = atoi (optarg);
           break;
         case 1003:
-          free (config.ai_expecti_scoring);
-          config.ai_expecti_scoring = strdup (optarg);
+          strncpy (config.settings.ai_expecti_scoring, optarg,
+                   sizeof (config.settings.ai_expecti_scoring) - 1);
+          config.settings
+              .ai_expecti_scoring[sizeof (config.settings.ai_expecti_scoring)
+                                  - 1]
+              = '\0';
           break;
         case 1004:
           config.server_port = atoi (optarg);
@@ -158,7 +164,7 @@ main (int argc, char *argv[])
     }
 
   // open-game is only active in debug mode
-  if (!config.debug)
+  if (!config.settings.debug)
     {
       config.open_game = false;
     }
@@ -169,13 +175,14 @@ main (int argc, char *argv[])
       return EXIT_SUCCESS;
     }
 
-  if (config.ai_mode || config.ai_expecti_scoring
-      || config.ai_pimc_samples > 0)
+  if (config.settings.ai_mode != AI_EXPECTIMINIMAX
+      || config.settings.ai_expecti_scoring[0] != '\0'
+      || config.settings.ai_pimc_samples > 0)
     {
       printf ("Advanced AI features are not implemented yet.\n");
     }
 
-  random_init (config.seed);
+  random_init (config.settings.random_seed);
 
   printf ("Welcome to Bridge. Use -h for help.\n");
   int ret;
