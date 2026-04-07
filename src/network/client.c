@@ -240,25 +240,6 @@ net_quit (int socket, config_info_t *config)
   return 0;
 }
 
-// F39
-int
-net_ask_player_list ()
-{
-  return 0;
-}
-
-int
-net_ask_scoreboard ()
-{
-  return 0;
-}
-
-int
-net_ask_server_status ()
-{
-  return 0;
-}
-
 int
 net_ask_new_game_with (int IDs[4], int socket, config_info_t *config)
 {
@@ -315,6 +296,25 @@ net_send_bid (int socket_fd, bid_t bid, config_info_t *config)
       return 0;
     }
   return 1;
+}
+
+// F39
+int
+net_ask_player_list ()
+{
+  return 0;
+}
+
+int
+net_ask_scoreboard ()
+{
+  return 0;
+}
+
+int
+net_ask_server_status ()
+{
+  return 0;
 }
 
 // F40

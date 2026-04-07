@@ -126,16 +126,11 @@ broadcast_message (game_t *game, const char *msg, config_info_t *config)
     }
 }
 
-void
-handle_client_message (client_t *clients, int client_idx, char *buffer,
-                       int bytes_read, game_t *game, config_info_t *config)
+/* --- Sous-Handler : Commandes Système (PING, QUIT...) --- */
+static void
+handle_system_command (int fd, char *buffer, int client_idx,
+                       config_info_t *config)
 {
-  buffer[bytes_read] = '\0';
-  int fd = clients[client_idx].FD;
-
-  if (config->debug)
-    printf ("[DEBUG] Received from FD %d: %s\n", fd, buffer);
-
   if (strcmp (buffer, "CLIENT: PING") == 0)
     {
       send (fd, "SERVER: PONG\n", 13, 0);
@@ -143,25 +138,126 @@ handle_client_message (client_t *clients, int client_idx, char *buffer,
   else if (strcmp (buffer, "CLIENT: QUIT") == 0)
     {
       if (config->verbose)
-        printf ("[INFO] Client %d requested disconnection.\n", client_idx);
+        printf ("[INFO] Client %d is leaving.\n", client_idx);
       send (fd, "SERVER: BYE\n", 12, 0);
     }
-  else if (strncmp (buffer, "PLAY", 4) == 0)
+}
+
+/* --- Sous-Handler : Phase d'Enchères --- */
+static void
+handle_bidding_command (int fd, direction_t player, char *buffer, game_t *game,
+                        config_info_t *config)
+{
+  if (player != game->current_player)
     {
-      int val, col;
-      if (sscanf (buffer, "PLAY %d %d", &val, &col) == 2)
+      send (fd, "ERROR_NOT_YOUR_TURN\n", 20, 0);
+      return;
+    }
+
+  bid_t bid;
+  bool parsed = false;
+
+  if (strncmp (buffer, "BID_CALL", 8) == 0)
+    {
+      int lv, st;
+      if (sscanf (buffer, "BID_CALL %d %d", &lv, &st) == 2)
         {
-          card_t card = { .value = val, .color = col };
-          if (game_play_card (game, game->current_player, card))
-            {
-              char out[64];
-              sprintf (out, "UPDATE_PLAY %d %d\n", val, col);
-              broadcast_message (game, out, config);
-            }
-          else
-            {
-              send (fd, "ERROR_INVALID_MOVE\n", 19, 0);
-            }
+          bid = (bid_t){ .type = BID_CALL, .level = lv, .strain = st };
+          parsed = true;
+        }
+    }
+  else if (strcmp (buffer, "BID_PASS") == 0)
+    {
+      bid = (bid_t){ .type = BID_PASS };
+      parsed = true;
+    }
+  else if (strcmp (buffer, "BID_DOUBLE") == 0)
+    {
+      bid = (bid_t){ .type = BID_DOUBLE };
+      parsed = true;
+    }
+  else if (strcmp (buffer, "BID_REDOUBLE") == 0)
+    {
+      bid = (bid_t){ .type = BID_REDOUBLE };
+      parsed = true;
+    }
+
+  if (parsed && game_add_bid (game, bid))
+    {
+      char out[128];
+      snprintf (out, sizeof (out), "UPDATE_BID %d %s\n", player, buffer);
+      broadcast_message (game, out, config);
+    }
+  else
+    {
+      send (fd, "ERROR_INVALID_BID\n", 18, 0);
+    }
+}
+
+/* --- Sous-Handler : Phase de Jeu --- */
+static void
+handle_play_command (int fd, direction_t player, char *buffer, game_t *game,
+                     config_info_t *config)
+{
+  if (player != game->current_player)
+    {
+      send (fd, "ERROR_NOT_YOUR_TURN\n", 20, 0);
+      return;
+    }
+
+  int val, col;
+  if (sscanf (buffer, "PLAY %d %d", &val, &col) == 2)
+    {
+      card_t card = { .value = val, .color = col };
+      if (game_play_card (game, player, card))
+        {
+          char out[64];
+          sprintf (out, "UPDATE_PLAY %d %d\n", val, col);
+          broadcast_message (game, out, config);
+        }
+      else
+        {
+          send (fd, "ERROR_INVALID_MOVE\n", 19, 0);
+        }
+    }
+}
+
+void
+handle_client_message (client_t *clients, int client_idx, char *buffer,
+                       int bytes_read, game_t *game, config_info_t *config)
+{
+  buffer[bytes_read] = '\0';
+  int fd = clients[client_idx].FD;
+
+  // 1. Identification du joueur
+  direction_t player = UNKNOWN_DIRECTION;
+  for (int i = 0; i < 4; i++)
+    {
+      if (game->player_list[i].client_fd == fd)
+        {
+          player = i;
+          break;
+        }
+    }
+
+  if (config->debug)
+    printf ("[DEBUG] From %d: %s\n", fd, buffer);
+
+  // 2. Aiguillage selon le type de message
+  if (strncmp (buffer, "CLIENT:", 7) == 0)
+    {
+      handle_system_command (fd, buffer, client_idx, config);
+    }
+  else if (player != -1)
+    {
+      // Commandes de jeu (seulement pour les joueurs assis)
+      if (game->phase == PHASE_BIDDING)
+        {
+          handle_bidding_command (fd, player, buffer, game, config);
+        }
+      else if (game->phase == PHASE_PLAY)
+        {
+          handle_play_command (fd, player, buffer, game, config);
         }
     }
 }
