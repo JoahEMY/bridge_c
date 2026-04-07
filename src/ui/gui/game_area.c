@@ -45,13 +45,13 @@ on_card_pressed (GtkGestureClick *gesture, int n_press, double x, double y,
   card_data_t *data = (card_data_t *)card_data;
 
   if (data->config && data->config->verbose)
-    g_print ("[INFO] Tentative de jeu : %s de %s\n",
+    g_print ("[INFO] Trying to play : %s of %s\n",
              value_to_string (data->card_played.value),
              get_suit_full_name (data->card_played.color));
 
   if (!game_play_card (data->game, SOUTH, data->card_played))
     {
-      fprintf (stderr, "ERROR : failed to play card\n");
+      fprintf (stderr, "[ERROR] : failed to play card\n");
     }
   else
     {

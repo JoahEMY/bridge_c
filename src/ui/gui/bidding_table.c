@@ -22,12 +22,7 @@ update_bidding_table (GtkWidget *box, game_t *game, config_info_t *config)
   if (game->phase != PHASE_BIDDING)
     {
       if (config && config->verbose)
-        {
-
-          g_print ("[INFO] Phase d'enchères terminée. Fermeture de la Bidding "
-                   "Table.\n");
-        }
-
+        g_print ("[INFO] Bidding phase done, closing bidding table.\n");
       box = gtk_widget_get_parent (box);
       clear_container (box);
       gtk_overlay_remove_overlay (GTK_OVERLAY (gtk_widget_get_parent (box)),
@@ -45,16 +40,16 @@ on_bid_pressed (GtkGestureClick *gesture, int n_press, double x, double y,
   (void)y;
 
   bid_data_t *data = (bid_data_t *)bid_data;
-
-  if (data->config->verbose)
-    g_print ("[INFO] Tentative d'enchère : %d %s par %s\n", data->bid.level,
-             get_suit_full_name (data->bid.strain),
-             direction_to_string (data->bid.bidder));
+  config_info_t *config = data->config;
+  if (config && config->verbose)
+    g_print ("[INFO] %s is trying to bid %d%s\n",
+             direction_to_string (data->bid.bidder), data->bid.level,
+             get_suit_full_name (data->bid.strain));
 
   if (game_add_bid (data->game, data->bid))
     {
-      if (data->config->debug)
-        g_print ("[DEBUG] Enchère validée par le moteur de jeu.\n");
+      if (config && config->debug)
+        g_print ("[DEBUG] Bid validated by engine.\n");
       update_bidding_table (data->box, data->game, data->config);
       g_signal_emit_by_name (g_application_get_default (), SIGNAL_BID_MADE);
     }
@@ -92,15 +87,16 @@ create_bidding_row (game_t *game, int row, GtkWidget *box,
       bid_data->game = game;
       bid_data->bid = bid;
       bid_data->box = box;
+      bid_data->config = config;
       if (!bidding_is_valid (game->bids, game->bid_count, bid))
         {
-          gtk_widget_add_css_class (btn, "bid-button");
-          gtk_widget_add_css_class (btn, "invalid-bid-button");
-          gtk_widget_set_sensitive (btn, FALSE);
           if (config && config->debug)
             {
               g_print ("[DEBUG] Bid %d%s is invalid.\n", row, columns[col]);
             }
+          gtk_widget_add_css_class (btn, "bid-button");
+          gtk_widget_add_css_class (btn, "invalid-bid-button");
+          gtk_widget_set_sensitive (btn, FALSE);
         }
       else
         {
@@ -147,12 +143,13 @@ create_special_bids_row (game_t *game, GtkWidget *box, config_info_t *config)
       bid_data->box = box;
       bid_t bid = { game->current_player, types[i], 0, 0 };
       bid_data->bid = bid;
+      bid_data->config = config;
       // level et suit ne servent pas pour un PASS
       if (!bidding_is_valid (game->bids, game->bid_count, bid))
         {
           if (config && config->debug)
             {
-              g_print ("[DEBUG] Bid is invalid.\n");
+              g_print ("[DEBUG] Bid %s is invalid.\n", labels[i]);
             }
           gtk_widget_add_css_class (btn, "invalid-bid-button");
         }
@@ -211,7 +208,7 @@ set_bidding_table (GtkWidget *overlay, game_t *game, config_info_t *config)
   (void)config;
 
   if (config && config->verbose)
-    g_print ("[INFO] Initialisation de l'interface d'enchères.\n");
+    g_print ("[INFO] Bidding interface initialization.\n");
 
   GtkWidget *bidding_table = create_bidding_table (game, config);
 

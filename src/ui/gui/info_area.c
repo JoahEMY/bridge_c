@@ -18,7 +18,7 @@ update_bidding_history (gpointer history_data)
     }
   if (data->config->verbose)
     {
-      printf ("[DEBUG] Dealer: %s | Nb enchères à traiter: %d\n",
+      printf ("[DEBUG] Dealer: %s | Nb of bid to check: %d\n",
               direction_to_string (data->game->dealer), data->game->bid_count);
     }
   clear_container (data->box);
@@ -84,6 +84,10 @@ create_bid_history_item (bid_t bid, config_info_t *config)
     }
 
   GtkWidget *label = gtk_label_new (str_label);
+  if (bid.strain == DIAMOND || bid.strain == HEART)
+    {
+      gtk_widget_add_css_class (label, "red-suits");
+    }
   g_free (str_label);
 
   gtk_box_append (GTK_BOX (card), label);
