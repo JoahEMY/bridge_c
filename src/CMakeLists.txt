@@ -27,6 +27,7 @@ add_library(bridge_ui_gui STATIC
     ui/gui/game_area.c
     ui/gui/bidding_table.c
     ui/gui/info_area.c
+    ui/gui/command.c
 )
 
 # 1. On définit le dossier include UNE SEULE FOIS, sur la lib de base
