@@ -4,6 +4,7 @@
  */
 
 #include "network/client.h"
+#include "network/network_event.h"
 #include "ui/utils/utils.h"
 
 #include <arpa/inet.h>
@@ -28,7 +29,8 @@ clear_stdin_buffer ()
 /* --- Core Networking --- */
 
 int
-net_join_server (char *host_ip, uint16_t port, config_info_t *config)
+net_join_server (char *host_ip, uint16_t port, net_events_t *events,
+                 config_info_t *config)
 {
   int fd;
   struct sockaddr_in server_addr;
@@ -109,31 +111,30 @@ net_join_server (char *host_ip, uint16_t port, config_info_t *config)
         }
 
       // User input (CLI Mode)
-      if (FD_ISSET (0, &read_fds))
+      if (FD_ISSET (fd, &read_fds))
         {
-          if (!fgets (buffer, sizeof (buffer), stdin))
+          int n = recv (fd, buffer, sizeof (buffer) - 1, 0);
+          if (n <= 0)
             break;
-          buffer[strcspn (buffer, "\n")] = '\0';
+          buffer[n] = '\0';
 
-          if (strcmp (buffer, "quit") == 0)
+          // ANALYSE DU MESSAGE (Le Dispatcher)
+          if (strncmp (buffer, "HAND", 4) == 0)
             {
-              net_quit (fd, config);
-              break;
+              hand_t hand
+                  = parse_hand (buffer); // Une petite fonction utilitaire
+              if (events->on_hand_received)
+                events->on_hand_received (hand);
             }
-          else if (strcmp (buffer, "ping") == 0)
+          else if (strncmp (buffer, "UPDATE_BID", 10) == 0)
             {
-              gettimeofday (&start, NULL);
-              net_ping (fd, config);
+              // extraire player et bid...
+              if (events->on_bid_received)
+                events->on_bid_received (p, b);
             }
-          else if (strncmp (buffer, "new", 3) == 0)
+          else if (events->on_message)
             {
-              int ids[4];
-              if (sscanf (buffer, "new %d %d %d %d", &ids[0], &ids[1], &ids[2],
-                          &ids[3])
-                  == 4)
-                net_ask_new_game_with (ids, fd, config);
-              else
-                printf ("Usage: new ID1 ID2 ID3 ID4\n");
+              events->on_message (buffer);
             }
         }
     }

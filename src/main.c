@@ -3,7 +3,7 @@
 #include "core/random.h"
 #include "network/client.h"
 #include "network/server.h"
-#include "ui/cli/cli.h"
+#include "ui/cli/network_cli.h"
 #include "ui/gui/gui.h"
 #include "ui/utils/utils.h"
 #include <getopt.h>
@@ -193,10 +193,6 @@ main (int argc, char *argv[])
   printf ("Welcome to Bridge. Use -h for help.\n");
   game_t *game = game_new ();
 
-  if (start_server)
-    {
-      return net_server_start (&config, "local", game);
-    }
   int ret;
   if (config.gui)
     {
@@ -204,7 +200,14 @@ main (int argc, char *argv[])
     }
   else
     {
-      ret = launch_cli (&config, game);
+      if (start_server)
+        {
+          ret = start_cli_client (&config);
+        }
+      else
+        {
+          ret = launch_cli (&config, game);
+        }
     }
   free_config (&config);
   return ret;

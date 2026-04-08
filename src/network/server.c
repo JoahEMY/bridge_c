@@ -523,41 +523,6 @@ net_server_status (client_t *client, int FD, char port[6], int size,
   return 0;
 }
 
-// void
-// handle_client_message (int client_fd, char *message, game_t *server_game)
-// {
-//   char command[16];
-
-//   // On extrait la commande (le premier mot)
-//   sscanf (message, "%s", command);
-
-//   if (strcmp (command, "PLAY") == 0)
-//     {
-//       int val, col;
-//       // On extrait les arguments : "PLAY 14 3" -> val=14, col=3
-//       sscanf (message, "PLAY %d %d", &val, &col);
-
-//       card_t card = { .value = val, .color = col };
-
-//       // --- C'est ici qu'on utilise tes fonctions "normales" ! ---
-//       // Le serveur vérifie si le coup est légal selon SON instance du jeu
-//       if (game_play_card (server_game, server_game->current_player, card))
-//         {
-//           // Si c'est valide, on prévient TOUT LE MONDE
-//           broadcast_move (server_game, "UPDATE_PLAY", val, col);
-//         }
-//       else
-//         {
-//           // Si c'est triché ou impossible, on envoie une erreur au fautif
-//           send (client_fd, "ERROR_INVALID_MOVE\n", 19, 0);
-//         }
-//     }
-//   else if (strcmp (command, "BID") == 0)
-//     {
-//       // ... logique similaire pour les enchères ...
-//     }
-// }
-
 void
 broadcast_move (game_t *game, char *type, int arg1, int arg2)
 {
