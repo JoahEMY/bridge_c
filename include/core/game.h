@@ -122,6 +122,8 @@ void game_init (game_t *state);
  */
 game_t *game_new (void);
 
+void free_undo (game_t *state);
+void free_redo (game_t *state);
 /**
  * @brief Free a game created with game_new()
  * @param state Pointer to game to free (can be NULL)

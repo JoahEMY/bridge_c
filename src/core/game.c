@@ -75,7 +75,7 @@ game_init (game_t *state)
   // Game state defaults
   state->current_player = NORTH;
   state->dealer = NORTH;
-  state->dummy = NORTH;
+  state->dummy = UNKNOWN_DIRECTION;
   state->trump = 0;
   state->vulnerability = VULN_NONE;
   state->phase = PHASE_BIDDING;
@@ -125,6 +125,35 @@ game_new (void)
   return state;
 }
 
+void
+free_undo (game_t *state)
+{
+  game_t *h = state->history;
+  while (h)
+    {
+      game_t *prev = h->history;
+      /* Break links to avoid double-free when chains reference each other */
+      h->history = NULL;
+      h->future = NULL;
+      free (h);
+      h = prev;
+    }
+}
+
+void
+free_redo (game_t *state)
+{
+  game_t *f = state->future;
+  while (f)
+    {
+      game_t *next = f->future;
+      f->history = NULL;
+      f->future = NULL;
+      free (f);
+      f = next;
+    }
+}
+
 /**
  * @brief Free a heap-allocated game
  *
@@ -137,27 +166,10 @@ game_free (game_t *state)
     return;
 
   /* Free the undo (history) chain */
-  game_t *h = state->history;
-  while (h)
-    {
-      game_t *prev = h->history;
-      /* Break links to avoid double-free when chains reference each other */
-      h->history = NULL;
-      h->future = NULL;
-      free (h);
-      h = prev;
-    }
+  free_undo (state);
 
   /* Free the redo (future) chain */
-  game_t *f = state->future;
-  while (f)
-    {
-      game_t *next = f->future;
-      f->history = NULL;
-      f->future = NULL;
-      free (f);
-      f = next;
-    }
+  free_redo (state);
 
   free (state);
 }
@@ -764,14 +776,11 @@ hand_foreach (const hand_t *hand, void (*callback) (card_t))
 static void
 free_future_chain (game_t *node)
 {
-  game_t *f = node;
-  while (f)
+  while (node)
     {
-      game_t *next = f->future;
-      f->history = NULL;
-      f->future = NULL;
-      free (f);
-      f = next;
+      game_t *next = node->future;
+      free (node);
+      node = next;
     }
 }
 
@@ -781,52 +790,78 @@ game_push_state (game_t *state)
   if (!state)
     return;
 
-  /* Allocate a snapshot and copy the current state into it */
-  game_t *snapshot = (game_t *)malloc (sizeof (game_t));
-  if (!snapshot)
-    return; /* OOM: silently skip snapshot (graceful degradation) */
-
-  *snapshot = *state; /* shallow copy — all fields are value types */
-
-  /* The snapshot's future must be NULL (it is the old state, not a redo
-   * target) and its history chain stays as-is (previous snapshots). */
-  snapshot->future = NULL;
-
-  /* Clear the current redo chain: a new move invalidates all redo states */
+  /* 1. Nouveau coup = on efface tout le futur (les redo ne sont plus valides)
+   */
   if (state->future)
     {
       free_future_chain (state->future);
       state->future = NULL;
     }
 
-  /* Push: current state's history now points to the snapshot */
+  /* 2. On alloue le snapshot */
+  game_t *snapshot = malloc (sizeof (game_t));
+  if (!snapshot)
+    return;
+
+  /* 3. Le snapshot prend les données actuelles (y compris state->history) */
+  memcpy (snapshot, state, sizeof (game_t));
+  snapshot->future = NULL; // C'est un souvenir, il n'a pas de futur
+
+  /* 4. Le présent pointe vers le snapshot comme étant son passé */
   state->history = snapshot;
 }
 
+static void
+undo_one_step (game_t *state)
+{
+  game_t *past = state->history;
+
+  /* 1. On sauvegarde le présent dans la pile du futur */
+  game_t *redo_node = malloc (sizeof (game_t));
+  memcpy (redo_node, state, sizeof (game_t));
+  redo_node->future = state->future; // On le relie au reste du futur
+  redo_node->history = NULL;         // Pas d'historique pour un nœud futur
+
+  /* 2. On écrase le présent avec le passé */
+  memcpy (state, past, sizeof (game_t));
+  state->future
+      = redo_node; // Notre futur est maintenant l'état qu'on vient de quitter
+
+  /* 3. On libère le nœud passé (puisqu'il est maintenant dans 'state') */
+  free (past);
+}
+
+static void
+redo_one_step (game_t *state)
+{
+  game_t *fut = state->future;
+
+  /* 1. On sauvegarde le présent dans la pile du passé */
+  game_t *undo_node = malloc (sizeof (game_t));
+  memcpy (undo_node, state, sizeof (game_t));
+  undo_node->history = state->history; // On le relie au reste du passé
+  undo_node->future = NULL;            // Pas de futur pour un nœud passé
+
+  /* 2. On écrase le présent avec le futur */
+  memcpy (state, fut, sizeof (game_t));
+  state->history = undo_node; // Notre passé est l'état qu'on vient de quitter
+
+  /* 3. On libère le nœud futur (puisqu'il est maintenant dans 'state') */
+  free (fut);
+}
+
 bool
-game_undo (game_t *state) // On passe maintenant un simple pointeur
+game_undo (game_t *state)
 {
   if (!state || !state->history)
     return false;
 
-  game_t *target = state->history;
-
-  /* On cherche l'état précédent (en sautant les IA) */
-  while (target->history && target->player_list[target->current_player].is_ai)
+  /* On recule d'un pas, et on continue tant que c'est une IA */
+  do
     {
-      target = target->history;
+      undo_one_step (state);
     }
-
-  /* --- ÉTAPE CRUCIALE : On mémorise les liens AVANT d'écraser --- */
-  game_t *old_history = target->history;
-  game_t *old_future = state; // L'état actuel deviendra le "futur" de l'ancien
-
-  /* On copie les données de l'état passé dans l'adresse actuelle */
-  memcpy (state, target, sizeof (game_t));
-
-  /* On répare les liens pour garder la cohérence de la liste chaînée */
-  state->history = old_history;
-  state->future = old_future;
+  while (state->history && state->player_list[state->current_player].is_ai);
 
   return true;
 }
@@ -837,25 +872,12 @@ game_redo (game_t *state)
   if (!state || !state->future)
     return false;
 
-  game_t *target = state->future;
-
-  /* On cherche l'état suivant (en sautant les IA) */
-  while (target->future && target->player_list[target->current_player].is_ai)
+  /* On avance d'un pas, et on continue tant que c'est une IA */
+  do
     {
-      target = target->future;
+      redo_one_step (state);
     }
-
-  /* --- On mémorise les liens --- */
-  game_t *old_history
-      = state; // L'état actuel deviendra l'"historique" du prochain
-  game_t *old_future = target->future;
-
-  /* On copie les données du futur dans l'adresse actuelle */
-  memcpy (state, target, sizeof (game_t));
-
-  /* On répare les liens */
-  state->history = old_history;
-  state->future = old_future;
+  while (state->future && state->player_list[state->current_player].is_ai);
 
   return true;
 }

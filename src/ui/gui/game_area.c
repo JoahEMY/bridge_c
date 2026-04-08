@@ -134,10 +134,14 @@ add_hand_to_grid (GtkWidget *grid, game_t *game, direction_t pos, int col,
 
   // 1. Configuration selon la position
   gboolean is_vertical = (pos == EAST || pos == WEST);
-  gboolean is_reversed = (pos != SOUTH && !config->open_game);
+  gboolean is_reversed
+      = (pos != SOUTH && !config->open_game && game->dummy != pos);
+  bool can_play = (game->phase == PHASE_PLAY);
 
   GtkWidget *hand_fixed = gtk_fixed_new ();
   gtk_widget_add_css_class (hand_fixed, "highlight-widget");
+  gtk_widget_add_css_class (hand_fixed, "hand");
+  gtk_widget_set_sensitive (hand_fixed, can_play);
 
   // Dimensions de base (à ajuster selon tes fichiers PNG)
   int y_offset = pos == SOUTH ? CARD_HEIGHT * 0.15 : 0;
