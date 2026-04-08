@@ -97,9 +97,11 @@ TEST (ShellTest, LaunchCliSession)
   FILE *old_stdin = stdin;
   stdin = fake_input;
 
+  game_t *game = game_new ();
+
   // 3. Launch the shell
   // Since cmd_quit returns -1, launch_cli will stop after the 2nd command
-  EXPECT_EQ (launch_cli (&config), 0);
+  EXPECT_EQ (launch_cli (&config, game), 0);
 
   // 4. Cleanup
   stdin = old_stdin;

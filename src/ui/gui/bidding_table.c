@@ -61,16 +61,17 @@ on_bid_pressed (GtkGestureClick *gesture, int n_press, double x, double y,
   (void)y;
 
   bid_data_t *data = (bid_data_t *)bid_data;
-  config_info_t *config = data->config;
-  if (config && config->verbose)
-    g_print ("[INFO] %s is trying to bid %d%s\n",
-             direction_to_string (data->bid.bidder), data->bid.level,
-             get_suit_full_name (data->bid.strain));
+  if (data->config->verbose)
+    {
+      g_print ("[INFO] Trying to bid : %d %s by %s\n", data->bid.level,
+               get_suit_full_name (data->bid.strain),
+               direction_to_string (data->bid.bidder));
+    }
 
   if (game_add_bid (data->game, data->bid))
     {
-      if (config && config->debug)
-        g_print ("[DEBUG] Bid validated by engine.\n");
+      if (data->config->debug)
+        g_print ("[DEBUG] Bid accepted by game engine.\n");
       update_bidding_table (data->box, data->game, data->config);
       g_signal_emit_by_name (g_application_get_default (), SIGNAL_BID_MADE);
     }

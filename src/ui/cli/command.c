@@ -48,8 +48,6 @@ apply_config_to_game (game_t *game, const config_info_t *config)
     game->settings.ai_time = config->ai_time;
   if (config->turns_limit > 0)
     game->settings.turns_limit = config->turns_limit;
-  if (config->blitz)
-    game->settings.blitz = true;
   if (config->ai_mode != NULL)
     {
       if (strcmp (config->ai_mode, "pimc") == 0)
@@ -576,12 +574,6 @@ cmd_set (int argc, char **argv, game_t **game, config_info_t *config)
   else if (strcmp (key, "verbose") == 0)
     {
       config->verbose = bool_val;
-    }
-  else if (strcmp (key, "blitz") == 0)
-    {
-      config->blitz = bool_val;
-      if (g)
-        g->settings.blitz = bool_val;
     }
   else if (strcmp (key, "seed") == 0)
     {

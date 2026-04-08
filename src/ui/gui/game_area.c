@@ -1,4 +1,5 @@
 #include "ui/gui/game_area.h"
+#include "network/client.h"
 #include "ui/gui/bidding_table.h"
 
 typedef struct card_data
@@ -7,6 +8,7 @@ typedef struct card_data
   card_t card_played;
   GtkWidget *grid;
   config_info_t *config;
+  int client_socket;
 } card_data_t;
 
 void
@@ -45,21 +47,36 @@ on_card_pressed (GtkGestureClick *gesture, int n_press, double x, double y,
   card_data_t *data = (card_data_t *)card_data;
 
   if (data->config && data->config->verbose)
-    g_print ("[INFO] Trying to play : %s of %s\n",
-             value_to_string (data->card_played.value),
-             get_suit_full_name (data->card_played.color));
-
-  if (!game_play_card (data->game, SOUTH, data->card_played))
     {
-      fprintf (stderr, "[ERROR] : failed to play card\n");
+      g_print ("[INFO] Tentative de jeu : %s de %s\n",
+               value_to_string (data->card_played.value),
+               get_suit_full_name (data->card_played.color));
+    }
+  if (data->config->server_fd < 0)
+    {
+
+      if (!game_play_card (data->game, data->game->current_player,
+                           data->card_played))
+        {
+          fprintf (stderr, "[ERROR] : failed to play card\n");
+        }
+      else
+        {
+          if (data->config && data->config->debug)
+            g_print ("[DEBUG] Card played successfully. Emitting signal...\n");
+
+          update_game_display (data->grid, data->game, data->config);
+          g_signal_emit_by_name (g_application_get_default (),
+                                 SIGNAL_CARD_PLAYED);
+        }
     }
   else
     {
-      if (data->config && data->config->debug)
-        g_print ("[DEBUG] Card played successfully. Emitting signal...\n");
-
-      update_game_display (data->grid, data->game, data->config);
-      g_signal_emit_by_name (g_application_get_default (), SIGNAL_CARD_PLAYED);
+      if (!net_play_card (data->client_socket, data->card_played,
+                          data->config))
+        {
+          fprintf (stderr, "[ERROR] : failed to play card\n");
+        }
     }
 }
 
