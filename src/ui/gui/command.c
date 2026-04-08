@@ -6,6 +6,7 @@ typedef struct
 {
   game_t *game;
   config_info_t *config;
+  GtkWidget *window;
 } ShortcutData;
 
 typedef enum
@@ -102,6 +103,29 @@ launch_file_dialog (GtkWidget *parent, ShortcutData *sd, file_action_t action)
     }
 }
 
+static void
+on_quit_dialog_response (GObject *source_object, GAsyncResult *res,
+                         gpointer user_data)
+{
+  GtkAlertDialog *dialog = GTK_ALERT_DIALOG (source_object);
+  int response = gtk_alert_dialog_choose_finish (dialog, res, NULL);
+  ShortcutData *sd = (ShortcutData *)user_data;
+
+  switch (response)
+    {
+    case 0: // "Sauvegarder"
+      // On lance le dialogue de sauvegarde que nous avons factorisé plus tôt
+      launch_file_dialog (GTK_WIDGET (sd->window), sd, ACTION_SAVE);
+      break;
+
+    case 1: // "Quitter sans sauvegarder"
+      g_application_quit (G_APPLICATION (g_application_get_default ()));
+      break;
+
+    default: // "Annuler" ou fermeture de la boîte
+      break;
+    }
+}
 /**
  * @brief Universal callback for all GUI shortcuts.
  * @param widget The window where the shortcut was triggered.
@@ -112,6 +136,7 @@ static gboolean
 on_shortcut_activated (GtkWidget *widget, GVariant *args, gpointer data)
 {
   ShortcutData *sd = (ShortcutData *)data;
+  sd->window = widget;
   const char *action_id = g_variant_get_string (args, NULL);
 
   // DEBUG: Trace the raw event for developers
@@ -121,7 +146,18 @@ on_shortcut_activated (GtkWidget *widget, GVariant *args, gpointer data)
   /* Dispatch actions based on the ID string */
   if (strcmp (action_id, "quit") == 0)
     {
-      gtk_window_close (GTK_WINDOW (widget));
+      GtkAlertDialog *alert = gtk_alert_dialog_new (
+          "Voulez-vous sauvegarder avant de quitter ?");
+
+      const char *buttons[]
+          = { "Sauvegarder", "Quitter sans sauvegarder", "Annuler", NULL };
+      gtk_alert_dialog_set_buttons (alert, buttons);
+
+      gtk_alert_dialog_set_default_button (alert, 0);
+      gtk_alert_dialog_set_cancel_button (alert, 2);
+
+      gtk_alert_dialog_choose (alert, GTK_WINDOW (widget), NULL,
+                               on_quit_dialog_response, sd);
     }
   else if (strcmp (action_id, "new_game") == 0)
     {
@@ -140,7 +176,19 @@ on_shortcut_activated (GtkWidget *widget, GVariant *args, gpointer data)
     {
       launch_file_dialog (widget, sd, ACTION_LOAD);
     }
-  /* Add other cases: load_game, settings, info, undo, redo, pause, hint */
+  else if (strcmp (action_id, "undo") == 0)
+    {
+      game_undo (sd->game);
+      g_signal_emit_by_name (g_application_get_default (), SIGNAL_CARD_PLAYED);
+      g_signal_emit_by_name (g_application_get_default (), SIGNAL_BID_MADE);
+    }
+  else if (strcmp (action_id, "redo") == 0)
+    {
+      game_redo (sd->game);
+      g_signal_emit_by_name (g_application_get_default (), SIGNAL_CARD_PLAYED);
+      g_signal_emit_by_name (g_application_get_default (), SIGNAL_BID_MADE);
+    }
+  /* Add other cases: settings, info, pause, hint */
 
   return TRUE; // Shortcut handled successfully
 }

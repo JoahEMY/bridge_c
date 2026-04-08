@@ -800,57 +800,58 @@ game_push_state (game_t *state)
 }
 
 bool
-game_undo (game_t **state)
+game_undo (game_t *state) // On passe maintenant un simple pointeur
 {
-  if (!state || !*state)
+  if (!state || !state->history)
     return false;
 
-  game_t *cur = *state;
+  game_t *target = state->history;
 
-  /* Must have at least one history node to undo to */
-  if (!cur->history)
-    return false;
-
-  /* Walk back through history, skipping AI-player states, until we reach
-   * a state where current_player is human (or we run out of history). */
-  do
+  /* On cherche l'état précédent (en sautant les IA) */
+  while (target->history && target->player_list[target->current_player].is_ai)
     {
-      game_t *prev = cur->history;
-
-      /* Link: prev <-> cur becomes prev as current, cur goes to future */
-      prev->future = cur;
-      cur = prev;
+      target = target->history;
     }
-  while (cur->history && cur->player_list[cur->current_player].is_ai);
 
-  *state = cur;
+  /* --- ÉTAPE CRUCIALE : On mémorise les liens AVANT d'écraser --- */
+  game_t *old_history = target->history;
+  game_t *old_future = state; // L'état actuel deviendra le "futur" de l'ancien
+
+  /* On copie les données de l'état passé dans l'adresse actuelle */
+  memcpy (state, target, sizeof (game_t));
+
+  /* On répare les liens pour garder la cohérence de la liste chaînée */
+  state->history = old_history;
+  state->future = old_future;
+
   return true;
 }
 
 bool
-game_redo (game_t **state)
+game_redo (game_t *state)
 {
-  if (!state || !*state)
+  if (!state || !state->future)
     return false;
 
-  game_t *cur = *state;
+  game_t *target = state->future;
 
-  /* Must have at least one future node to redo to */
-  if (!cur->future)
-    return false;
-
-  /* Walk forward through future, skipping AI-player states */
-  do
+  /* On cherche l'état suivant (en sautant les IA) */
+  while (target->future && target->player_list[target->current_player].is_ai)
     {
-      game_t *next = cur->future;
-
-      /* Link: next->history should already point to cur from push_state,
-       * but ensure the back-link is correct after undo shuffling. */
-      next->history = cur;
-      cur = next;
+      target = target->future;
     }
-  while (cur->future && cur->player_list[cur->current_player].is_ai);
 
-  *state = cur;
+  /* --- On mémorise les liens --- */
+  game_t *old_history
+      = state; // L'état actuel deviendra l'"historique" du prochain
+  game_t *old_future = target->future;
+
+  /* On copie les données du futur dans l'adresse actuelle */
+  memcpy (state, target, sizeof (game_t));
+
+  /* On répare les liens */
+  state->history = old_history;
+  state->future = old_future;
+
   return true;
 }
