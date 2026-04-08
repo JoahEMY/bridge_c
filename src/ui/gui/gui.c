@@ -1,5 +1,6 @@
 #include "ui/gui/gui.h"
 #include "network/client.h"
+#include "network/network_event.h"
 #include "ui/gui/window.h"
 
 void
@@ -23,33 +24,9 @@ launch_gui (config_info_t *config, game_t *game)
       load_from_file (game, config->game_name);
     }
 
-  // --- NOUVEAU : CONNEXION AU SERVEUR ---
-  if (config->server_addr != NULL)
-    {
-      if (config->verbose)
-        printf ("[INFO] Tentative de connexion à %s:%d...\n",
-                config->server_addr, config->server_port);
-
-      config->server_fd
-          = net_join_server (config->server_addr, config->server_port, config);
-
-      if (config->server_fd < 0)
-        {
-          fprintf (stderr,
-                   "[ERREUR] Impossible de se connecter au serveur.\n");
-          // Tu pourrais afficher une pop-up GTK ici, mais pour l'instant on
-          // quitte
-          return 1;
-        }
-      printf ("[INFO] Connecté au serveur avec succès ! (FD: %d)\n",
-              config->server_fd);
-    }
-  else
-    {
-      config->server_fd = -1; // Mode local
-    }
-  // ----------------------------------------
-
   int window_status = launch_window (config, game);
+
+  if (config && config->verbose)
+    fprintf (stdout, "[INFO] GUI session ended. Goodbye!\n");
   return window_status;
 }

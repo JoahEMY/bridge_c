@@ -403,12 +403,6 @@ launch_cli (config_info_t *config, game_t *game)
 
       free (line);
     }
-
-  if (game != NULL)
-    {
-      game_free (game);
-    }
-
   if (config && config->verbose)
     fprintf (stdout, "[INFO] CLI session ended. Goodbye!\n");
 

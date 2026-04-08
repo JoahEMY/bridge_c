@@ -159,27 +159,9 @@ main (int argc, char *argv[])
       config.open_game = false;
     }
 
-  if (config.server_addr)
+  if (config.daemon)
     {
-      int client_fd
-          = net_join_server (config.server_addr, config.server_port, &config);
-
-      if (client_fd < 0)
-        {
-          fprintf (stderr, "[ERROR] : Can't connect to server.\n");
-          return EXIT_FAILURE;
-        }
-
-      config.server_fd = client_fd;
-      if (config.verbose)
-        {
-          printf ("[INFO] Client mode activated. Target : %s on port %d\n",
-                  config.server_addr, config.server_port);
-        }
-    }
-  if (config.server_port > 0 || config.daemon)
-    {
-      printf ("Network/Server is not implemented yet.\n");
+      printf ("Daemon is not implemented yet.\n");
     }
 
   if (config.ai_mode || config.ai_expecti_scoring
@@ -194,21 +176,29 @@ main (int argc, char *argv[])
   game_t *game = game_new ();
 
   int ret;
-  if (config.gui)
+  if (start_server)
     {
-      ret = launch_gui (&config, game);
+      ret = net_server_start (&config, "local", game);
     }
   else
     {
-      if (start_server)
+      if (config.gui)
         {
-          ret = start_cli_client (&config);
+          ret = launch_gui (&config, game);
         }
       else
         {
-          ret = launch_cli (&config, game);
+          if (config.server_addr != NULL)
+            {
+              ret = start_cli_client (&config, game);
+            }
+          else
+            {
+              ret = launch_cli (&config, game);
+            }
         }
     }
+  game_free (game);
   free_config (&config);
   return ret;
 }

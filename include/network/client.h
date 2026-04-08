@@ -5,6 +5,7 @@
  * @brief function relative to client in a hosting a game
  */
 
+#include "network_event.h"
 #include "ui/utils/utils.h"
 
 #include <netdb.h>
@@ -26,6 +27,8 @@
  * @return a control integer for error,
  */
 int net_join_server (char *host_ip, uint16_t port, config_info_t *config);
+
+int net_process_incoming (int fd, net_events_t *events, config_info_t *config);
 
 /**
  * @brief display the server list

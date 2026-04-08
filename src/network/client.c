@@ -29,23 +29,17 @@ clear_stdin_buffer ()
 /* --- Core Networking --- */
 
 int
-net_join_server (char *host_ip, uint16_t port, net_events_t *events,
-                 config_info_t *config)
+net_join_server (char *host_ip, uint16_t port, config_info_t *config)
 {
   int fd;
   struct sockaddr_in server_addr;
-  struct timeval start, end;
 
   if (config->verbose)
     printf ("[INFO] Connecting to server at %s:%d...\n", host_ip, port);
 
-  // Create TCP socket
   fd = socket (AF_INET, SOCK_STREAM, 0);
   if (fd == -1)
-    {
-      perror ("[ERROR] Could not create TCP socket");
-      return -1;
-    }
+    return -1;
 
   memset (&server_addr, 0, sizeof (server_addr));
   server_addr.sin_family = AF_INET;
@@ -55,92 +49,53 @@ net_join_server (char *host_ip, uint16_t port, net_events_t *events,
   if (connect (fd, (struct sockaddr *)&server_addr, sizeof (server_addr))
       == -1)
     {
-      if (config->verbose)
-        fprintf (stderr, "[ERROR] Connection failed to %s:%d\n", host_ip,
-                 port);
       close (fd);
       return -1;
     }
 
+  config->server_fd = fd;
   if (config->verbose)
     printf ("[INFO] Successfully connected (FD: %d)\n", fd);
 
-  // Store the FD in config for the UI to use
-  config->server_fd = fd;
+  // FIN DE LA FONCTION : On ne fait plus de boucle ici !
+  return 0;
+}
 
-  /* * NOTE: This loop is mainly for CLI testing.
-   * In the GUI version, this will be handled by GIOChannel.
-   */
-  fd_set read_fds;
+// Nouvelle fonction qui ne lit qu'UN SEUL message et déclenche l'événement
+int
+net_process_incoming (int fd, net_events_t *events, config_info_t *config)
+{
+  (void)config;
   char buffer[1024];
+  int n = recv (fd, buffer, sizeof (buffer) - 1, 0);
 
-  while (1)
+  if (n <= 0)
+    return -1; // Erreur ou déconnexion
+
+  buffer[n] = '\0';
+
+  // -- LE DISPATCHER --
+  if (strncmp (buffer, "HAND", 4) == 0)
     {
-      FD_ZERO (&read_fds);
-      FD_SET (fd, &read_fds);
-      FD_SET (0, &read_fds); // STDIN
-
-      if (select (fd + 1, &read_fds, NULL, NULL, NULL) < 0)
-        break;
-
-      // Server messages
-      if (FD_ISSET (fd, &read_fds))
-        {
-          int n = recv (fd, buffer, sizeof (buffer) - 1, 0);
-          if (n <= 0)
-            {
-              printf ("[INFO] Server disconnected.\n");
-              break;
-            }
-          buffer[n] = '\0';
-
-          if (config->debug)
-            printf ("[DEBUG] Raw received: %s\n", buffer);
-
-          if (strstr (buffer, "SERVER: PONG"))
-            {
-              gettimeofday (&end, NULL);
-              long delta = (end.tv_sec - start.tv_sec) * 1000000
-                           + (end.tv_usec - start.tv_usec);
-              printf ("%s | Latency: %ld us\n", buffer, delta);
-            }
-          else
-            {
-              printf ("%s\n", buffer);
-            }
-        }
-
-      // User input (CLI Mode)
-      if (FD_ISSET (fd, &read_fds))
-        {
-          int n = recv (fd, buffer, sizeof (buffer) - 1, 0);
-          if (n <= 0)
-            break;
-          buffer[n] = '\0';
-
-          // ANALYSE DU MESSAGE (Le Dispatcher)
-          if (strncmp (buffer, "HAND", 4) == 0)
-            {
-              hand_t hand
-                  = parse_hand (buffer); // Une petite fonction utilitaire
-              if (events->on_hand_received)
-                events->on_hand_received (hand);
-            }
-          else if (strncmp (buffer, "UPDATE_BID", 10) == 0)
-            {
-              // extraire player et bid...
-              if (events->on_bid_received)
-                events->on_bid_received (p, b);
-            }
-          else if (events->on_message)
-            {
-              events->on_message (buffer);
-            }
-        }
+      // Logique pour reconstruire la hand_t depuis ton bitboard
+      // hand_t hand = parse_hand(buffer);
+      // if (events->on_hand_received) events->on_hand_received(hand);
     }
-
-  config->server_fd = -1;
-  close (fd);
+  else if (strncmp (buffer, "UPDATE_BID", 10) == 0)
+    {
+      // Parsing du joueur et du bid
+      // if (events->on_bid_received) events->on_bid_received(player, bid);
+    }
+  else if (strncmp (buffer, "SERVER: PONG", 12) == 0)
+    {
+      printf ("Pong reçu du serveur !\n");
+    }
+  else
+    {
+      // Message générique
+      if (events->on_message)
+        events->on_message (buffer);
+    }
   return 0;
 }
 

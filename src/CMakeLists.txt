@@ -18,6 +18,7 @@ add_library(bridge_ui_utils STATIC
 
 add_library(bridge_ui_cli STATIC
     ui/cli/command.c
+    ui/cli/network_cli.c
     ui/cli/shell.c
 )
 
