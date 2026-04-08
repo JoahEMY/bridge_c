@@ -98,6 +98,10 @@ struct game
   played_trick_t played_tricks[13]; /**< Completed tricks for history (F25). */
   int played_trick_count;           /**< Number of completed tricks. */
 
+  /* --- Cumulative Chicago scores --- */
+  int ns_score; /**< Cumulative score for the NS pair. */
+  int ew_score; /**< Cumulative score for the EW pair. */
+
   /* --- History & Undo/Redo --- */
   game_t *history; /**< Previous state for undo (F13). */
   game_t *future;  /**< Next state for redo (F13). */

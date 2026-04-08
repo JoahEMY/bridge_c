@@ -12,9 +12,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* Cumulative Chicago scores for AI decision making */
-static int chicago_scores[4] = { 0, 0, 0, 0 };
-
 /**
  * @brief Execute all pending AI turns until a human player's turn.
  *
@@ -44,7 +41,7 @@ handle_ai_turns (game_t *g, config_info_t *config)
 
       if (g->phase == PHASE_BIDDING)
         {
-          bid_t bid = ai_select_bid (g, chicago_scores);
+          bid_t bid = ai_select_bid (g);
 
           /* Always show AI bids */
           if (bid.type == BID_PASS)
@@ -99,7 +96,7 @@ handle_ai_turns (game_t *g, config_info_t *config)
           if (config && config->debug)
             fprintf (stdout, "[DEBUG] About to call ai_select_card...\n");
 
-          card_t card = ai_select_card (g, chicago_scores);
+          card_t card = ai_select_card (g);
 
           if (config && config->debug)
             fprintf (stdout, "[DEBUG] ai_select_card returned card.id=%d\n",
@@ -527,14 +524,18 @@ launch_cli (config_info_t *config)
                        + game_get_tricks_won (game, SOUTH);
               int ew = game_get_tricks_won (game, EAST)
                        + game_get_tricks_won (game, WEST);
-              const char *declarer_side
-                  = (game->declarer == NORTH || game->declarer == SOUTH)
-                        ? "NS"
-                        : "EW";
+              bool declarer_is_ns
+                  = (game->declarer == NORTH || game->declarer == SOUTH);
+              const char *declarer_side = declarer_is_ns ? "NS" : "EW";
+              if (declarer_is_ns)
+                game->ns_score += s.declarer_total;
+              else
+                game->ew_score += s.declarer_total;
               printf ("Contract: %d%s by %s — Tricks NS: %d  EW: %d\n",
                       game->contract_level, color_to_string (game->trump),
                       direction_to_string (game->declarer), ns, ew);
-              printf ("Score %s: %d\n", declarer_side, s.declarer_total);
+              printf ("Score %s: %d (total NS: %d  EW: %d)\n", declarer_side,
+                      s.declarer_total, game->ns_score, game->ew_score);
               printf ("Type 'new' to start another.\n");
             }
         }

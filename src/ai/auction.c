@@ -40,7 +40,7 @@ auction_is_vulnerable (const game_t *state, direction_t player)
 /* ------------------------------------------------------------------ */
 
 bid_t
-auction_select_bid (const game_t *state, const int scores[4])
+auction_select_bid (const game_t *state)
 {
   direction_t player = state->current_player;
 
@@ -52,15 +52,15 @@ auction_select_bid (const game_t *state, const int scores[4])
   if (type == AI_AUTO)
     {
       direction_t declarer = state->current_player;
-      direction_t partner = get_partner (declarer);
       bool vul = auction_is_vulnerable (state, declarer);
 
       if (vul)
         type = AI_DEFENSIVE;
       else if (state->vulnerability == VULN_ALL)
         {
-          int ours = scores[declarer] + scores[partner];
-          int theirs = scores[(declarer + 1) % 4] + scores[(declarer + 3) % 4];
+          bool is_ns = (declarer == NORTH || declarer == SOUTH);
+          int ours = is_ns ? state->ns_score : state->ew_score;
+          int theirs = is_ns ? state->ew_score : state->ns_score;
           type = (ours < theirs) ? AI_OPPORTUNIST : AI_DEFENSIVE;
         }
       else
@@ -76,15 +76,15 @@ auction_select_bid (const game_t *state, const int scores[4])
   switch (type)
     {
     case AI_OPPORTUNIST:
-      result = bid_strategy_opportunist (state, &eval, scores);
+      result = bid_strategy_opportunist (state, &eval);
       break;
 
     case AI_DEFENSIVE:
-      result = bid_strategy_defensive (state, &eval, scores);
+      result = bid_strategy_defensive (state, &eval);
       break;
 
     case AI_STRATEGIST:
-      result = bid_strategy_strategist (state, &eval, scores);
+      result = bid_strategy_strategist (state, &eval);
       break;
 
     default:

@@ -17,9 +17,9 @@
  *  - settings.ai_time            : time budget in seconds (F29, default 5)
  *  - settings.ai_pimc_samples    : PIMC sample count (F35, default 100)
  *
- * The @p scores parameter carries the cumulative Chicago scores for the
- * four players (indexed by direction_t). It drives the automatic heuristic
- * selector (AI_AUTO) and the sacrifice logic in the bidding strategies.
+ * Cumulative Chicago scores are read from state->ns_score and state->ew_score.
+ * They drive the automatic heuristic selector (AI_AUTO) and the sacrifice
+ * logic in the bidding strategies.
  *
  * @see core/game.h    game_t, settings_t, bid_t, card_t
  * @see core/type.h    ai_mode_t, direction_t, vulnerability_t
@@ -59,8 +59,6 @@
  * @param state   Current game state. Must be in PHASE_PLAY.
  *                The current player (state->current_player) must be an AI
  *                (player_list[current_player].is_ai == true).
- * @param scores  Cumulative Chicago scores indexed by direction_t [0..3].
- *                Used for automatic heuristic selection (AI_AUTO).
  * @return        Card to play. Returns a card with id == -1 on error
  *                or if no legal move exists.
  *
@@ -72,7 +70,7 @@
  * @see heuristic_from_string()
  * @see select_heuristic()
  */
-card_t ai_select_card (const game_t *state, const int scores[4]);
+card_t ai_select_card (const game_t *state);
 
 /* ------------------------------------------------------------------ */
 /*  Bid selection — auction phase (F37)                                 */
@@ -90,8 +88,6 @@ card_t ai_select_card (const game_t *state, const int scores[4]);
  * BID_PASS is returned as a safe fallback if no preferred bid is legal.
  *
  * @param state   Current game state. Must be in PHASE_BIDDING.
- * @param scores  Cumulative Chicago scores indexed by direction_t [0..3].
- *                Used for sacrifice decisions and AI_AUTO selection.
  * @return        A legal bid_t ready to submit via game_add_bid().
  *
  * @pre  state->phase == PHASE_BIDDING
@@ -102,6 +98,6 @@ card_t ai_select_card (const game_t *state, const int scores[4]);
  * @see game_add_bid()
  * @see bidding_is_valid()
  */
-bid_t ai_select_bid (const game_t *state, const int scores[4]);
+bid_t ai_select_bid (const game_t *state);
 
 #endif /* BRIDGE_AI_H */

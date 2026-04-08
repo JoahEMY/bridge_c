@@ -32,7 +32,7 @@
 /* ------------------------------------------------------------------ */
 
 static search_config_t
-build_config (const ai_view_t *view, const game_t *state, const int scores[4])
+build_config (const ai_view_t *view, const game_t *state)
 {
   search_config_t cfg;
 
@@ -40,7 +40,7 @@ build_config (const ai_view_t *view, const game_t *state, const int scores[4])
       = heuristic_from_string (state->settings.ai_expecti_scoring);
 
   if (type == AI_AUTO)
-    type = select_heuristic (view, scores);
+    type = select_heuristic (view);
 
   cfg.ai = &ai_table[type];
   cfg.max_depth = (state->settings.ai_expecti_depth > 0)
@@ -66,7 +66,7 @@ build_config (const ai_view_t *view, const game_t *state, const int scores[4])
 /* ------------------------------------------------------------------ */
 
 card_t
-ai_select_card (const game_t *state, const int scores[4])
+ai_select_card (const game_t *state)
 {
   /* AI_RANDOM: no view needed */
   if (state->settings.ai_mode == AI_RANDOM)
@@ -116,7 +116,7 @@ ai_select_card (const game_t *state, const int scores[4])
                view.dummy_visible);
     }
 
-  search_config_t cfg = build_config (&view, state, scores);
+  search_config_t cfg = build_config (&view, state);
 
   switch (state->settings.ai_mode)
     {
@@ -141,7 +141,7 @@ ai_select_card (const game_t *state, const int scores[4])
 /* ------------------------------------------------------------------ */
 
 bid_t
-ai_select_bid (const game_t *state, const int scores[4])
+ai_select_bid (const game_t *state)
 {
-  return auction_select_bid (state, scores);
+  return auction_select_bid (state);
 }

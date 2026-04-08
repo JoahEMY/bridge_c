@@ -16,10 +16,9 @@ ai_config_t ai_table[3]
         { AI_STRATEGIST, heuristic_strategist, "strategist" } };
 
 ai_heuristic_type_t
-select_heuristic (const ai_view_t *view, const int scores[4])
+select_heuristic (const ai_view_t *view)
 {
   direction_t declarer = view->declarer;
-  direction_t partner = get_partner (declarer);
 
   /* Build a minimal game_t-like check using auction helper */
   bool vul = (view->vulnerability == VULN_ALL)
@@ -36,9 +35,9 @@ select_heuristic (const ai_view_t *view, const int scores[4])
 
   if (last_deal)
     {
-      int our_score = scores[declarer] + scores[partner];
-      int their_score
-          = scores[(declarer + 1) % 4] + scores[(declarer + 3) % 4];
+      bool is_ns = (declarer == NORTH || declarer == SOUTH);
+      int our_score = is_ns ? view->ns_score : view->ew_score;
+      int their_score = is_ns ? view->ew_score : view->ns_score;
 
       /* Rule 2: last deal trailing → opportunist */
       if (our_score < their_score)

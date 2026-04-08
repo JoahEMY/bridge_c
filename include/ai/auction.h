@@ -73,7 +73,7 @@
  * @see select_heuristic()
  * @see bidding_is_valid()
  */
-bid_t auction_select_bid (const game_t *state, const int scores[4]);
+bid_t auction_select_bid (const game_t *state);
 
 /* ------------------------------------------------------------------ */
 /*  Vulnerability helper                                                */

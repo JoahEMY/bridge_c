@@ -183,6 +183,8 @@ ai_view_build (const game_t *state)
   view.contract_level = state->contract_level;
   view.declarer = state->declarer;
   view.vulnerability = state->vulnerability;
+  view.ns_score = state->ns_score;
+  view.ew_score = state->ew_score;
 
   /* --- Current state --- */
   view.current_player = state->current_player;
