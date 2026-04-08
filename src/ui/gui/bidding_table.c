@@ -31,6 +31,19 @@ update_bidding_table (GtkWidget *box, game_t *game, config_info_t *config)
 }
 
 void
+on_bid_made_signal (gpointer user_data)
+{
+  bid_data_t *data = (bid_data_t *)user_data;
+
+  if (data->config && data->config->verbose)
+    g_print (
+        "[INFO] Signal 'bid-made' reçu. Refresh de la table d'enchères.\n");
+
+  // On appelle ta fonction existante
+  update_bidding_table (data->box, data->game, data->config);
+}
+
+void
 on_bid_pressed (GtkGestureClick *gesture, int n_press, double x, double y,
                 gpointer bid_data)
 {
@@ -197,6 +210,21 @@ create_bidding_table (game_t *game, config_info_t *config)
 
   GtkWidget *normal_bid_box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_box_append (GTK_BOX (bidding_table), normal_bid_box);
+
+  // Préparation pour le signal
+  bid_data_t *signal_data = g_new0 (bid_data_t, 1);
+  signal_data->game = game;
+  signal_data->config = config;
+  signal_data->box = normal_bid_box;
+
+  // On attache les données au widget pour qu'elles soient libérées avec lui
+  g_object_set_data_full (G_OBJECT (normal_bid_box), "signal-bid-data",
+                          signal_data, g_free);
+
+  // On connecte le signal global de l'application
+  g_signal_connect_swapped (g_application_get_default (), "bid-made",
+                            G_CALLBACK (on_bid_made_signal), signal_data);
+
   update_bidding_table (normal_bid_box, game, config);
 
   return bidding_table;

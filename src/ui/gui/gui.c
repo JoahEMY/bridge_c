@@ -13,7 +13,6 @@ create_signals ()
 int
 launch_gui (config_info_t *config)
 {
-  printf ("launch_gui 1\n");
   g_setenv ("GDK_BACKEND", "x11", 0);
   g_setenv ("GSK_RENDERER", "cairo", 0);
   create_signals ();
@@ -27,7 +26,6 @@ launch_gui (config_info_t *config)
     }
 
   int window_status;
-  printf ("launch_gui 2\n");
   window_status = launch_window (config, game);
 
   return window_status;

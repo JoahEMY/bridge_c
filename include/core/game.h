@@ -72,6 +72,8 @@ typedef played_trick_t trick_t;
  */
 struct game
 {
+  char *name;
+
   /* --- Players & Rotation --- */
   player_t player_list[4];    /**< The four physical players. */
   direction_t current_player; /**< Whose turn it is (bid or play). */

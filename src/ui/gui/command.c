@@ -1,4 +1,24 @@
 #include "ui/gui/command.h"
+#include "core/save.h"
+
+/* Data structure to pass both game and config to the shortcut callback */
+typedef struct
+{
+  game_t *game;
+  config_info_t *config;
+} ShortcutData;
+
+typedef enum
+{
+  ACTION_SAVE,
+  ACTION_LOAD
+} file_action_t;
+
+typedef struct
+{
+  ShortcutData *sd;
+  file_action_t action;
+} FileDialogData;
 
 /* Reset the game state without changing the memory address */
 void
@@ -19,16 +39,68 @@ game_reset (game_t *game, config_info_t *config)
       hand_init (&game->player_list[i].hand);
       game->player_list[i].tricks_won = 0;
     }
-
-  game_deal (game);
 }
 
-/* Data structure to pass both game and config to the shortcut callback */
-typedef struct
+static void
+on_file_dialog_response (GObject *source_object, GAsyncResult *res,
+                         gpointer user_data)
 {
-  game_t *game;
-  config_info_t *config;
-} ShortcutData;
+  GtkFileDialog *dialog = GTK_FILE_DIALOG (source_object);
+  FileDialogData *fdd = (FileDialogData *)user_data;
+  GFile *file;
+
+  // On récupère le fichier selon l'action
+  if (fdd->action == ACTION_SAVE)
+    file = gtk_file_dialog_save_finish (dialog, res, NULL);
+  else
+    file = gtk_file_dialog_open_finish (dialog, res, NULL);
+
+  if (file)
+    {
+      char *path = g_file_get_path (file);
+
+      if (fdd->action == ACTION_SAVE)
+        {
+          save_to_file (fdd->sd->game, path);
+          g_print ("[INFO] Game saved: %s\n", path);
+        }
+      else
+        {
+          load_from_file (fdd->sd->game, path);
+          // On rafraîchit tout l'affichage après le chargement
+          g_signal_emit_by_name (g_application_get_default (), "bid-made");
+          g_signal_emit_by_name (g_application_get_default (),
+                                 SIGNAL_CARD_PLAYED);
+          g_print ("[INFO] Game loaded: %s\n", path);
+        }
+
+      g_free (path);
+      g_object_unref (file);
+    }
+  g_free (fdd); // On libère la petite structure de transport
+}
+
+static void
+launch_file_dialog (GtkWidget *parent, ShortcutData *sd, file_action_t action)
+{
+  GtkFileDialog *dialog = gtk_file_dialog_new ();
+  FileDialogData *fdd = g_new0 (FileDialogData, 1);
+  fdd->sd = sd;
+  fdd->action = action;
+
+  if (action == ACTION_SAVE)
+    {
+      gtk_file_dialog_set_title (dialog, "Save Game");
+      gtk_file_dialog_save (dialog, GTK_WINDOW (parent), NULL,
+                            on_file_dialog_response, fdd);
+    }
+  else
+    {
+      gtk_file_dialog_set_title (dialog, "Load Game");
+      gtk_file_dialog_open (dialog, GTK_WINDOW (parent), NULL,
+                            on_file_dialog_response, fdd);
+    }
+}
 
 /**
  * @brief Universal callback for all GUI shortcuts.
@@ -54,10 +126,19 @@ on_shortcut_activated (GtkWidget *widget, GVariant *args, gpointer data)
   else if (strcmp (action_id, "new_game") == 0)
     {
       game_reset (sd->game, sd->config);
+      game_deal (sd->game);
+      g_signal_emit_by_name (g_application_get_default (), SIGNAL_CARD_PLAYED);
+      g_signal_emit_by_name (g_application_get_default (), SIGNAL_BID_MADE);
+      if (sd->config->verbose)
+        g_print ("[INFO] New Game started and UI refreshed.\n");
     }
   else if (strcmp (action_id, "save_game") == 0)
     {
-      // TODO: game_save(sd->game);
+      launch_file_dialog (widget, sd, ACTION_SAVE);
+    }
+  else if (strcmp (action_id, "load_game") == 0)
+    {
+      launch_file_dialog (widget, sd, ACTION_LOAD);
     }
   /* Add other cases: load_game, settings, info, undo, redo, pause, hint */
 
