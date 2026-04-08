@@ -184,6 +184,7 @@ main (int argc, char *argv[])
     {
       if (config.gui)
         {
+          config.server_fd = -1;
           ret = launch_gui (&config, game);
         }
       else
@@ -194,6 +195,7 @@ main (int argc, char *argv[])
             }
           else
             {
+              config.server_fd = -1;
               ret = launch_cli (&config, game);
             }
         }
