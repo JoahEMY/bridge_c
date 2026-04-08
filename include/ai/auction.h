@@ -59,8 +59,7 @@
  * BID_PASS is returned as a safe fallback.
  *
  * @param state   Current game state (must be PHASE_BIDDING).
- * @param scores  Cumulative Chicago scores indexed by direction_t [0..3].
- *                Required for sacrifice decisions and AI_AUTO selection.
+ *                Cumulative scores are read from state->ns_score / ew_score.
  * @return        A legal bid_t ready to submit via game_add_bid().
  *
  * @pre  state->phase == PHASE_BIDDING

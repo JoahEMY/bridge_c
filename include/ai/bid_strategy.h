@@ -86,7 +86,6 @@ bid_t bid_strategy_lowest_legal (const game_t *state);
  *
  * @param state   Game state (PHASE_BIDDING).
  * @param eval    Pre-computed hand evaluation for current player.
- * @param scores  Cumulative Chicago scores [0..3] (for sacrifice logic).
  * @return        Bid to submit.
  *
  * @see bid_eval_hand()

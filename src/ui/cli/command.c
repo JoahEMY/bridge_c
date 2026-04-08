@@ -1,4 +1,5 @@
 #include "ui/cli/command.h"
+#include "ai/ai.h"
 #include "core/game.h"
 #include "core/history.h"
 #include "core/save.h"
@@ -296,10 +297,63 @@ cmd_hint (int argc, char **argv, game_t **game, config_info_t *config)
 {
   (void)argc;
   (void)argv;
-  (void)game;
 
   if (config && config->debug)
     fprintf (stdout, "[DEBUG] Executing cmd_hint\n");
+
+  if (game == NULL || *game == NULL)
+    {
+      fprintf (stdout, "No game in progress.\n");
+      return 1;
+    }
+
+  game_t *g = *game;
+
+  if (g->phase == PHASE_FINISHED)
+    {
+      fprintf (stdout, "The game is already finished.\n");
+      return 1;
+    }
+
+  direction_t player = g->current_player;
+
+  /* Temporarily mark current player as AI so the AI functions accept the call
+   */
+  bool saved_is_ai = g->player_list[player].is_ai;
+  g->player_list[player].is_ai = true;
+
+  if (g->phase == PHASE_BIDDING)
+    {
+      bid_t hint = ai_select_bid (g);
+
+      g->player_list[player].is_ai = saved_is_ai;
+
+      if (hint.type == BID_PASS)
+        fprintf (stdout, "[Hint] %s: PASS\n", direction_to_string (player));
+      else if (hint.type == BID_DOUBLE)
+        fprintf (stdout, "[Hint] %s: DOUBLE\n", direction_to_string (player));
+      else if (hint.type == BID_REDOUBLE)
+        fprintf (stdout, "[Hint] %s: REDOUBLE\n",
+                 direction_to_string (player));
+      else
+        fprintf (stdout, "[Hint] %s: %d%s\n", direction_to_string (player),
+                 hint.level, color_to_string (hint.strain));
+    }
+  else /* PHASE_PLAY */
+    {
+      card_t hint = ai_select_card (g);
+
+      g->player_list[player].is_ai = saved_is_ai;
+
+      if (hint.id == -1)
+        fprintf (stdout, "[Hint] No valid card found.\n");
+      else
+        {
+          fprintf (stdout, "[Hint] %s: ", direction_to_string (player));
+          print_card (hint);
+          fprintf (stdout, "\n");
+        }
+    }
 
   return 0;
 }
