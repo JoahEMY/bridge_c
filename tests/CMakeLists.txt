@@ -93,3 +93,13 @@ add_test(NAME test_bidding COMMAND test_bidding)
 add_executable(test_undo_redo test_undo_redo.cpp)
 target_link_libraries(test_undo_redo PRIVATE bridge_core GTest::gtest_main)
 add_test(NAME test_undo_redo COMMAND test_undo_redo)
+
+# Tests for AI module (F29-F37)
+add_executable(test_ai test_ai.cpp)
+target_link_libraries(test_ai
+    bridge_ai
+    bridge_ui_utils
+    bridge_core
+    GTest::gtest_main
+)
+add_test(NAME test_ai COMMAND test_ai)
