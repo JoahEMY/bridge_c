@@ -75,7 +75,7 @@ game_init (game_t *state)
   // Game state defaults
   state->current_player = NORTH;
   state->dealer = NORTH;
-  state->dummy = NORTH;
+  state->dummy = UNKNOWN_DIRECTION;
   state->trump = 0;
   state->vulnerability = VULN_NONE;
   state->phase = PHASE_BIDDING;
@@ -125,6 +125,35 @@ game_new (void)
   return state;
 }
 
+void
+free_undo (game_t *state)
+{
+  game_t *h = state->history;
+  while (h)
+    {
+      game_t *prev = h->history;
+      /* Break links to avoid double-free when chains reference each other */
+      h->history = NULL;
+      h->future = NULL;
+      free (h);
+      h = prev;
+    }
+}
+
+void
+free_redo (game_t *state)
+{
+  game_t *f = state->future;
+  while (f)
+    {
+      game_t *next = f->future;
+      f->history = NULL;
+      f->future = NULL;
+      free (f);
+      f = next;
+    }
+}
+
 /**
  * @brief Free a heap-allocated game
  *
@@ -137,27 +166,10 @@ game_free (game_t *state)
     return;
 
   /* Free the undo (history) chain */
-  game_t *h = state->history;
-  while (h)
-    {
-      game_t *prev = h->history;
-      /* Break links to avoid double-free when chains reference each other */
-      h->history = NULL;
-      h->future = NULL;
-      free (h);
-      h = prev;
-    }
+  free_undo (state);
 
   /* Free the redo (future) chain */
-  game_t *f = state->future;
-  while (f)
-    {
-      game_t *next = f->future;
-      f->history = NULL;
-      f->future = NULL;
-      free (f);
-      f = next;
-    }
+  free_redo (state);
 
   free (state);
 }

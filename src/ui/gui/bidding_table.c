@@ -32,7 +32,7 @@ update_bidding_table (GtkWidget *box, game_t *game, config_info_t *config)
     {
       // 3. On cache simplement la table au lieu de la détruire
       gtk_widget_set_visible (bidding_table_root, FALSE);
-
+      g_signal_emit_by_name (g_application_get_default (), SIGNAL_CARD_PLAYED);
       if (config && config->verbose)
         g_print ("[INFO] Bidding phase done, hiding bidding table.\n");
     }

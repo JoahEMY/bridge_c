@@ -2,7 +2,11 @@
 #include "core/save.h"
 #include "ui/gui/bidding_table.h"
 
-/* Data structure to pass both game and config to the shortcut callback */
+/**
+ * @struct ShortcutData
+ * @brief Context passed to shortcut callbacks to access game state and global
+ * config.
+ */
 typedef struct
 {
   game_t *game;
@@ -16,33 +20,50 @@ typedef enum
   ACTION_LOAD
 } file_action_t;
 
+/**
+ * @struct FileDialogData
+ * @brief Wrapped data for asynchronous file dialog responses.
+ */
 typedef struct
 {
   ShortcutData *sd;
   file_action_t action;
 } FileDialogData;
 
-/* Reset the game state without changing the memory address */
+/**
+ * @brief Resets the game state while maintaining the same memory address for
+ * UI consistency.
+ */
 void
 game_reset (game_t *game, config_info_t *config)
 {
   if (config->verbose)
-    g_print ("[INFO] Resetting game state...\n");
+    g_print ("[INFO] Resetting game state to initial bidding phase...\n");
 
-  // 1. Reset phases and scores
+  /* Reset main game logic counters and phases */
   game->phase = PHASE_BIDDING;
   game->current_player = game->dealer;
   game->bid_count = 0;
   game->played_trick_count = 0;
+  free_undo (game);
+  free_redo (game);
 
-  // 2. Clear hands
+  /* Re-initialize player hands and trick scores */
   for (int i = 0; i < 4; i++)
     {
       hand_init (&game->player_list[i].hand);
       game->player_list[i].tricks_won = 0;
     }
+
+  if (config->debug)
+    g_print ("[DEBUG] Game reset complete: Phase = %d, Dealer = %d\n",
+             game->phase, game->dealer);
 }
 
+/**
+ * @brief Callback for file dialog responses (Load/Save).
+ * Handles file path retrieval and triggers UI refreshes on success.
+ */
 static void
 on_file_dialog_response (GObject *source_object, GAsyncResult *res,
                          gpointer user_data)
@@ -50,38 +71,52 @@ on_file_dialog_response (GObject *source_object, GAsyncResult *res,
   GtkFileDialog *dialog = GTK_FILE_DIALOG (source_object);
   FileDialogData *fdd = (FileDialogData *)user_data;
   GFile *file;
+  GError *error = NULL;
 
-  // On récupère le fichier selon l'action
+  /* Retrieve the file handle from the async operation */
   if (fdd->action == ACTION_SAVE)
-    file = gtk_file_dialog_save_finish (dialog, res, NULL);
+    file = gtk_file_dialog_save_finish (dialog, res, &error);
   else
-    file = gtk_file_dialog_open_finish (dialog, res, NULL);
+    file = gtk_file_dialog_open_finish (dialog, res, &error);
 
-  if (file)
+  if (error)
+    {
+      g_warning ("[DEBUG] File dialog error: %s", error->message);
+      g_error_free (error);
+    }
+  else if (file)
     {
       char *path = g_file_get_path (file);
 
       if (fdd->action == ACTION_SAVE)
         {
-          save_to_file (fdd->sd->game, path);
-          g_print ("[INFO] Game saved: %s\n", path);
+          if (save_to_file (fdd->sd->game, path))
+            if (fdd->sd->config->verbose)
+              g_print ("[INFO] Game successfully saved to: %s\n", path);
         }
       else
         {
-          load_from_file (fdd->sd->game, path);
-          // On rafraîchit tout l'affichage après le chargement
-          g_signal_emit_by_name (g_application_get_default (), "bid-made");
-          g_signal_emit_by_name (g_application_get_default (),
-                                 SIGNAL_CARD_PLAYED);
-          g_print ("[INFO] Game loaded: %s\n", path);
+          if (load_from_file (fdd->sd->game, path))
+            {
+              if (fdd->sd->config->verbose)
+                g_print ("[INFO] Game successfully loaded from: %s\n", path);
+              /* Sync the UI with the newly loaded data */
+              g_signal_emit_by_name (g_application_get_default (), "bid-made");
+              g_signal_emit_by_name (g_application_get_default (),
+                                     SIGNAL_CARD_PLAYED);
+            }
         }
 
       g_free (path);
       g_object_unref (file);
     }
-  g_free (fdd); // On libère la petite structure de transport
+
+  g_free (fdd); /* Cleanup task-specific data */
 }
 
+/**
+ * @brief Instantiates a modern GTK4 file dialog for IO operations.
+ */
 static void
 launch_file_dialog (GtkWidget *parent, ShortcutData *sd, file_action_t action)
 {
@@ -92,18 +127,25 @@ launch_file_dialog (GtkWidget *parent, ShortcutData *sd, file_action_t action)
 
   if (action == ACTION_SAVE)
     {
-      gtk_file_dialog_set_title (dialog, "Save Game");
+      if (sd->config->debug)
+        g_print ("[DEBUG] Launching Save dialog...\n");
+      gtk_file_dialog_set_title (dialog, "Save Bridge Game");
       gtk_file_dialog_save (dialog, GTK_WINDOW (parent), NULL,
                             on_file_dialog_response, fdd);
     }
   else
     {
-      gtk_file_dialog_set_title (dialog, "Load Game");
+      if (sd->config->debug)
+        g_print ("[DEBUG] Launching Load dialog...\n");
+      gtk_file_dialog_set_title (dialog, "Load Bridge Game");
       gtk_file_dialog_open (dialog, GTK_WINDOW (parent), NULL,
                             on_file_dialog_response, fdd);
     }
 }
 
+/**
+ * @brief Handles the user's choice from the exit confirmation alert.
+ */
 static void
 on_quit_dialog_response (GObject *source_object, GAsyncResult *res,
                          gpointer user_data)
@@ -114,46 +156,47 @@ on_quit_dialog_response (GObject *source_object, GAsyncResult *res,
 
   switch (response)
     {
-    case 0: // "Sauvegarder"
-      // On lance le dialogue de sauvegarde que nous avons factorisé plus tôt
+    case 0: /* Save choice */
+      if (sd->config->verbose)
+        g_print ("[INFO] User chose to save before quitting.\n");
       launch_file_dialog (GTK_WIDGET (sd->window), sd, ACTION_SAVE);
       break;
 
-    case 1: // "Quitter sans sauvegarder"
+    case 1: /* Quit anyway */
+      if (sd->config->verbose)
+        g_print ("[INFO] Quitting without saving...\n");
       g_application_quit (G_APPLICATION (g_application_get_default ()));
       break;
 
-    default: // "Annuler" ou fermeture de la boîte
+    default: /* Cancel/Dismiss */
+      if (sd->config->debug)
+        g_print ("[DEBUG] Quit aborted by user.\n");
       break;
     }
 }
+
 /**
- * @brief Universal callback for all GUI shortcuts.
- * @param widget The window where the shortcut was triggered.
- * @param args GVariant containing the action ID string.
- * @param data Pointer to ShortcutData (game + config).
+ * @brief Centralized callback for all keyboard shortcuts.
+ * Dispatches logic based on the action ID string.
  */
 static gboolean
 on_shortcut_activated (GtkWidget *widget, GVariant *args, gpointer data)
 {
   ShortcutData *sd = (ShortcutData *)data;
-  sd->window = widget;
+  sd->window = widget; /* Sync active window context */
   const char *action_id = g_variant_get_string (args, NULL);
 
-  // DEBUG: Trace the raw event for developers
   if (sd->config->debug)
-    g_print ("[DEBUG] Shortcut triggered: GVariant ID '%s'\n", action_id);
+    g_print ("[DEBUG] Shortcut activated: Action ID = '%s'\n", action_id);
 
-  /* Dispatch actions based on the ID string */
   if (strcmp (action_id, "quit") == 0)
     {
-      GtkAlertDialog *alert = gtk_alert_dialog_new (
-          "Voulez-vous sauvegarder avant de quitter ?");
-
+      GtkAlertDialog *alert
+          = gtk_alert_dialog_new ("Do you want to save before quitting?");
       const char *buttons[]
-          = { "Sauvegarder", "Quitter sans sauvegarder", "Annuler", NULL };
-      gtk_alert_dialog_set_buttons (alert, buttons);
+          = { "Save", "Quit without saving", "Cancel", NULL };
 
+      gtk_alert_dialog_set_buttons (alert, buttons);
       gtk_alert_dialog_set_default_button (alert, 0);
       gtk_alert_dialog_set_cancel_button (alert, 2);
 
@@ -164,10 +207,12 @@ on_shortcut_activated (GtkWidget *widget, GVariant *args, gpointer data)
     {
       game_reset (sd->game, sd->config);
       game_deal (sd->game);
+      /* Notify UI to re-render bidding table and cards */
       g_signal_emit_by_name (g_application_get_default (), SIGNAL_CARD_PLAYED);
       g_signal_emit_by_name (g_application_get_default (), SIGNAL_BID_MADE);
+
       if (sd->config->verbose)
-        g_print ("[INFO] New Game started and UI refreshed.\n");
+        g_print ("[INFO] Starting a fresh game. UI updated.\n");
     }
   else if (strcmp (action_id, "save_game") == 0)
     {
@@ -179,44 +224,51 @@ on_shortcut_activated (GtkWidget *widget, GVariant *args, gpointer data)
     }
   else if (strcmp (action_id, "undo") == 0)
     {
-      game_undo (sd->game);
-      g_signal_emit_by_name (g_application_get_default (), SIGNAL_CARD_PLAYED);
-      g_signal_emit_by_name (g_application_get_default (), SIGNAL_BID_MADE);
+      if (game_undo (sd->game))
+        {
+          if (sd->config->verbose)
+            g_print ("[INFO] Undo successful.\n");
+          g_signal_emit_by_name (g_application_get_default (),
+                                 SIGNAL_CARD_PLAYED);
+          g_signal_emit_by_name (g_application_get_default (),
+                                 SIGNAL_BID_MADE);
+        }
     }
   else if (strcmp (action_id, "redo") == 0)
     {
-
-      game_redo (sd->game);
-      g_signal_emit_by_name (g_application_get_default (), SIGNAL_CARD_PLAYED);
-      g_signal_emit_by_name (g_application_get_default (), SIGNAL_BID_MADE);
+      if (game_redo (sd->game))
+        {
+          if (sd->config->verbose)
+            g_print ("[INFO] Redo successful.\n");
+          g_signal_emit_by_name (g_application_get_default (),
+                                 SIGNAL_CARD_PLAYED);
+          g_signal_emit_by_name (g_application_get_default (),
+                                 SIGNAL_BID_MADE);
+        }
     }
-  /* Add other cases: settings, info, pause, hint */
 
-  return TRUE; // Shortcut handled successfully
+  return TRUE; /* Event consumed */
 }
 
 /**
- * @brief Configures all keyboard shortcuts for the main window.
- * @param window The GTK window to attach shortcuts to.
- * @param game Pointer to the game state.
- * @param config Pointer to the software configuration.
+ * @brief Registers and binds keyboard shortcuts to the window controller.
  */
 void
 set_shortcuts (GtkWidget *window, game_t *game, config_info_t *config)
 {
   if (config->verbose)
-    g_print ("[INFO] Registering keyboard shortcuts...\n");
+    g_print ("[INFO] Setting up keyboard shortcuts...\n");
 
-  /* Allocate data on the heap so it survives after this function returns */
+  /* Persistence: Allocate ShortcutData on heap to outlive this setup function
+   */
   ShortcutData *sd = g_new0 (ShortcutData, 1);
   sd->game = game;
   sd->config = config;
 
-  /* Create a shortcut controller for the window */
   GtkEventController *controller = gtk_shortcut_controller_new ();
   gtk_widget_add_controller (window, controller);
 
-  /* Shortcut mapping table */
+  /* Mapping table for cleaner iteration */
   struct
   {
     const char *key;
@@ -230,33 +282,30 @@ set_shortcuts (GtkWidget *window, game_t *game, config_info_t *config)
 
   for (int i = 0; i < 10; i++)
     {
-      /* Parse the accelerator string (e.g. <Control>q) */
       GtkShortcutTrigger *trigger
           = gtk_shortcut_trigger_parse_string (shortcuts[i].key);
 
       if (!trigger)
         {
-          if (config->debug)
-            g_warning ("[DEBUG] Failed to parse shortcut trigger: %s",
-                       shortcuts[i].key);
+          g_warning ("[DEBUG] Critical: Failed to parse accelerator '%s'",
+                     shortcuts[i].key);
           continue;
         }
 
-      /* Create action with callback and data */
+      /* Create action calling our dispatcher with ShortcutData as context */
       GtkShortcutAction *action
           = gtk_callback_action_new (on_shortcut_activated, sd, NULL);
       GtkShortcut *shortcut = gtk_shortcut_new (trigger, action);
 
-      /* Attach the action ID as a GVariant argument */
+      /* Pass action ID as a GVariant string parameter to the callback */
       gtk_shortcut_set_arguments (shortcut,
                                   g_variant_new_string (shortcuts[i].id));
 
-      /* Register the shortcut into the controller */
       gtk_shortcut_controller_add_shortcut (
           GTK_SHORTCUT_CONTROLLER (controller), shortcut);
 
       if (config->debug)
-        g_print ("[DEBUG] Shortcut bound: %s -> %s\n", shortcuts[i].key,
+        g_print ("[DEBUG] Bound shortcut: %-15s -> %s\n", shortcuts[i].key,
                  shortcuts[i].id);
     }
 }
