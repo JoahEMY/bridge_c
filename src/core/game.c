@@ -801,24 +801,23 @@ game_push_state (game_t *state)
   if (!state)
     return;
 
-  /* 1. Nouveau coup = on efface tout le futur (les redo ne sont plus valides)
-   */
+  /* 1. New move: clear the entire future branch (Redo is no longer valid) */
   if (state->future)
     {
       free_future_chain (state->future);
       state->future = NULL;
     }
 
-  /* 2. On alloue le snapshot */
+  /* 2. Allocate the snapshot */
   game_t *snapshot = malloc (sizeof (game_t));
   if (!snapshot)
     return;
 
-  /* 3. Le snapshot prend les données actuelles (y compris state->history) */
+  /* 3. The snapshot takes the current data (including state->history) */
   memcpy (snapshot, state, sizeof (game_t));
-  snapshot->future = NULL; // C'est un souvenir, il n'a pas de futur
+  snapshot->future = NULL; /* It's a memory (snapshot), it has no future */
 
-  /* 4. Le présent pointe vers le snapshot comme étant son passé */
+  /* 4. The current state points to the snapshot as its history (past) */
   state->history = snapshot;
 }
 
@@ -827,18 +826,17 @@ undo_one_step (game_t *state)
 {
   game_t *past = state->history;
 
-  /* 1. On sauvegarde le présent dans la pile du futur */
+  /* 1. Save the current state in the future stack */
   game_t *redo_node = malloc (sizeof (game_t));
   memcpy (redo_node, state, sizeof (game_t));
-  redo_node->future = state->future; // On le relie au reste du futur
-  redo_node->history = NULL;         // Pas d'historique pour un nœud futur
+  redo_node->future = state->future; /* Link it to the existing future */
+  redo_node->history = NULL;         /* No history for a future node */
 
-  /* 2. On écrase le présent avec le passé */
+  /* 2. Overwrite the current state with the previous state */
   memcpy (state, past, sizeof (game_t));
-  state->future
-      = redo_node; // Notre futur est maintenant l'état qu'on vient de quitter
+  state->future = redo_node; /* Our future is now the state we just left */
 
-  /* 3. On libère le nœud passé (puisqu'il est maintenant dans 'state') */
+  /* 3. Free the past node (since it's now in 'state') */
   free (past);
 }
 
@@ -847,17 +845,17 @@ redo_one_step (game_t *state)
 {
   game_t *fut = state->future;
 
-  /* 1. On sauvegarde le présent dans la pile du passé */
+  /* 1. Save the current state in the past stack */
   game_t *undo_node = malloc (sizeof (game_t));
   memcpy (undo_node, state, sizeof (game_t));
-  undo_node->history = state->history; // On le relie au reste du passé
-  undo_node->future = NULL;            // Pas de futur pour un nœud passé
+  undo_node->history = state->history; /* Link it to the existing history */
+  undo_node->future = NULL;            /* No future for a past node */
 
-  /* 2. On écrase le présent avec le futur */
+  /* 2. Overwrite current state with the future state */
   memcpy (state, fut, sizeof (game_t));
-  state->history = undo_node; // Notre passé est l'état qu'on vient de quitter
+  state->history = undo_node; /* Our history is now the state we just left */
 
-  /* 3. On libère le nœud futur (puisqu'il est maintenant dans 'state') */
+  /* 3. Free the future node (since it's now in 'state') */
   free (fut);
 }
 
@@ -867,7 +865,7 @@ game_undo (game_t *state)
   if (!state || !state->history)
     return false;
 
-  /* On recule d'un pas, et on continue tant que c'est une IA */
+  /* Step back one move, and continue as long as it's an AI turn */
   do
     {
       undo_one_step (state);
@@ -883,7 +881,7 @@ game_redo (game_t *state)
   if (!state || !state->future)
     return false;
 
-  /* On avance d'un pas, et on continue tant que c'est une IA */
+  /* Step forward one move, and continue as long as it's an AI turn */
   do
     {
       redo_one_step (state);
