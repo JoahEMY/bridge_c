@@ -1,3 +1,4 @@
+#define _POSIX_C_SOURCE 200809L
 #include "ai/search_config.h"
 #include <time.h>
 
@@ -17,5 +18,8 @@ search_time_exceeded (search_config_t *cfg)
 double
 search_elapsed (const search_config_t *cfg)
 {
-  return (double)(clock () - cfg->start_time) / (double)CLOCKS_PER_SEC;
+  struct timespec now;
+  clock_gettime (CLOCK_MONOTONIC, &now);
+  return (double)(now.tv_sec - cfg->start_time.tv_sec)
+         + (double)(now.tv_nsec - cfg->start_time.tv_nsec) * 1e-9;
 }

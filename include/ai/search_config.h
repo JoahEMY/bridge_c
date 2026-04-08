@@ -13,12 +13,12 @@
 
 typedef struct search_config
 {
-  const ai_config_t *ai; /**< Resolved heuristic (never AI_AUTO). */
-  int max_depth;         /**< Max search depth (F32). */
-  double time_limit;     /**< Thinking time in seconds (F29). */
-  clock_t start_time;    /**< Clock value at search start. */
-  bool time_exceeded;    /**< Set true when budget spent. */
-  bool debug;            /**< Enable debug output. */
+  const ai_config_t *ai;      /**< Resolved heuristic (never AI_AUTO). */
+  int max_depth;              /**< Max search depth (F32). */
+  double time_limit;          /**< Thinking time in seconds (F29). */
+  struct timespec start_time; /**< Wall-clock value at search start. */
+  bool time_exceeded;         /**< Set true when budget spent. */
+  bool debug;                 /**< Enable debug output. */
 } search_config_t;
 
 bool search_time_exceeded (search_config_t *cfg);

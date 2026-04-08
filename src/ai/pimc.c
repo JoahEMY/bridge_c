@@ -61,10 +61,18 @@ best_play_pimc (const ai_view_t *view, search_config_t *cfg, int n_samples)
       done++;
     }
 
+  direction_t dummy_dir = get_partner (view->declarer);
+  bool is_max = (view->current_player == view->declarer
+                 || view->current_player == dummy_dir);
+
   int best = 0;
   for (int i = 1; i < n; i++)
-    if (totals[i] > totals[best])
-      best = i;
+    {
+      bool better
+          = is_max ? (totals[i] > totals[best]) : (totals[i] < totals[best]);
+      if (better)
+        best = i;
+    }
 
   return legal[best];
 }

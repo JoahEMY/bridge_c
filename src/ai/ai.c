@@ -7,6 +7,7 @@
  * reads game_t directly.
  */
 
+#define _POSIX_C_SOURCE 200809L
 #include "ai/ai.h"
 #include "ai/ai_view.h"
 #include "ai/auction.h"
@@ -49,7 +50,7 @@ build_config (const ai_view_t *view, const game_t *state)
   cfg.time_limit = (state->settings.ai_time > 0)
                        ? (double)state->settings.ai_time
                        : AI_DEFAULT_TIME;
-  cfg.start_time = clock ();
+  clock_gettime (CLOCK_MONOTONIC, &cfg.start_time);
   cfg.time_exceeded = false;
   cfg.debug = state->settings.debug;
 
