@@ -1,3 +1,4 @@
+#define _POSIX_C_SOURCE 200809L
 /**
  * @file game.c
  * @brief Implementation of Bridge game logic (F11)
@@ -10,13 +11,15 @@
 #include "core/random.h"
 #include "core/save.h"
 #include "core/sort.h"
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-// ============================================================================
-// Utilities
-// ============================================================================
+/* ============================================================================
+ * Utilities
+ * ============================================================================
+ */
 
 /**
  * @brief Returns the partner of a given player
@@ -45,9 +48,10 @@ get_next_player (direction_t player)
   return (direction_t)((player + 1) % 4);
 }
 
-// ============================================================================
-// Initialization
-// ============================================================================
+/* ============================================================================
+ * Initialization
+ * ============================================================================
+ */
 
 /**
  * @brief Initializes a new Bridge game
@@ -63,16 +67,17 @@ get_next_player (direction_t player)
 void
 game_init (game_t *state)
 {
-  // Initialize all 4 players
+  /* Initialize all 4 players */
   for (int i = 0; i < 4; i++)
     {
       hand_init (&state->player_list[i].hand);
+      hand_init (&state->initial_hands[i]);
       state->player_list[i].placement = (direction_t)i;
       state->player_list[i].is_ai = false;
       state->player_list[i].tricks_won = 0;
     }
 
-  // Game state defaults
+  /* Game state defaults */
   state->current_player = NORTH;
   state->dealer = NORTH;
   state->dummy = UNKNOWN_DIRECTION;
@@ -81,16 +86,16 @@ game_init (game_t *state)
   state->phase = PHASE_BIDDING;
   state->contract_level = 0;
 
-  // Empty current trick (mark cards as invalid)
+  /* Empty current trick (mark cards as invalid) */
   for (int i = 0; i < 4; i++)
     state->current_trick.cards[i].id = -1;
   state->current_trick.leader = NORTH; /* overwritten on first card */
   state->current_trick.winner = NORTH; /* overwritten when trick completes */
 
-  // No completed tricks yet (F25)
+  /* No completed tricks yet (F25) */
   state->played_trick_count = 0;
 
-  // No undo history
+  /* No undo history */
   state->history = NULL;
   state->future = NULL;
 
@@ -98,20 +103,18 @@ game_init (game_t *state)
   state->ns_score = 0;
   state->ew_score = 0;
 
-  // Empty auction (F37)
+  /* Empty auction (F37) */
   state->bid_count = 0;
 
   /* Default settings */
   state->settings.debug = false;
   state->settings.random_seed = 0;
-  state->settings.turns_limit = 100;
   state->settings.ai_time = 5;
   state->settings.ai_mode = AI_EXPECTIMINIMAX;
   state->settings.shuffle_algo[0] = '\0';
   state->settings.ai_expecti_depth = 4;
   state->settings.ai_pimc_samples = 100;
   state->settings.ai_expecti_scoring[0] = '\0';
-  state->settings.blitz = false;
 }
 
 /**
@@ -164,23 +167,38 @@ free_redo (game_t *state)
  * @note Frees history chain recursively when F13 implemented
  */
 void
-game_free (game_t *state)
+game_clear_history (game_t *state)
 {
   if (!state)
     return;
 
   /* Free the undo (history) chain */
+  /* Free the undo (history) chain */
   free_undo (state);
 
   /* Free the redo (future) chain */
   free_redo (state);
+}
 
+/**
+ * @brief Free a heap-allocated game
+ *
+ * @note Frees history chain recursively via game_clear_history
+ */
+void
+game_free (game_t *state)
+{
+  if (!state)
+    return;
+
+  game_clear_history (state);
   free (state);
 }
 
-// ============================================================================
-// Distribution (Fisher-Yates)
-// ============================================================================
+/* ============================================================================
+ * Distribution (Fisher-Yates)
+ * ============================================================================
+ */
 
 /**
  * @brief Distributes 52 cards to 4 players using Fisher-Yates shuffle
@@ -193,7 +211,7 @@ game_free (game_t *state)
 void
 game_deal (game_t *state)
 {
-  // Create full deck (52 cards: 4 suits × 13 values)
+  /* Create full deck (52 cards: 4 suits × 13 values) */
   card_t deck[52];
   int idx = 0;
 
@@ -205,7 +223,7 @@ game_deal (game_t *state)
         }
     }
 
-  // Shuffle deck using Fisher-Yates (F7)
+  /* Shuffle deck using Fisher-Yates (F7) */
   if (state->settings.random_seed == 0)
     {
       state->settings.random_seed = random_init (0);
@@ -218,27 +236,28 @@ game_deal (game_t *state)
     }
   else
     {
-      // Default is fisher-yates
+      /* Default is fisher-yates */
       fisher_yates_shuffle (deck, state->settings.random_seed);
     }
 
-  // Distribute cards to players (13 each, rotating)
+  /* Distribute cards to players (13 each, rotating) */
   for (int i = 0; i < 52; i++)
     {
       direction_t player = (direction_t)(i % 4);
       player_add_card (&state->player_list[player], deck[i]);
     }
 
-  // Snapshot initial hands for F25
+  /* Snapshot initial hands for F25 */
   for (int i = 0; i < 4; i++)
     {
       state->initial_hands[i] = state->player_list[i].hand;
     }
 }
 
-// ============================================================================
-// Move Validation
-// ============================================================================
+/* ============================================================================
+ * Move Validation
+ * ============================================================================
+ */
 
 /**
  * @brief Validates if a move is legal according to Bridge rules
@@ -255,22 +274,22 @@ game_deal (game_t *state)
 bool
 game_is_legal_move (const game_t *state, direction_t player, card_t card)
 {
-  // 0. Must be in play phase
+  /* 0. Must be in play phase */
   if (state->phase != PHASE_PLAY)
     return false;
 
-  // 1. Must be player's turn
+  /* 1. Must be player's turn */
   if (player != state->current_player)
     return false;
 
-  // 2. Must have the card
+  /* 2. Must have the card */
   if (!player_has_card (&state->player_list[player], card))
     return false;
 
-  // 3. Follow suit rule
-  // Find lead card (first card played in trick)
+  /* 3. Follow suit rule
+   * Find lead card (first card played in trick) */
   card_t lead_card;
-  lead_card.id = -1; // Invalid marker
+  lead_card.id = -1; /* Invalid marker */
 
   for (int i = 0; i < 4; i++)
     {
@@ -281,23 +300,24 @@ game_is_legal_move (const game_t *state, direction_t player, card_t card)
         }
     }
 
-  // If first card of trick, always legal
+  /* If first card of trick, always legal */
   if (lead_card.id == -1)
     return true;
 
-  // Must follow suit if possible
+  /* Must follow suit if possible */
   if (card.color != lead_card.color)
     {
-      // Can only play different color if don't have lead color
+      /* Can only play different color if don't have lead color */
       return !player_has_color (&state->player_list[player], lead_card.color);
     }
 
   return true;
 }
 
-// ============================================================================
-// Play a Card
-// ============================================================================
+/* ============================================================================
+ * Play a Card
+ * ============================================================================
+ */
 
 /**
  * @brief Plays a card and updates game state
@@ -310,36 +330,36 @@ game_is_legal_move (const game_t *state, direction_t player, card_t card)
 bool
 game_play_card (game_t *state, direction_t player, card_t card)
 {
-  // 1. Validate move
+  /* 1. Validate move */
   if (!game_is_legal_move (state, player, card))
     return false;
 
-  // 1b. Snapshot state before mutation (F13)
+  /* 1b. Snapshot state before mutation (F13) */
   game_push_state (state);
 
-  // 2. Remove card from hand
+  /* 2. Remove card from hand */
   player_remove_card (&state->player_list[player], card);
 
-  // 3. Count cards already in the trick (one loop does two jobs)
+  /* 3. Count cards already in the trick (one loop does two jobs) */
   int cards_in_trick = 0;
   for (int i = 0; i < 4; i++)
     if (state->current_trick.cards[i].id != -1)
       cards_in_trick++;
 
-  // 4. First card of trick → record leader directly on current_trick (F25)
+  /* 4. First card of trick → record leader directly on current_trick (F25) */
   if (cards_in_trick == 0)
     state->current_trick.leader = player;
 
-  // 5. Add card to trick
+  /* 5. Add card to trick */
   state->current_trick.cards[player] = card;
 
-  // 6. Trick complete when 4th card is played
+  /* 6. Trick complete when 4th card is played */
   if (cards_in_trick == 3)
     {
       direction_t winner = game_trick_winner (state);
       state->player_list[winner].tricks_won++;
 
-      // Copy whole struct then set winner (F25) — no manual card loop
+      /* Copy whole struct then set winner (F25) — no manual card loop */
       if (state->played_trick_count < 13)
         {
           state->played_tricks[state->played_trick_count]
@@ -348,7 +368,7 @@ game_play_card (game_t *state, direction_t player, card_t card)
           state->played_trick_count++;
         }
 
-      // Clear trick for next one
+      /* Clear trick for next one */
       for (int i = 0; i < 4; i++)
         state->current_trick.cards[i].id = -1;
 
@@ -365,9 +385,10 @@ game_play_card (game_t *state, direction_t player, card_t card)
   return true;
 }
 
-// ============================================================================
-// Determine Trick Winner
-// ============================================================================
+/* ============================================================================
+ * Determine Trick Winner
+ * ============================================================================
+ */
 
 /**
  * @brief Determines the winner of the current trick
@@ -381,7 +402,7 @@ game_play_card (game_t *state, direction_t player, card_t card)
 direction_t
 game_trick_winner (const game_t *state)
 {
-  // Leader already recorded in current_trick — no scan needed
+  /* Leader already recorded in current_trick — no scan needed */
   direction_t lead_player = state->current_trick.leader;
 
   card_t winning_card = state->current_trick.cards[lead_player];
@@ -404,9 +425,10 @@ game_trick_winner (const game_t *state)
   return winner;
 }
 
-// ============================================================================
-// Game State
-// ============================================================================
+/* ============================================================================
+ * Game State
+ * ============================================================================
+ */
 
 /**
  * @brief Checks if the game is finished
@@ -618,9 +640,10 @@ game_get_declarer_score (const game_t *state)
   return game_calculate_score (state).declarer_total;
 }
 
-// ============================================================================
-// Setters
-// ============================================================================
+/* ============================================================================
+ * Setters
+ * ============================================================================
+ */
 
 /**
  * @brief Set the trump suit for the current contract
@@ -633,9 +656,10 @@ game_set_trump (game_t *state, color_t trump)
   state->trump = trump;
 }
 
-// ============================================================================
-// Getters
-// ============================================================================
+/* ============================================================================
+ * Getters
+ * ============================================================================
+ */
 
 direction_t
 game_get_current_player (const game_t *state)
@@ -675,9 +699,10 @@ game_get_played_tricks (const game_t *state, int *count)
   return state->played_tricks;
 }
 
-// ============================================================================
-// Bidding Orchestration (F37)
-// ============================================================================
+/* ============================================================================
+ * Bidding Orchestration (F37)
+ * ============================================================================
+ */
 
 /**
  * @brief Submit a bid during the auction phase.
@@ -710,7 +735,7 @@ game_add_bid (game_t *state, bid_t bid)
       return false;
     }
 
-  // Snapshot state before mutation (F13)
+  /* Snapshot state before mutation (F13) */
   game_push_state (state);
 
   state->bids[state->bid_count++] = bid;
@@ -750,29 +775,10 @@ game_get_bids (const game_t *state, int *count)
   return state->bids;
 }
 
-// ============================================================================
-// Hand Helpers
-// ============================================================================
-
-/**
- * @brief Call a function for each card in a hand
- *
- *
- * @note  No allocation — preferred for AI/performance paths and can be used
- * for display with print function
+/* ============================================================================
+ * Undo / Redo (F13)
+ * ============================================================================
  */
-void
-hand_foreach (const hand_t *hand, void (*callback) (card_t))
-{
-  for (int c = CLUB; c <= SPADE; c++)
-    for (int v = TWO; v <= ACE; v++)
-      if (hand->suits[c] & (suit_bitboard_t)(1 << (v - 2)))
-        callback (card_create ((color_t)c, (value_t)v));
-}
-
-// ============================================================================
-// Undo / Redo (F13)
-// ============================================================================
 
 /**
  * @brief Free the entire future (redo) chain from a given node.
@@ -885,3 +891,8 @@ game_redo (game_t *state)
 
   return true;
 }
+
+/* ============================================================================
+ * History Parsing & Simulation (F21)
+ * ============================================================================
+ */
