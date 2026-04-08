@@ -315,7 +315,7 @@ cmd_undo (int argc, char **argv, game_t **game, config_info_t *config)
     }
   for (int i = 0; i < undo_num; i++)
     {
-      if (!game_undo (game))
+      if (!game_undo (*game))
         {
           fprintf (stderr, "ERROR: cannot undo further\n");
           break;
@@ -359,7 +359,7 @@ cmd_redo (int argc, char **argv, game_t **game, config_info_t *config)
     }
   for (int i = 0; i < redo_num; i++)
     {
-      if (!game_redo (game))
+      if (!game_redo (*game))
         {
           fprintf (stderr, "ERROR: cannot redo further\n");
           break;

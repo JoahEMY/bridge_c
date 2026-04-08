@@ -22,16 +22,25 @@ update_bidding_table (GtkWidget *box, game_t *game, config_info_t *config)
   if (game->phase != PHASE_BIDDING)
     {
       if (config && config->verbose)
-        {
-
-          g_print ("[INFO] Bidding phase done. Closing bidding table\n");
-        }
-
+        g_print ("[INFO] Bidding phase done, closing bidding table.\n");
       box = gtk_widget_get_parent (box);
       clear_container (box);
       gtk_overlay_remove_overlay (GTK_OVERLAY (gtk_widget_get_parent (box)),
                                   box);
     }
+}
+
+void
+on_bid_made_signal (gpointer user_data)
+{
+  bid_data_t *data = (bid_data_t *)user_data;
+
+  if (data->config && data->config->verbose)
+    g_print (
+        "[INFO] Signal 'bid-made' reçu. Refresh de la table d'enchères.\n");
+
+  // On appelle ta fonction existante
+  update_bidding_table (data->box, data->game, data->config);
 }
 
 void
@@ -95,13 +104,13 @@ create_bidding_row (game_t *game, int row, GtkWidget *box,
       bid_data->config = config;
       if (!bidding_is_valid (game->bids, game->bid_count, bid))
         {
-          gtk_widget_add_css_class (btn, "bid-button");
-          gtk_widget_add_css_class (btn, "invalid-bid-button");
-          gtk_widget_set_sensitive (btn, FALSE);
           if (config && config->debug)
             {
               g_print ("[DEBUG] Bid %d%s is invalid.\n", row, columns[col]);
             }
+          gtk_widget_add_css_class (btn, "bid-button");
+          gtk_widget_add_css_class (btn, "invalid-bid-button");
+          gtk_widget_set_sensitive (btn, FALSE);
         }
       else
         {
@@ -154,7 +163,7 @@ create_special_bids_row (game_t *game, GtkWidget *box, config_info_t *config)
         {
           if (config && config->debug)
             {
-              g_print ("[DEBUG] %s bid is invalid.\n", labels[i]);
+              g_print ("[DEBUG] Bid %s is invalid.\n", labels[i]);
             }
           gtk_widget_add_css_class (btn, "invalid-bid-button");
         }
@@ -202,6 +211,21 @@ create_bidding_table (game_t *game, config_info_t *config)
 
   GtkWidget *normal_bid_box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_box_append (GTK_BOX (bidding_table), normal_bid_box);
+
+  // Préparation pour le signal
+  bid_data_t *signal_data = g_new0 (bid_data_t, 1);
+  signal_data->game = game;
+  signal_data->config = config;
+  signal_data->box = normal_bid_box;
+
+  // On attache les données au widget pour qu'elles soient libérées avec lui
+  g_object_set_data_full (G_OBJECT (normal_bid_box), "signal-bid-data",
+                          signal_data, g_free);
+
+  // On connecte le signal global de l'application
+  g_signal_connect_swapped (g_application_get_default (), "bid-made",
+                            G_CALLBACK (on_bid_made_signal), signal_data);
+
   update_bidding_table (normal_bid_box, game, config);
 
   return bidding_table;
@@ -213,7 +237,7 @@ set_bidding_table (GtkWidget *overlay, game_t *game, config_info_t *config)
   (void)config;
 
   if (config && config->verbose)
-    g_print ("[INFO] Initialisation de l'interface d'enchères.\n");
+    g_print ("[INFO] Bidding interface initialization.\n");
 
   GtkWidget *bidding_table = create_bidding_table (game, config);
 

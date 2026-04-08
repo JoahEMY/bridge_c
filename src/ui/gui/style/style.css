@@ -53,8 +53,6 @@
     border-radius: 8px;
     padding: 5px 15px;
     margin: 2px 0;
-    /* Pour que les boutons ne mangent pas tout l'espace */
-    justify-content: space-between; 
 }
 
 .bid-button {
@@ -159,7 +157,6 @@
     margin: 2px 0;
     padding: 5px;
     border-radius: 4px;
-    justify-content: center; /* Centrer le label dans la box */
 }
 
 .history-pass { background-color: #23451e; color: white; }

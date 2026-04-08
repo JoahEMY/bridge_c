@@ -1,4 +1,5 @@
 #include "ui/gui/window.h"
+#include "ui/gui/command.h"
 #include "ui/gui/game_area.h"
 #include "ui/gui/info_area.h"
 #include "ui/utils/utils.h"
@@ -46,7 +47,6 @@ activate (GtkApplication *game_app, gpointer activate_data)
   GtkWidget *window = gtk_application_window_new (game_app);
   gtk_window_set_title (GTK_WINDOW (window), "Bridge");
   gtk_window_maximize (GTK_WINDOW (window));
-
   activate_data_t *data = (activate_data_t *)activate_data;
   set_game_grid (GTK_WINDOW (window), data->game, data->config);
 
@@ -74,6 +74,7 @@ activate (GtkApplication *game_app, gpointer activate_data)
     }
   // ------------------------------------------
 
+  set_shortcuts (window, data->game, data->config);
   gtk_window_present (GTK_WINDOW (window));
 }
 
@@ -93,14 +94,12 @@ launch_window (config_info_t *config, game_t *game)
   GtkApplication *game_app
       = gtk_application_new ("com.bridge.test", G_APPLICATION_DEFAULT_FLAGS);
   int status;
-
   activate_data_t *data = g_new0 (activate_data_t, 1);
   data->config = config;
   data->game = game;
 
   g_signal_connect (G_APPLICATION (game_app), "activate",
                     G_CALLBACK (activate), data);
-
   status = g_application_run (G_APPLICATION (game_app), argc, argv);
 
   g_object_unref (game_app);
