@@ -120,14 +120,28 @@ cmd_new (int argc, char **argv, game_t **game, config_info_t *config)
   if (config && config->debug)
     fprintf (stdout, "[DEBUG] Executing cmd_new\n");
 
+  /* Carry scores within a session; reset when a session just ended */
+  int prev_ns = 0, prev_ew = 0;
+  bool session_ended = (config && config->max_games > 0
+                        && config->games_played >= config->max_games);
   if (*game != NULL)
     {
+      if (!session_ended)
+        {
+          prev_ns = (*game)->ns_score;
+          prev_ew = (*game)->ew_score;
+        }
       if (config && config->verbose)
         fprintf (stdout, "[INFO] Freeing previous game session.\n");
       game_free (*game);
     }
 
+  if (session_ended)
+    config->games_played = 0;
+
   *game = game_new ();
+  (*game)->ns_score = prev_ns;
+  (*game)->ew_score = prev_ew;
   apply_config_to_game (*game, config);
   game_deal (*game);
 

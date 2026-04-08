@@ -94,6 +94,10 @@ game_init (game_t *state)
   state->history = NULL;
   state->future = NULL;
 
+  // Cumulative Chicago scores (zeroed only on true first game)
+  state->ns_score = 0;
+  state->ew_score = 0;
+
   // Empty auction (F37)
   state->bid_count = 0;
 

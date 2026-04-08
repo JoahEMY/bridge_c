@@ -474,7 +474,7 @@ launch_cli (config_info_t *config)
 
   char *line;
   int stop = 0;
-  int games_played = 0;
+  config->games_played = 0;
   bool was_finished = false;
 
   game_t *game;
@@ -510,14 +510,7 @@ launch_cli (config_info_t *config)
           if (!was_finished)
             {
               was_finished = true;
-              games_played++;
-              if (config->max_games > 0 && games_played >= config->max_games)
-                {
-                  printf ("\n[INFO] Reached maximum number of games (%d). "
-                          "Exiting...\n",
-                          config->max_games);
-                  break;
-                }
+              config->games_played++;
               printf ("\n[INFO] Game is finished!\n");
               score_result_t s = game_calculate_score (game);
               int ns = game_get_tricks_won (game, NORTH)
@@ -536,7 +529,25 @@ launch_cli (config_info_t *config)
                       direction_to_string (game->declarer), ns, ew);
               printf ("Score %s: %d (total NS: %d  EW: %d)\n", declarer_side,
                       s.declarer_total, game->ns_score, game->ew_score);
-              printf ("Type 'new' to start another.\n");
+
+              if (config->max_games > 0
+                  && config->games_played >= config->max_games)
+                {
+                  printf ("\n=== Session over (%d games) ===\n",
+                          config->max_games);
+                  if (game->ns_score > game->ew_score)
+                    printf ("Winner: NS  (%d vs %d)\n", game->ns_score,
+                            game->ew_score);
+                  else if (game->ew_score > game->ns_score)
+                    printf ("Winner: EW  (%d vs %d)\n", game->ew_score,
+                            game->ns_score);
+                  else
+                    printf ("Tie: NS %d  EW %d\n", game->ns_score,
+                            game->ew_score);
+                  printf ("Type 'new' to start a new session.\n");
+                }
+              else
+                printf ("Type 'new' to start another.\n");
             }
         }
       else

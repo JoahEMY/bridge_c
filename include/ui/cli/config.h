@@ -18,6 +18,7 @@ typedef struct config_info
   unsigned int seed;
   bool open_game;
   int max_games;
+  int games_played; /**< Games completed in the current session. */
   char *ai_player;
   int ai_time;
   int turns_limit;
