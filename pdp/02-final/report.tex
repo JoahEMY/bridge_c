@@ -19,6 +19,7 @@
 \usetikzlibrary{decorations.pathreplacing,calc}  % For brace decorations and coordinate calculations
 \usepackage{colortbl}  % For colored table cells
 \usepackage{float}     % For [H] placement
+\usepackage{longtable} % For multi-page tables
 
 % Colored banners for functional (green) vs non-functional (orange) features
 \newcommand{\funcreq}[1]{%
@@ -53,8 +54,7 @@
 \thispagestyle{empty}
 \newpage
 
-\tableofcontents
-\newpage
+% \tableofcontents (Sommaire supprimé à la demande de l'utilisateur)
 
 %------------------------------------------------------------------------------
 % 1. EXPLICATION DÉTAILLÉE DU SUJET
@@ -610,7 +610,7 @@ La décision a donc été de concevoir une \textbf{Machine à États Finis} (FSM
 \node[anchor=west, font=\tiny] at (4.4, -5.5) {Erreur};
 
 \end{tikzpicture}
-\caption{Machine à états finis (FSM) du parseur de la section \texttt{[game]}. Les transitions sont déclenchées par les tokens lus ligne par ligne. Les états \texttt{EXPECT\_CONTRACT} et \texttt{EXPECT\_OPTIONAL} sont accepteurs.}
+\caption{Machine à états finis (FSM) simplifiée du parseur de la section \texttt{[game]}.}
 \label{fig:parser_fsm}
 \end{figure}
 
@@ -946,18 +946,23 @@ La validation de l'IA combine plusieurs approches :
 
 
 \subsection{Performances et Cas limites}
-% Benchmarks, limites RAM/CPU de l'IA (bitboard speed), memory leaks éventuels.
+
+\paragraph{Efficacité algorithmique}
+L'optimisation par \textit{bitboards} (détaillée en section 2.1) est le moteur de la réactivité de l'IA. Elle permet aux algorithmes ExpectiMinimax et PIMC d'évaluer des dizaines de milliers de positions par seconde. Ce débit est indispensable pour garantir la convergence statistique du PIMC (\texttt{F35}) dans les limites temporelles imposées par l'utilisateur. En situation de temps borné, le moteur privilégie la profondeur de recherche au détriment de l'exhaustivité, illustrant un compromis direct entre performance brute et précision tactique.
+
+\paragraph{Gestion de la mémoire}
+L'approche par clichés (\textit{snapshots}) pour le \textit{Undo/Redo} (\texttt{F13}) privilégie la robustesse sur l'économie mémoire. Avec un état de jeu d'environ 2~Ko, le coût de stockage reste négligeable (quelques centaines de Ko pour une donne complète). Cette stratégie garantit l'intégrité absolue de l'état lors des retours arrière, évitant les effets de bord complexes liés à une journalisation différentielle des actions.
 
 \subsection{Bugs connus et Limitations}
-% La limitation Undo/Redo au chargement est maintenant documentée dans la Fonctionnalité 1 (Section 4.1)
+
+\paragraph{Utilisation du Mersenne Twister}
+L'implémentation du \textit{Mersenne Twister} (MT19937) garantit une distribution statistique de haute qualité mais n'est pas cryptographiquement sûr. Un observateur analysant une séquence de 624 sorties pourrait théoriquement prédire les donnes futures. De plus, la graine limitée à 32 bits ne couvre qu'une fraction des $52!$ permutations possibles.
+
+\paragraph{Persistance de l'historique Undo/Redo}
+Une limitation majeure réside dans la non-persistance de la pile d'annulation. Bien que le format de sauvegarde \texttt{[history]} enregistre la liste des plis joués, il ne sérialise pas l'intégralité des clichés d'états. Par conséquent, après le rechargement d'un fichier (F21), l'utilisateur perd la possibilité d'annuler les coups joués lors de la session précédente. L'implémentation d'un système de rejeu (\textit{replay engine}) permettrait de lever cette contrainte en reconstruisant les états passés à partir de la liste d'actions.
 
 \subsection{Améliorations futures}
 \label{sec:ameliorations}
-
-\paragraph{Optimisation du mécanisme Undo/Redo}
-L'approche actuelle par clichés (\textit{snapshots}) est robuste mais pourrait être optimisée via un enregistrement séquentiel des commandes (\textit{Command Pattern}). Au lieu de sauvegarder l'intégralité de \texttt{game\_t} à chaque tour, le moteur ne stockerait que les paramètres des fonctions critiques (\texttt{game\_deal}, \texttt{game\_play\_card}).
-
-Cette transition offrirait une économie mémoire substantielle et surtout la possibilité de conserver l'historique d'annulation après rechargement d'une partie (F21). Actuellement, la section \texttt{[history]} contient la liste des plis mais n'est pas utilisée pour reconstruire la pile de \textit{Undo}. Un système de rejeu (\textit{replay engine}) permettrait de reconstruire n'importe quel état passé à partir d'une liste d'actions.
 
 \paragraph{Intégration du Double Dummy Solver}
 Le \textit{Double Dummy Solver} (DDS)~\cite{haglund2014} est une bibliothèque open-source en C++ capable de résoudre une donne de Bridge à information parfaite de manière optimale. Pour chaque carte jouable, le solveur détermine le nombre exact de plis que le déclarant peut garantir contre une défense parfaite.
@@ -1001,12 +1006,20 @@ Des outils conversationnels (Gemini, ChatGPT) ont servi à générer certains di
 \section{Liste des 40 besoins}
 \label{appendix:besoins}
 
-\begin{table}[htbp]
-\centering
-\begin{tabular}{|c|p{10cm}|c|}
+\begin{longtable}{|c|p{10cm}|c|}
+\caption{Liste complète des 40 besoins fonctionnels et leur statut.} \label{tab:besoins-complet} \\
 \hline
 \textbf{ID} & \textbf{Description} & \textbf{Statut} \\
 \hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Description} & \textbf{Statut} \\
+\hline
+\endhead
+\hline
+\endfoot
+\hline
+\endlastfoot
 \multicolumn{3}{|l|}{\cellcolor{gray!20}\textbf{Besoins généraux}} \\
 \hline
 F1 & Lancement du programme (options -h, -V, -v, -d) & \checkmark{} Fait \\
@@ -1019,7 +1032,7 @@ F3 & Internationalisation (i18n, anglais/français) & $\sim$ Partiel \\
 \hline
 F4 & Interface en ligne de commande & \checkmark{} Fait \\
 \hline
-F5 & Interface graphique (option -g/--gui) & $\circ$ WIP \\
+F5 & Interface graphique (option -g/--gui) & \checkmark{} Fait \\
 \hline
 F6 & Graine aléatoire (option -s/--seed) & \checkmark{} Fait \\
 \hline
@@ -1029,17 +1042,17 @@ F8 & Mode à jeux ouverts (option -o/--open-game) & \checkmark{} Fait \\
 \hline
 F9 & Nombre maximum de parties (option -m/--max-games) & \checkmark{} Fait \\
 \hline
-F10 & Mode joueur artificiel (option -a/--ai) & $\sim$ Partiel \\
+F10 & Mode joueur artificiel (option -a/--ai) & \checkmark{} Fait \\
 \hline
 \multicolumn{3}{|l|}{\cellcolor{gray!20}\textbf{Gestion du jeu}} \\
 \hline
-F11 & Gestion des règles du jeu & \checkmark{} Fait \\
+F11 & Gestion des règles du jeu (Enchères, Jeu, Score) & \checkmark{} Fait \\
 \hline
 F12 & Gestion des erreurs de l'utilisateur & \checkmark{} Fait \\
 \hline
 F13 & Gestion du undo/redo & \checkmark{} Fait \\
 \hline
-F14 & Gestion des conseils (hint) & $\sim$ Partiel \\
+F14 & Gestion des conseils (hint) & $\circ$ WIP \\
 \hline
 \multicolumn{3}{|l|}{\cellcolor{gray!20}\textbf{Command Line Interface (CLI)}} \\
 \hline
@@ -1053,7 +1066,7 @@ F18 & Historique des commandes tapées & \checkmark{} Fait \\
 \hline
 F19 & Complétion des commandes (Tab) & \checkmark{} Fait \\
 \hline
-F20 & Notation des plis et effacement terminal & $\sim$ Partiel \\
+F20 & Notation des plis et affichage terminal & $\sim$ Partiel \\
 \hline
 \multicolumn{3}{|l|}{\cellcolor{gray!20}\textbf{Format de sauvegarde}} \\
 \hline
@@ -1065,7 +1078,7 @@ F23 & Format des paramètres du jeu [settings] & \checkmark{} Fait \\
 \hline
 F24 & Format de l'état du jeu [game] & \checkmark{} Fait \\
 \hline
-F25 & Format de l'historique [history] & \checkmark{} Fait \\
+F25 & Format de l'historique [history] & $\sim$ Partiel \\
 \hline
 \multicolumn{3}{|l|}{\cellcolor{gray!20}\textbf{Graphical User Interface (GUI)}} \\
 \hline
@@ -1077,23 +1090,23 @@ F28 & Drag'n'Drop des cartes & $\circ$ WIP \\
 \hline
 \multicolumn{3}{|l|}{\cellcolor{gray!20}\textbf{Joueur artificiel}} \\
 \hline
-F29 & Temps de réflexion borné (--ai-time) & $\circ$ WIP \\
+F29 & Temps de réflexion borné (--ai-time) & $\sim$ Partiel \\
 \hline
-F30 & Algorithme ExpectiMinimax & $\circ$ WIP \\
+F30 & Algorithme ExpectiMinimax & \checkmark{} Fait \\
 \hline
-F31 & Fonctions d'évaluation pour ExpectiMinimax & $\circ$ WIP \\
+F31 & Fonctions d'évaluation pour ExpectiMinimax & \checkmark{} Fait \\
 \hline
-F32 & Profondeur de recherche ExpectiMinimax & $\circ$ WIP \\
+F32 & Profondeur de recherche ExpectiMinimax & \checkmark{} Fait \\
 \hline
-F33 & Approfondissement itératif (Iterative Deepening) & $\circ$ WIP \\
+F33 & Approfondissement itératif (Iterative Deepening) & \checkmark{} Fait \\
 \hline
-F34 & Déterminisation simple & $\circ$ WIP \\
+F34 & Déterminisation simple & \checkmark{} Fait \\
 \hline
-F35 & Perfect Information Monte Carlo (PIMC) & $\circ$ WIP \\
+F35 & Perfect Information Monte Carlo (PIMC) & \checkmark{} Fait \\
 \hline
 F36 & Information Set Monte Carlo Tree Search (ISMCTS) & $\circ$ WIP \\
 \hline
-F37 & Gestion des enchères par l'IA & $\circ$ WIP \\
+F37 & Gestion des enchères par l'IA & \checkmark{} Fait \\
 \hline
 \multicolumn{3}{|l|}{\cellcolor{gray!20}\textbf{Jeu en réseau}} \\
 \hline
@@ -1103,10 +1116,7 @@ F39 & Serveur multi-clients et gestion de parties & $\circ$ WIP \\
 \hline
 F40 & Système d'invitations et gestion avancée & $\circ$ WIP \\
 \hline
-\end{tabular}
-\caption{Liste complète des 40 besoins fonctionnels et leur statut de réalisation.}
-\label{tab:besoins-complet}
-\end{table}
+\end{longtable}
 
 
 \end{document}
