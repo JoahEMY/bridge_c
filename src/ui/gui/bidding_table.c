@@ -11,22 +11,30 @@ typedef struct bid_data
 void
 update_bidding_table (GtkWidget *box, game_t *game, config_info_t *config)
 {
-  if (config && config->debug)
-    g_print (
-        "[DEBUG] update_bidding_table: Refreshing UI. Current phase: %d\n",
-        game->phase);
+  // Le 'box' passé ici est le 'normal_bid_box'.
+  // Le conteneur complet (avec le label "Bidding Table") est son parent.
+  GtkWidget *bidding_table_root = gtk_widget_get_parent (box);
 
-  clear_container (box);
-  set_bidding_box (game, box, config);
-  create_special_bids_row (game, box, config);
-  if (game->phase != PHASE_BIDDING)
+  if (game->phase == PHASE_BIDDING)
     {
-      if (config && config->verbose)
-        g_print ("[INFO] Bidding phase done, closing bidding table.\n");
-      box = gtk_widget_get_parent (box);
+      // 1. On s'assure que la table est visible
+      gtk_widget_set_visible (bidding_table_root, TRUE);
+
+      // 2. On rafraîchit le contenu
       clear_container (box);
-      gtk_overlay_remove_overlay (GTK_OVERLAY (gtk_widget_get_parent (box)),
-                                  box);
+      set_bidding_box (game, box, config);
+      create_special_bids_row (game, box, config);
+
+      if (config && config->debug)
+        g_print ("[DEBUG] Bidding table updated and visible.\n");
+    }
+  else
+    {
+      // 3. On cache simplement la table au lieu de la détruire
+      gtk_widget_set_visible (bidding_table_root, FALSE);
+
+      if (config && config->verbose)
+        g_print ("[INFO] Bidding phase done, hiding bidding table.\n");
     }
 }
 

@@ -1,5 +1,6 @@
 #include "ui/gui/command.h"
 #include "core/save.h"
+#include "ui/gui/bidding_table.h"
 
 /* Data structure to pass both game and config to the shortcut callback */
 typedef struct
@@ -184,6 +185,7 @@ on_shortcut_activated (GtkWidget *widget, GVariant *args, gpointer data)
     }
   else if (strcmp (action_id, "redo") == 0)
     {
+
       game_redo (sd->game);
       g_signal_emit_by_name (g_application_get_default (), SIGNAL_CARD_PLAYED);
       g_signal_emit_by_name (g_application_get_default (), SIGNAL_BID_MADE);
