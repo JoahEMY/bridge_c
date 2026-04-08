@@ -41,9 +41,6 @@ add_library(bridge_ai STATIC
     ai/bid_strategy.c
     ai/auction.c
 )
-target_include_directories(bridge_ai PUBLIC
-    ${CMAKE_SOURCE_DIR}/include
-)
 
 target_link_libraries(bridge_ai
     bridge_core
@@ -59,6 +56,10 @@ add_library(bridge_ui_gui STATIC
     ui/gui/network_gui.c
     ui/gui/command.c
 )
+target_include_directories(bridge_ai PUBLIC
+    ${CMAKE_SOURCE_DIR}/include
+)
+
 target_include_directories(bridge_core PUBLIC
     ${CMAKE_SOURCE_DIR}/include
 )

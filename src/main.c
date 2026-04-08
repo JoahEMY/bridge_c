@@ -204,13 +204,6 @@ main (int argc, char *argv[])
       printf ("Network/Server is not implemented yet.\n");
     }
 
-  if (config.settings.ai_mode != AI_EXPECTIMINIMAX
-      || config.settings.ai_expecti_scoring[0] != '\0'
-      || config.settings.ai_pimc_samples > 0)
-    {
-      printf ("Advanced AI features are not implemented yet.\n");
-    }
-
   random_init (config.settings.random_seed);
 
   printf ("Welcome to Bridge. Use -h for help.\n");
