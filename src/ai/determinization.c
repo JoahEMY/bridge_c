@@ -94,8 +94,10 @@ sample_world (const ai_view_t *view)
   /* Shuffle the pool */
   shuffle_cards (pool, n_pool);
 
-  /* Hidden players: everyone except ai and dummy */
-  direction_t hidden[2];
+  /* Hidden players: everyone except ai and dummy.
+   * Normally 2 players, but when dummy is playing (ai == dummy) there are 3.
+   */
+  direction_t hidden[4];
   int n_hidden = 0;
   for (int p = 0; p < 4; p++)
     {

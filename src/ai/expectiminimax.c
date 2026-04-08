@@ -224,22 +224,6 @@ expectiminimax_node_type (const sim_node_t *node, const search_context_t *ctx)
   direction_t current = node->current_player;
   direction_t dummy = get_partner (ctx->declarer);
 
-  /* CHANCE: trick just ended (all cards invalid = fresh trick),
-   * but this is handled by sim_apply_card setting current_player
-   * to the winner. We keep NODE_CHANCE for the boundary where the
-   * current trick is empty and it's the winner's turn to lead. */
-  bool trick_empty = true;
-  for (int p = 0; p < 4; p++)
-    if (node->current_trick.cards[p].id != -1)
-      {
-        trick_empty = false;
-        break;
-      }
-
-  if (trick_empty && (node->tricks_ns + node->tricks_ew) > 0
-      && (node->tricks_ns + node->tricks_ew) < 13)
-    return NODE_CHANCE;
-
   if (current == ctx->declarer || current == dummy)
     return NODE_MAX;
 
