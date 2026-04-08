@@ -12,10 +12,15 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "config.h"
 #include "core/card.h"
+#include "core/game.h"
 #include "core/player.h"
 #include "core/type.h"
-#include "ui/cli/config.h"
+
+// ============================================================================
+// CLI
+// ============================================================================
 
 /** * @brief Global pointers for card suit symbols.
  * These are initialized as ASCII strings ("C", "D", "H", "S")
@@ -105,4 +110,26 @@ int parse_bid (char *str, int *level, color_t *strain, config_info_t *config);
 int tokenize (char *line, char **argv, const char *separator,
               config_info_t *config);
 
-#endif
+// ============================================================================
+// GUI
+// ============================================================================
+
+#define SIGNAL_BID_MADE "bid-made"
+#define SIGNAL_CARD_PLAYED "card-played"
+
+card_t *get_card_list_from_hand (hand_t hand, config_info_t *config);
+
+char *get_suit_full_name (color_t color);
+
+GtkWidget *create_card_from_png (const char *suit, const char *value,
+                                 config_info_t *config);
+
+void clear_container (GtkWidget *container);
+
+// ============================================================================
+// NETWORK
+// ============================================================================
+
+void parse_join_address (const char *input, config_info_t *config);
+
+#endif // UTILS_H

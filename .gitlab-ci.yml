@@ -4,6 +4,7 @@ default:
     - Ombrage
     - Podman
 
+
 stages:
   - lint
   - build
@@ -22,7 +23,7 @@ cache:
 
 # Common deps macro
 .install_deps: &install_deps
-  apt-get update -qq && apt-get install -y -qq cmake libreadline-dev gettext clang-format valgrind
+  apt-get update -qq && apt-get install -y -qq cmake libreadline-dev gettext clang-format valgrind libgtk-4-dev
 
 # ── Lint (clang-format) ───────────────────────────────────────────────────────
 format-check:

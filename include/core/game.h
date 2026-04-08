@@ -72,6 +72,8 @@ typedef played_trick_t trick_t;
  */
 struct game
 {
+  char *name;
+
   /* --- Players & Rotation --- */
   player_t player_list[4];    /**< The four physical players. */
   direction_t current_player; /**< Whose turn it is (bid or play). */
@@ -124,6 +126,8 @@ void game_init (game_t *state);
  */
 game_t *game_new (void);
 
+void free_undo (game_t *state);
+void free_redo (game_t *state);
 /**
  * @brief Free a game created with game_new()
  * @param state Pointer to game to free (can be NULL)
@@ -309,10 +313,10 @@ void game_push_state (game_t *state);
  * Walks back through the history chain, skipping states where
  * current_player is AI, until reaching a human player's turn.
  *
- * @param state  Double pointer to game (updated to previous state).
+ * @param state  pointer to game (updated to previous state).
  * @return true if undo was possible, false otherwise.
  */
-bool game_undo (game_t **state);
+bool game_undo (game_t *state);
 
 /**
  * @brief Redo the last undone move (F13).
@@ -320,9 +324,9 @@ bool game_undo (game_t **state);
  * Walks forward through the future chain, skipping states where
  * current_player is AI, until reaching a human player's turn.
  *
- * @param state  Double pointer to game (updated to next state).
+ * @param state  pointer to game (updated to next state).
  * @return true if redo was possible, false otherwise.
  */
-bool game_redo (game_t **state);
+bool game_redo (game_t *state);
 
 #endif // GAME_H
