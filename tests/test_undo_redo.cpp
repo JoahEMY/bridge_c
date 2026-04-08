@@ -66,7 +66,7 @@ TEST(UndoRedoTest, RedoOnEmptyFutureReturnsFalse) {
 TEST(UndoRedoTest, UndoSinglePlayCard) {
     game_t *g = make_play_game();
 
-    card_t card = card_create(CLUB, ACE); /* NORTH has spades, not clubs */
+    card_t card = card_create(CLUB, ACE);
     /* Give NORTH a club so it can play it */
     player_add_card(&g->player_list[NORTH], card);
 
