@@ -1,6 +1,7 @@
 #define _GNU_SOURCE
 #include "core/game.h"
 #include "core/save.h"
+#include "network/client.h"
 #include "ui/cli/cli.h"
 #include "ui/cli/command.h"
 #include "ui/utils/utils.h"
@@ -110,8 +111,18 @@ execute_command (char *line, game_t **game, config_info_t *config)
           return command_table[i].function (argc, argv, game, config);
         }
     }
-
-  int action_res = handle_game_action (*game, argv[0], config);
+  int action_res;
+  if (config->server_addr != NULL)
+    {
+      /* MODE RÉSEAU : On n'applique pas l'action localement,
+         on l'envoie au serveur ! */
+      action_res = handle_network_action (line, *game, config);
+    }
+  else
+    {
+      /* MODE LOCAL : On garde ton comportement actuel */
+      action_res = handle_game_action (*game, argv[0], config);
+    }
   if (action_res != -1)
     {
       if (config && config->verbose && action_res == 1)

@@ -73,6 +73,7 @@ target_link_libraries(test_shell
     bridge_ui_cli
     bridge_ui_utils
     bridge_core
+    bridge_network
     GTest::gtest_main
     ${GTK4_LIBRARIES}
     readline

@@ -29,6 +29,13 @@ typedef struct client
   int status;
 } client_t;
 
+typedef struct
+{
+  game_t *game;          // L'unique instance du jeu
+  int player_fds[4];     // Les sockets des 4 joueurs (Nord, Sud, Est, Ouest)
+  int players_connected; // Compteur pour savoir quand démarrer
+} bridge_network_t;
+
 /**
  * @brief launch a server with a user defined TCP port.
  * @param config the game config where the port will be extracted

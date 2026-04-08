@@ -161,6 +161,33 @@ net_list_local_servers (config_info_t *config)
 /* --- API Functions --- */
 
 int
+handle_network_action (char *arg, game_t *game, config_info_t *config)
+{
+  int lvl;
+  color_t suit;
+  card_t card;
+
+  if (game->phase == PHASE_BIDDING)
+    {
+
+      if (!strcmp (arg, "P") || !strcmp (arg, "PASS"))
+        return net_send_bid (config->server_fd, (bid_t){ 0, BID_PASS, 0, 0 },
+                             config);
+
+      if (parse_bid (arg, &lvl, &suit, config))
+        return net_send_bid (config->server_fd,
+                             (bid_t){ 0, BID_CALL, lvl, suit }, config);
+    }
+  else if (game->phase == PHASE_PLAY)
+    {
+      if (parse_card (arg, &card, config))
+        return net_play_card (config->server_fd, card, config);
+    }
+
+  return -1; // Commande inconnue
+}
+
+int
 net_ping (int socket, config_info_t *config)
 {
   if (config->debug)

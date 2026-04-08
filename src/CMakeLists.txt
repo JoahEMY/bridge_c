@@ -32,6 +32,11 @@ add_library(bridge_ui_gui STATIC
     ui/gui/command.c
 )
 
+add_library(bridge_network STATIC
+    network/client.c
+    network/server.c
+)
+
 # 1. On définit le dossier include UNE SEULE FOIS, sur la lib de base
 target_include_directories(bridge_core PUBLIC
     ${CMAKE_SOURCE_DIR}/include
@@ -40,24 +45,21 @@ target_include_directories(bridge_core PUBLIC
 # 2. Les autres libs héritent de bridge_core, donc elles ont automatiquement accès à include/
 target_link_libraries(bridge_ui_utils PRIVATE bridge_core PkgConfig::GTK4)
 target_link_libraries(bridge_ui_cli PRIVATE bridge_core)
+target_link_libraries(bridge_network PRIVATE bridge_core)
 target_link_libraries(bridge_ui_gui PRIVATE bridge_core PkgConfig::GTK4)
 
 # 3. On crée l'exécutable
 add_executable(bridge
     main.c
-    ui/cli/shell.c
-    ui/cli/command.c
-    ui/utils/config.c
-    ui/utils/utils.c
-    network/server.c
-    network/client.c
 )
 
 # 4. On le lie. Il hérite automatiquement de include/ via ses dépendances !
 target_link_libraries(bridge PRIVATE
-    bridge_core
     bridge_ui_cli
     bridge_ui_gui
+    bridge_ui_utils
+    bridge_network
+    bridge_core
     ${GTK4_LIBRARIES}
     readline
 )
