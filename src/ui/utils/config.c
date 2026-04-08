@@ -1,4 +1,3 @@
-#define _POSIX_C_SOURCE 200809L
 #include "ui/cli/command.h"
 #include "ui/utils/utils.h"
 #include <stdio.h>
@@ -113,11 +112,11 @@ load_bridgerc (config_info_t *config)
         }
       else if (strcmp (key, "shuffle_algo") == 0)
         {
-          config->shuffle_algo = strdup (value);
+          config->shuffle_algo = g_strdup (value);
         }
       else if (strcmp (key, "ai_mode") == 0)
         {
-          config->ai_mode = strdup (value);
+          config->ai_mode = g_strdup (value);
         }
       else if (strcmp (key, "ai_pimc_samples") == 0)
         {
@@ -125,7 +124,7 @@ load_bridgerc (config_info_t *config)
         }
       else if (strcmp (key, "ai_expecti_scoring") == 0)
         {
-          config->ai_expecti_scoring = strdup (value);
+          config->ai_expecti_scoring = g_strdup (value);
         }
       else if (strcmp (key, "server_port") == 0)
         {

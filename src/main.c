@@ -1,5 +1,3 @@
-#define _POSIX_C_SOURCE 200809L
-
 #include "core/random.h"
 #include "network/client.h"
 #include "network/server.h"
@@ -112,7 +110,7 @@ main (int argc, char *argv[])
               exit (EXIT_FAILURE);
             }
           free (config.ai_player);
-          config.ai_player = strdup (optarg);
+          config.ai_player = g_strdup (optarg);
           break;
         case 't':
           config.ai_time = atoi (optarg);
@@ -122,21 +120,21 @@ main (int argc, char *argv[])
           break;
         case 'x':
           free (config.shuffle_algo);
-          config.shuffle_algo = strdup (optarg);
+          config.shuffle_algo = g_strdup (optarg);
           break;
         case 'g':
           config.gui = true;
           break;
         case 1001:
           free (config.ai_mode);
-          config.ai_mode = strdup (optarg);
+          config.ai_mode = g_strdup (optarg);
           break;
         case 1002:
           config.ai_pimc_samples = atoi (optarg);
           break;
         case 1003:
           free (config.ai_expecti_scoring);
-          config.ai_expecti_scoring = strdup (optarg);
+          config.ai_expecti_scoring = g_strdup (optarg);
           break;
         case 'S':
           config.server_port = atoi (optarg);
