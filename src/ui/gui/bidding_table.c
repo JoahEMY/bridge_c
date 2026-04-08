@@ -25,7 +25,7 @@ update_bidding_table (GtkWidget *box, game_t *game, config_info_t *config)
       set_bidding_box (game, box, config);
       create_special_bids_row (game, box, config);
 
-      if (config && config->debug)
+      if (config && config->settings.debug)
         g_print ("[DEBUG] Bidding table updated and visible.\n");
     }
   else
@@ -70,7 +70,7 @@ on_bid_pressed (GtkGestureClick *gesture, int n_press, double x, double y,
 
   if (game_add_bid (data->game, data->bid))
     {
-      if (data->config->debug)
+      if (data->config->settings.debug)
         g_print ("[DEBUG] Bid accepted by game engine.\n");
       update_bidding_table (data->box, data->game, data->config);
       g_signal_emit_by_name (g_application_get_default (), SIGNAL_BID_MADE);
@@ -112,7 +112,7 @@ create_bidding_row (game_t *game, int row, GtkWidget *box,
       bid_data->config = config;
       if (!bidding_is_valid (game->bids, game->bid_count, bid))
         {
-          if (config && config->debug)
+          if (config && config->settings.debug)
             {
               g_print ("[DEBUG] Bid %d%s is invalid.\n", row, columns[col]);
             }
@@ -169,7 +169,7 @@ create_special_bids_row (game_t *game, GtkWidget *box, config_info_t *config)
       // level et suit ne servent pas pour un PASS
       if (!bidding_is_valid (game->bids, game->bid_count, bid))
         {
-          if (config && config->debug)
+          if (config && config->settings.debug)
             {
               g_print ("[DEBUG] Bid %s is invalid.\n", labels[i]);
             }

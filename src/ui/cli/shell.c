@@ -71,7 +71,7 @@ handle_ai_turns (game_t *g, config_info_t *config)
         }
       else if (g->phase == PHASE_PLAY)
         {
-          if (config && config->debug)
+          if (config && config->settings.debug)
             {
               fprintf (stdout, "[DEBUG] ai_player=%s, dummy=%s, declarer=%s\n",
                        direction_to_string (ai_player),
@@ -88,17 +88,17 @@ handle_ai_turns (game_t *g, config_info_t *config)
           bool saved_is_ai = g->player_list[ai_player].is_ai;
           if (ai_player == g->dummy)
             {
-              if (config && config->debug)
+              if (config && config->settings.debug)
                 fprintf (stdout, "[DEBUG] Setting dummy.is_ai = true\n");
               g->player_list[ai_player].is_ai = true;
             }
 
-          if (config && config->debug)
+          if (config && config->settings.debug)
             fprintf (stdout, "[DEBUG] About to call ai_select_card...\n");
 
           card_t card = ai_select_card (g);
 
-          if (config && config->debug)
+          if (config && config->settings.debug)
             fprintf (stdout, "[DEBUG] ai_select_card returned card.id=%d\n",
                      card.id);
 

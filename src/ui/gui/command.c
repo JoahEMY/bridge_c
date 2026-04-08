@@ -55,7 +55,7 @@ game_reset (game_t *game, config_info_t *config)
       game->player_list[i].tricks_won = 0;
     }
 
-  if (config->debug)
+  if (config->settings.debug)
     g_print ("[DEBUG] Game reset complete: Phase = %d, Dealer = %d\n",
              game->phase, game->dealer);
 }
@@ -127,7 +127,7 @@ launch_file_dialog (GtkWidget *parent, ShortcutData *sd, file_action_t action)
 
   if (action == ACTION_SAVE)
     {
-      if (sd->config->debug)
+      if (sd->config->settings.debug)
         g_print ("[DEBUG] Launching Save dialog...\n");
       gtk_file_dialog_set_title (dialog, "Save Bridge Game");
       gtk_file_dialog_save (dialog, GTK_WINDOW (parent), NULL,
@@ -135,7 +135,7 @@ launch_file_dialog (GtkWidget *parent, ShortcutData *sd, file_action_t action)
     }
   else
     {
-      if (sd->config->debug)
+      if (sd->config->settings.debug)
         g_print ("[DEBUG] Launching Load dialog...\n");
       gtk_file_dialog_set_title (dialog, "Load Bridge Game");
       gtk_file_dialog_open (dialog, GTK_WINDOW (parent), NULL,
@@ -169,7 +169,7 @@ on_quit_dialog_response (GObject *source_object, GAsyncResult *res,
       break;
 
     default: /* Cancel/Dismiss */
-      if (sd->config->debug)
+      if (sd->config->settings.debug)
         g_print ("[DEBUG] Quit aborted by user.\n");
       break;
     }
@@ -186,7 +186,7 @@ on_shortcut_activated (GtkWidget *widget, GVariant *args, gpointer data)
   sd->window = widget; /* Sync active window context */
   const char *action_id = g_variant_get_string (args, NULL);
 
-  if (sd->config->debug)
+  if (sd->config->settings.debug)
     g_print ("[DEBUG] Shortcut activated: Action ID = '%s'\n", action_id);
 
   if (strcmp (action_id, "quit") == 0)
@@ -304,7 +304,7 @@ set_shortcuts (GtkWidget *window, game_t *game, config_info_t *config)
       gtk_shortcut_controller_add_shortcut (
           GTK_SHORTCUT_CONTROLLER (controller), shortcut);
 
-      if (config->debug)
+      if (config->settings.debug)
         g_print ("[DEBUG] Bound shortcut: %-15s -> %s\n", shortcuts[i].key,
                  shortcuts[i].id);
     }

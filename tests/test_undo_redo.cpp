@@ -62,7 +62,6 @@ TEST(UndoRedoTest, RedoOnEmptyFutureReturnsFalse) {
     EXPECT_FALSE(game_redo(g));
     game_free(g);
 }
-}
 
 TEST(UndoRedoTest, UndoSinglePlayCard) {
     game_t *g = make_play_game();

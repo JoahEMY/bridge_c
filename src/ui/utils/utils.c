@@ -502,7 +502,7 @@ parse_join_address (const char *input, config_info_t *config)
       config->server_port = atoi (colon + 1);
     }
 
-  if (config->debug)
+  if (config->settings.debug)
     {
       printf ("[DEBUG] Parsing Join: Addr='%s', Port=%d\n",
               config->server_addr, config->server_port);

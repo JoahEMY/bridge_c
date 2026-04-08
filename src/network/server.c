@@ -28,7 +28,7 @@ shutdown_clients (client_t *clients, int size, config_info_t *config)
     {
       if (clients[i].ID != -1)
         {
-          if (config->debug)
+          if (config->settings.debug)
             printf ("[DEBUG] Closing connection for client ID %d (FD %d)\n",
                     clients[i].ID, clients[i].FD);
           shutdown (clients[i].FD, SHUT_RDWR);
@@ -102,7 +102,7 @@ setup_udp_broadcast (config_info_t *config)
 
   setsockopt (udp_s, SOL_SOCKET, SO_BROADCAST, &bcast, sizeof (bcast));
 
-  if (config->debug)
+  if (config->settings.debug)
     printf ("[DEBUG] UDP Broadcast socket initialized.\n");
 
   return udp_s;
@@ -113,7 +113,7 @@ setup_udp_broadcast (config_info_t *config)
 void
 broadcast_message (game_t *game, const char *msg, config_info_t *config)
 {
-  if (config->debug)
+  if (config->settings.debug)
     printf ("[DEBUG] Broadcasting to all: %s", msg);
 
   for (int i = 0; i < 4; i++)
@@ -183,7 +183,7 @@ send_private_hand (int client_fd, direction_t player_id, game_t *game,
 
   strcat (buffer, "\n");
 
-  if (config->debug)
+  if (config->settings.debug)
     printf ("[DEBUG] Sending bitboard-extracted hand to %s (FD %d): %s",
             direction_to_string (player_id), client_fd, buffer);
 
@@ -288,7 +288,7 @@ handle_client_message (client_t *clients, int client_idx, char *buffer,
         }
     }
 
-  if (config->debug)
+  if (config->settings.debug)
     printf ("[DEBUG] From %d: %s\n", fd, buffer);
 
   // 2. Aiguillage selon le type de message
@@ -415,7 +415,7 @@ send_discovery_broadcast (int udp_s, char *server_name, config_info_t *config)
   sendto (udp_s, udp_msg, strlen (udp_msg) + 1, 0,
           (struct sockaddr *)&broadcast_addr, sizeof (broadcast_addr));
 
-  if (config->debug)
+  if (config->settings.debug)
     printf ("[DEBUG] UDP Discovery broadcast sent: %s\n", udp_msg);
 }
 
