@@ -103,3 +103,13 @@ target_link_libraries(test_ai
     GTest::gtest_main
 )
 add_test(NAME test_ai COMMAND test_ai)
+
+# Advanced integration tests for AI coverage
+add_executable(test_ai_advanced test_ai_advanced.cpp)
+target_link_libraries(test_ai_advanced
+    bridge_ai
+    bridge_ui_utils
+    bridge_core
+    GTest::gtest_main
+)
+add_test(NAME test_ai_advanced COMMAND test_ai_advanced)
