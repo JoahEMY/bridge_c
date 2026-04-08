@@ -7,23 +7,23 @@
  */
 
 #include <gtest/gtest.h>
-#include <time.h>
 #include <string.h>
+#include <time.h>
 
 extern "C" {
 #include "ai/ai.h"
 #include "ai/ai_view.h"
-#include "ai/search_config.h"
+#include "ai/auction.h"
 #include "ai/bid_eval.h"
 #include "ai/bid_strategy.h"
-#include "ai/auction.h"
+#include "ai/determinization.h"
 #include "ai/ismcts.h"
 #include "ai/iterative.h"
 #include "ai/pimc.h"
-#include "ai/determinization.h"
-#include "core/game.h"
-#include "core/card.h"
+#include "ai/search_config.h"
 #include "core/bidding.h"
+#include "core/card.h"
+#include "core/game.h"
 }
 
 /* =========================================================================
@@ -178,8 +178,9 @@ TEST(AIDispatch, SelectCardRandomNoMoves) {
 TEST(AIDispatch, SelectCardDefaultBranch) {
     game_t state;
     setup_minimal_game(&state);
-    state.settings.ai_mode = (ai_mode_t)99; // Invalid mode to hit default branch (Expectimax)
-    
+    state.settings.ai_mode =
+        (ai_mode_t)99;  // Invalid mode to hit default branch (Expectimax)
+
     hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, ACE));
     hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, TWO));
 
@@ -247,7 +248,9 @@ TEST(AISearch, ISMCTSFull) {
 
     hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, ACE));
     hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, TWO));
-    hand_add_card(&state.player_list[WEST].hand, card_create(HEART, ACE)); // Ensure West has cards for simulation
+    hand_add_card(
+        &state.player_list[WEST].hand,
+        card_create(HEART, ACE));  // Ensure West has cards for simulation
 
     ai_view_t view = ai_view_build(&state);
     search_config_t cfg;
@@ -265,7 +268,7 @@ TEST(AISearch, ISMCTSFull) {
 TEST(AISearch, IterativeDeepeningTimeLimit) {
     game_t state;
     setup_minimal_game(&state);
-    state.settings.ai_time = 0; 
+    state.settings.ai_time = 0;
 
     hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, ACE));
     hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, TWO));
@@ -274,9 +277,9 @@ TEST(AISearch, IterativeDeepeningTimeLimit) {
     search_config_t cfg;
     cfg.ai = &ai_table[AI_STRATEGIST];
     cfg.max_depth = 10;
-    cfg.time_limit = 0.000001; 
+    cfg.time_limit = 0.000001;
     clock_gettime(CLOCK_MONOTONIC, &cfg.start_time);
-    cfg.time_exceeded = true; 
+    cfg.time_exceeded = true;
 
     card_t selected = best_play_iterative(&view, &cfg);
     EXPECT_TRUE(selected.id != -1);
@@ -292,12 +295,14 @@ TEST(AIAuction, SelectBidAutoVulnerableAll) {
     state.phase = PHASE_BIDDING;
     state.vulnerability = VULN_ALL;
     state.ns_score = 0;
-    state.ew_score = 100; // NS are losing
-    memset(state.settings.ai_expecti_scoring, 0, sizeof(state.settings.ai_expecti_scoring));
+    state.ew_score = 100;  // NS are losing
+    memset(state.settings.ai_expecti_scoring, 0,
+           sizeof(state.settings.ai_expecti_scoring));
 
     bid_t b = ai_select_bid(&state);
     (void)b;
-    EXPECT_EQ(state.current_player, NORTH); // Verify bidder field was set correctly
+    EXPECT_EQ(state.current_player,
+              NORTH);  // Verify bidder field was set correctly
 }
 
 TEST(AIBidStrategy, OpportunistMajorGame) {
@@ -306,10 +311,14 @@ TEST(AIBidStrategy, OpportunistMajorGame) {
     state.phase = PHASE_BIDDING;
 
     // 14 HCP and 5 Spades
-    hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, ACE));   // 4
-    hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, KING));  // 3
-    hand_add_card(&state.player_list[NORTH].hand, card_create(HEART, ACE));   // 4
-    hand_add_card(&state.player_list[NORTH].hand, card_create(DIAMOND, KING)); // 3
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(SPADE, ACE));  // 4
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(SPADE, KING));  // 3
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(HEART, ACE));  // 4
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(DIAMOND, KING));  // 3
     hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, TWO));
     hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, THREE));
     hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, FOUR));
@@ -331,13 +340,18 @@ TEST(AIBidStrategy, OpportunistNTBid) {
     state.phase = PHASE_BIDDING;
 
     // 16 HCP balanced (4-3-3-3)
-    hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, ACE));   // 4
-    hand_add_card(&state.player_list[NORTH].hand, card_create(HEART, ACE));   // 4
-    hand_add_card(&state.player_list[NORTH].hand, card_create(DIAMOND, ACE)); // 4
-    hand_add_card(&state.player_list[NORTH].hand, card_create(CLUB, QUEEN));  // 2
-    hand_add_card(&state.player_list[NORTH].hand, card_create(CLUB, JACK));   // 1
-    hand_add_card(&state.player_list[NORTH].hand, card_create(CLUB, TEN));    // 1
-    
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(SPADE, ACE));  // 4
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(HEART, ACE));  // 4
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(DIAMOND, ACE));  // 4
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(CLUB, QUEEN));  // 2
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(CLUB, JACK));                                 // 1
+    hand_add_card(&state.player_list[NORTH].hand, card_create(CLUB, TEN));  // 1
+
     // Add 7 small cards to make 13, keeping it balanced (4-3-3-3)
     hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, TWO));
     hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, THREE));
@@ -368,18 +382,23 @@ TEST(AIBidStrategy, StrategistCompeting) {
     state.current_player = NORTH;
 
     // North has 11 HCP (enough for competition) and 5 Spades
-    hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, ACE));   // 4
-    hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, KING));  // 3
-    hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, QUEEN)); // 2
-    hand_add_card(&state.player_list[NORTH].hand, card_create(HEART, JACK));  // 1
-    hand_add_card(&state.player_list[NORTH].hand, card_create(DIAMOND, JACK)); // 1
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(SPADE, ACE));  // 4
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(SPADE, KING));  // 3
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(SPADE, QUEEN));  // 2
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(HEART, JACK));  // 1
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(DIAMOND, JACK));  // 1
     fill_hand(&state.player_list[NORTH].hand, SPADE, 11);
 
     hand_eval_t eval = bid_eval_hand(&state, NORTH);
     bid_t b = bid_strategy_strategist(&state, &eval);
 
     EXPECT_EQ(b.type, BID_CALL);
-    EXPECT_EQ(b.level, 2); // Strategist jumps to contract_level + 1
+    EXPECT_EQ(b.level, 2);  // Strategist jumps to contract_level + 1
 }
 
 TEST(AIBidStrategy, OpportunistOpen1NT) {
@@ -388,22 +407,27 @@ TEST(AIBidStrategy, OpportunistOpen1NT) {
     state.phase = PHASE_BIDDING;
 
     // 16 HCP balanced (4-3-3-2)
-    hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, ACE));   // 4
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(SPADE, ACE));  // 4
     hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, TWO));
     hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, THREE));
     hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, FOUR));
-    
-    hand_add_card(&state.player_list[NORTH].hand, card_create(HEART, ACE));   // 4
+
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(HEART, ACE));  // 4
     hand_add_card(&state.player_list[NORTH].hand, card_create(HEART, TWO));
     hand_add_card(&state.player_list[NORTH].hand, card_create(HEART, THREE));
-    
-    hand_add_card(&state.player_list[NORTH].hand, card_create(DIAMOND, ACE)); // 4
+
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(DIAMOND, ACE));  // 4
     hand_add_card(&state.player_list[NORTH].hand, card_create(DIAMOND, TWO));
     hand_add_card(&state.player_list[NORTH].hand, card_create(DIAMOND, THREE));
-    
-    hand_add_card(&state.player_list[NORTH].hand, card_create(CLUB, KING));    // 3
+
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(CLUB, KING));  // 3
     hand_add_card(&state.player_list[NORTH].hand, card_create(CLUB, TWO));
-    hand_add_card(&state.player_list[NORTH].hand, card_create(CLUB, JACK));   // 1
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(CLUB, JACK));  // 1
     // Total 13 cards, 16 HCP, 4-3-3-3 (wait, 4+3+3+3 = 13. Good).
 
     hand_eval_t eval = bid_eval_hand(&state, NORTH);
@@ -414,7 +438,7 @@ TEST(AIBidStrategy, OpportunistOpen1NT) {
     bid_t b = bid_strategy_opportunist(&state, &eval);
 
     EXPECT_EQ(b.type, BID_CALL);
-    EXPECT_EQ(b.level, 3); // Priority: Game in NT (3NT) over Open 1NT
+    EXPECT_EQ(b.level, 3);  // Priority: Game in NT (3NT) over Open 1NT
     EXPECT_EQ(b.strain, NO_TRUMP);
 }
 
@@ -430,9 +454,11 @@ TEST(AIBidStrategy, StrategistSacrificeCheaper) {
     state.current_player = NORTH;
 
     // North has long Spades, but low HCP.
-    // Astronomically high distribution points to make sacrifice mathematically cheaper
+    // Astronomically high distribution points to make sacrifice mathematically
+    // cheaper
     for (int v = TWO; v <= ACE; v++)
-        hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, (value_t)v));
+        hand_add_card(&state.player_list[NORTH].hand,
+                      card_create(SPADE, (value_t)v));
 
     hand_eval_t eval = bid_eval_hand(&state, NORTH);
     bid_t b = bid_strategy_strategist(&state, &eval);
@@ -452,8 +478,8 @@ TEST(AIBidStrategy, BiddingHelpers) {
 
     // Current contract is 4H
     state.bids[state.bid_count++] = (bid_t){WEST, BID_CALL, 4, HEART};
-    
-    bid_t b2 = bid_strategy_find(&state, 1, SPADE); // 1S is now illegal
+
+    bid_t b2 = bid_strategy_find(&state, 1, SPADE);  // 1S is now illegal
     EXPECT_EQ(b2.type, BID_PASS);
 
     bid_t b3 = bid_strategy_lowest_legal(&state);
@@ -468,13 +494,18 @@ TEST(AIBidStrategy, DefensiveGameNT) {
     state.vulnerability = VULN_NONE;
 
     // 18 HCP balanced with stoppers in ALL suits
-    hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, ACE));   // 4
-    hand_add_card(&state.player_list[NORTH].hand, card_create(HEART, ACE));   // 4
-    hand_add_card(&state.player_list[NORTH].hand, card_create(DIAMOND, ACE)); // 4
-    hand_add_card(&state.player_list[NORTH].hand, card_create(CLUB, ACE));    // 4
-    hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, JACK));  // 1
-    hand_add_card(&state.player_list[NORTH].hand, card_create(HEART, JACK));  // 1
-    
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(SPADE, ACE));  // 4
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(HEART, ACE));  // 4
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(DIAMOND, ACE));                               // 4
+    hand_add_card(&state.player_list[NORTH].hand, card_create(CLUB, ACE));  // 4
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(SPADE, JACK));  // 1
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(HEART, JACK));  // 1
+
     // Fill to 13 cards (making sure it stays balanced)
     hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, TWO));
     hand_add_card(&state.player_list[NORTH].hand, card_create(HEART, TWO));
@@ -504,11 +535,16 @@ TEST(AIBidStrategy, DefensiveMajorGame) {
     state.phase = PHASE_BIDDING;
 
     // 17 HCP and 5 Spades
-    hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, ACE));   // 4
-    hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, KING));  // 3
-    hand_add_card(&state.player_list[NORTH].hand, card_create(HEART, ACE));   // 4
-    hand_add_card(&state.player_list[NORTH].hand, card_create(DIAMOND, ACE)); // 4
-    hand_add_card(&state.player_list[NORTH].hand, card_create(CLUB, JACK));   // 1
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(SPADE, ACE));  // 4
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(SPADE, KING));  // 3
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(HEART, ACE));  // 4
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(DIAMOND, ACE));  // 4
+    hand_add_card(&state.player_list[NORTH].hand,
+                  card_create(CLUB, JACK));  // 1
     hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, TWO));
     hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, THREE));
     hand_add_card(&state.player_list[NORTH].hand, card_create(SPADE, FOUR));
@@ -534,7 +570,8 @@ TEST(AIDeterminization, SampleWorldRespectsKnownVoid) {
 
     // North (AI) has 12 cards, West is known void in Spades
     for (int i = 0; i < 12; i++)
-        hand_add_card(&state.player_list[NORTH].hand, card_create(HEART, (value_t)(i + 2)));
+        hand_add_card(&state.player_list[NORTH].hand,
+                      card_create(HEART, (value_t)(i + 2)));
 
     // Only one card left in pool: Ace of Spades
     card_t sa = card_create(SPADE, ACE);
