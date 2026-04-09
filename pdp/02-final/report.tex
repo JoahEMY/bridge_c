@@ -1,10 +1,11 @@
 % pdflatex -shell-escape report.tex 
 \documentclass[a4paper,11pt]{article}
+\PassOptionsToPackage{svgnames}{xcolor}
 
 %------------------------------------------------------------------------------
 % PACKAGES AND CONFIGURATION
 %------------------------------------------------------------------------------
-\usepackage{pdp} 
+\usepackage{pdp}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[french]{babel}
@@ -78,12 +79,12 @@ Par ailleurs, la technique \textit{Information Set Monte Carlo Tree Search} (ISM
 
 \subsection{Règles du jeu de Bridge}
 
-Afin d'appréhender la complexité algorithmique d'un simulateur, il est nécessaire de définir de manière complète le déroulement standard d'une partie.
+Il est nécessaire de définir de manière complète le déroulement standard d'une partie. Les règles décrites ici correspondent au format \textit{Chicago}, utilisé dans ce projet, qui structure chaque match en quatre donnes consécutives avec une vulnérabilité variant à chaque donne.
 
 \paragraph{Matériel et position initiale}
 Le Bridge oppose quatre joueurs répartis en deux équipes de deux (Nord-Sud et Est-Ouest). Le matériel requis est un jeu standard de 52 cartes, dont les jokers ont été retirés. La force des cartes suit un ordre décroissant immuable : As, Roi, Dame, Valet, 10, jusqu'au 2. 
 
-Lors de la distribution initiale, le donneur répartit uniformément et face cachée 13 cartes par joueur conférant au jeu sa nature asymétrique.
+Lors de la distribution initiale, le donneur répartit uniformément et face cachée 13 cartes par joueur, conférant au jeu sa nature asymétrique : chaque joueur ne connaît que sa propre main, ignorant la répartition des 39 cartes restantes.
 
 \begin{figure}[h]
 \centering
@@ -104,7 +105,7 @@ Lors de la distribution initiale, le donneur répartit uniformément et face cac
 \end{figure}
 
 \paragraph{La phase d'enchères}
-Le donneur initie les enchères. Dans le sens horaire, chaque joueur déclare soit un "Passe", soit une proposition de contrat. Un contrat est défini par un niveau (de 1 à 7) et une dénomination (Trèfle $\clubsuit$, Carreau $\diamondsuit$, Cœur $\heartsuit$, Pique $\spadesuit$, ou Sans-Atout SA). Le niveau indique le nombre de levées, au-delà du seuil de base de six, que l'équipe s'engage à remporter.
+Le donneur initie les enchères. Dans le sens horaire, chaque joueur déclare soit un "Passe", soit une proposition de contrat. Un contrat est défini par un niveau (de 1 à 7) et une dénomination (Trèfle $\clubsuit$, Carreau $\diamondsuit$, Cœur $\heartsuit$, Pique $\spadesuit$, ou Sans-Atout SA). Le niveau indique le nombre de levées, au-delà du seuil de base de six, que l'équipe s'engage à remporter (voir exemple ci-après).
 
 Toute nouvelle enchère doit être supérieure à la précédente, soit par un niveau plus élevé, soit par une dénomination prioritaire à niveau égal (selon l'ordre croissant : $\clubsuit$, $\diamondsuit$, $\heartsuit$, $\spadesuit$, SA)~\cite{sef2018}. Les enchères de "Contre" (X) et "Surcontre" (XX) permettent d'augmenter les pénalités et les primes en cas de désaccord sur la faisabilité du contrat. La phase se termine dès l'instant où trois "Passe" consécutifs sont annoncés. La dernière enchère définit le contrat final. Le joueur de l'équipe victorieuse ayant nommé en premier la couleur du contrat obtient le rôle de "Déclarant".
 
@@ -125,7 +126,7 @@ L'évaluation heuristique des actions repose en général sur deux concepts clas
 \end{enumerate}
 
 \paragraph{Score et vulnérabilité}
-Le score est comptabilisé à l'issue des treize plis. Les points varient selon l'état de vulnérabilité de l'équipe, un paramètre cyclique qui augmente les primes mais aggrave les pénalités de chute. Le calcul se divise en quatre catégories :
+Le score est comptabilisé à l'issue des treize plis. Les points varient selon l'état de vulnérabilité de l'équipe, un état qui évolue selon un cycle prédéfini entre les donnes et qui augmente les primes en cas de succès mais aggrave les pénalités en cas d'échec du contrat (voir ci-dessous). Le calcul se divise en quatre catégories :
 
 \begin{description}[style=unboxed, leftmargin=0pt]
     \item[Points de levées] Obtenus lorsque le contrat est réussi. Les couleurs mineures ($\clubsuit$, $\diamondsuit$) valent 20 points par levée gagnante. Les couleurs majeures ($\heartsuit$, $\spadesuit$) rapportent 30 points. Le contrat Sans-Atout rapporte 40 points pour la première levée, puis 30 points pour les suivantes.
@@ -153,21 +154,21 @@ Pénalités de chute & $-$ & $-$ \\
 \label{tab:score_examples}
 \end{table}
 
-Le format \textit{Chicago}, modélisé dans ce projet, limite le match à un bloc de quatre donnes. Les égalités strictes y restent possibles et sont gérées par le programme sans nécessiter de règles de départage complexes supplémentaires.
+Le format Chicago modélisé dans ce projet limite les égalités strictes : elles restent possibles et sont gérées sans règle de départage supplémentaire.
 
 \subsection{Complexité inhérente du jeu}
 
 L'évaluation de la difficulté informatique du Bridge suppose de chiffrer précisément son espace d'états. Cette notion de "complexité du jeu" (liée à la combinatoire mathématique inhérente) doit être distinguée de la "complexité algorithmique" de l'implémentation logicielle.
 
 \paragraph{Taille statique de l'espace des donnes possibles}
-L'étendue combinatoire initiale dépend des distributions possibles des 52 cartes entre les 4 joueurs. Ce calcul prend la forme d'un coefficient multinomial :
+L'étendue combinatoire initiale dépend du nombre de façons de distribuer 52 cartes distinctes en quatre mains de 13. Le numérateur $52!$ dénombre toutes les permutations des cartes ; chaque $13!$ au dénominateur élimine les réordonnements internes à chaque main, qui ne changent pas sa composition. Ce calcul prend la forme d'un coefficient multinomial :
 \[
  \frac{52!}{13! \times 13! \times 13! \times 13!} = 53\,644\,737\,765\,488\,792\,839\,237\,440\,000 \approx 5{,}36 \times 10^{28} 
 \]
 À des fins d'illustration matérielle, un ordinateur analysant un milliard de donnes par seconde nécessiterait environ $1{,}7 \times 10^{12}$ années pour parcourir l'espace complet. La résolution exhaustive par base de données tabulée (\textit{tablebases} aux échecs) est donc inenvisageable.
 
 \paragraph{Profondeur d'arbre et information asymétrique}
-Le facteur de branchement au premier pli est de treize. Bien que l'obligation de fournir réduise ce nombre par la suite, le jeu de la carte complet engendre un arbre décisionnel comprenant entre $10^{24}$ et $10^{44}$ états terminaux.
+Le facteur de branchement au premier pli est de treize. Bien que l'obligation de fournir (c'est-à-dire jouer la couleur demandée si on en possède) réduise ce nombre par la suite, le jeu de la carte complet engendre un arbre décisionnel comprenant entre $10^{24}$ et $10^{44}$ états terminaux.
 
 L'obstacle principal de la résolution informatisée demeure l'information cachée. Ayant connaissance de treize cartes, le joueur ignore de quelle manière les 39 cartes restantes sont réparties, ce qui implique environ $39! / (13!)^3 \approx 10^{16}$ configurations probables. Résoudre un arbre décisionnel standard face à tant d'inconnues exigerait de déployer la recherche pour chaque distribution supposée. C'est cette asymétrie d'information qui justifie le recours aux approches heuristiques par échantillonnage~\cite{frank1998}, et qui explique l'absence à ce jour de solveur exact pour le Bridge. Toutefois, des outils comme le \textit{Double Dummy Solver} (DDS)~\cite{haglund2014} permettent de résoudre optimalement une donne lorsque toutes les cartes sont visibles, servant de référence pour évaluer la qualité des décisions prises par les agents.
 
@@ -178,13 +179,6 @@ L'obstacle principal de la résolution informatisée demeure l'information cach�
 %------------------------------------------------------------------------------
 \section{Architecture du projet}
 \label{sec:architecture}
-% FEEDBACK PRELIMINAIRE À NE PAS OUBLIER:
-% - A ÉTÉ NOTÉ 1/5 et 2/5 ! TRES INSUFFISANT !
-% - Les schémas doivent être PARFAITEMENT LISIBLES sans erreurs (revoir type de donnée pour la main).
-% - Il MANQUE des descriptions : PRÉSENTATION APPROFONDIE DE CHAQUE BLOC OBLIGATOIRE !
-% - Évoquer la sécurité/vulnérabilité s'il y a lieu.
-% - IL FAUT ABSOLUMENT DETAILLER : Les modules AI, UI et Network.
-% ATTENTES RAPPORT FINAL : découpage en modules, dépendances, principales interfaces.
 
 \subsection{Vue d'ensemble et Dépendances}
 
@@ -434,7 +428,7 @@ Les sous-modules sont organisés par responsabilité :
     \item \textbf{Enchères (\texttt{auction.c}, \texttt{bid\_eval.c}, \texttt{bid\_strategy.c}) :} Logique de sélection d'enchères basée sur l'évaluation de la main.
 \end{itemize}
 
-L'implémentation détaillée des algorithmes est présentée dans la Section~4.2 (Fonctionnalité 2).
+L'implémentation détaillée des algorithmes est présentée dans la Section~3.2 (Bloc Fonctionnel 2).
 
 \subsection{Module UI (Interface Utilisateur)}
 
@@ -541,12 +535,8 @@ Cette séparation entre la couche transport et la couche présentation permet d'
 %------------------------------------------------------------------------------
 \section{Explications approfondies}
 \label{sec:explications}
-% FEEDBACK PRELIMINAIRE À NE PAS OUBLIER:
-% - L'explication de l'intégration de la feature dans l'architecture doit être plus détaillée.
-% - Les tests doivent être plus développés textuellement (expliquer comment on a testé).
-% ATTENTES RAPPORT FINAL : deux fonctionnalités réalisées (détaillez jusqu’au bout).
 
-\subsection{Fonctionnalité 1 : Système de persistance (F21--F25)}
+\subsection{Bloc Fonctionnel 1 : Système de persistance (F21--F25)}
 
 \subsubsection{Fiche d'identité du besoin}
 \begin{itemize}
@@ -558,7 +548,7 @@ Cette séparation entre la couche transport et la couche présentation permet d'
 \end{itemize}
 
 \subsubsection{Explication du besoin et découpage en sous-besoins}
-Le système de persistance permet aux utilisateurs de sauvegarder l'état atomique d'une partie et de la reprendre ultérieurement. La spécification exige formellement un format texte ASCII pur et lisible, capable de résister à la corruption manuelle. 
+Le système de persistance permet aux utilisateurs de sauvegarder l'état atomique d'une partie et de la reprendre ultérieurement. La spécification exige formellement un format texte ASCII pur et lisible, robuste face aux modifications manuelles directes du fichier. 
 Afin de structurer le développement, l'exigence F21 a été segmentée en sous-besoins explicites conformes au cahier des charges initial :
 \begin{itemize}
     \item \textbf{F22 (Gestion des commentaires) :} Le système doit ignorer toute ligne commençant par \texttt{\#} ainsi que les blocs délimités par \texttt{\{} et \texttt{\}}.
@@ -707,7 +697,7 @@ Afin de garantir la stabilité de cette brique particulièrement critique, le co
 
 \subsubsection{Mécanisme d'annulation et rétablissement (Undo/Redo)}
 
-La fonctionnalité F13 exige de pouvoir annuler et rétablir des coups arbitrairement. L'implémentation repose sur une \textbf{liste doublement chaînée de clichés} (\textit{snapshots}) de l'état complet \texttt{game\_t}, via deux pointeurs intégrés à la structure~: \texttt{history} (états passés) et \texttt{future} (états annulés). La Figure~\ref{fig:undo_redo} illustre le mécanisme.
+La fonctionnalité F13 est traitée ici car elle entretient une dépendance fonctionnelle directe avec le système de persistance : le rechargement d'une partie (F21) réinitialise les chaînes d'annulation, ce qui impose une conception coordonnée des deux mécanismes. F13 exige de pouvoir annuler et rétablir des coups arbitrairement. L'implémentation repose sur une \textbf{liste doublement chaînée de clichés} (\textit{snapshots}) de l'état complet \texttt{game\_t}, via deux pointeurs intégrés à la structure~: \texttt{history} (états passés) et \texttt{future} (états annulés). La Figure~\ref{fig:undo_redo} illustre le mécanisme.
 
 \begin{figure}[H]
 \centering
@@ -778,7 +768,7 @@ Chaque snapshot occupe \texttt{sizeof(game\_t)} $\approx$ 7~Ko (dominé par le t
 
 Toutefois, cette approche par clichés présente une \textbf{limitation notable} lors du rechargement d'une partie sauvegardée : bien que le fichier de sauvegarde contienne l'intégralité de l'historique des plis joués dans la section \texttt{[history]}, ces informations ne sont actuellement utilisées qu'à titre documentaire. Lors de l'appel à \texttt{load\_from\_file()}, seul l'état courant est restauré~; les chaînes \texttt{history} et \texttt{future} sont réinitialisées à \texttt{NULL}. L'utilisateur perd donc la capacité d'annuler les coups joués avant la sauvegarde. Cette limitation est discutée dans la Section~\ref{sec:ameliorations} comme piste d'amélioration future via un système de rejeu (\textit{replay engine}).
 
-\subsection{Fonctionnalité 2 : Intelligence Artificielle pour le jeu de la carte (F29--F36)}
+\subsection{Bloc Fonctionnel 2 : Intelligence Artificielle pour le jeu de la carte (F29--F36)}
 
 \subsubsection{Fiche d'identité du besoin}
 \begin{itemize}
@@ -797,7 +787,7 @@ Cette asymétrie d'information interdit l'application directe des algorithmes cl
     \item \textbf{F29 (Temps de réflexion borné) :} L'IA dispose d'un budget temporel configurable (\texttt{--ai-time}).
     \item \textbf{F30 (ExpectiMinimax) :} Algorithme de recherche arborescente avec nœuds de chance.
     \item \textbf{F31 (Fonctions d'évaluation) :} Heuristiques pour évaluer la qualité d'une position.
-    \item \textbf{F32 (Profondeur de recherche) :} Paramètre \texttt{--ai-depth} limitant l'exploration.
+    \item \textbf{F32 (Profondeur de recherche) :} Paramètre \texttt{--ai-expecti-depth} limitant l'exploration.
     \item \textbf{F33 (Approfondissement itératif) :} Recherche progressive pour respecter le budget temps.
     \item \textbf{F34 (Déterminisation simple) :} Génération de mondes possibles à partir de l'information partielle.
     \item \textbf{F35 (PIMC) :} Perfect Information Monte Carlo, variante échantillonnant plusieurs mondes.
@@ -947,7 +937,7 @@ float expectiminimax (const sim_node_t *node, const search_context_t *ctx,
 \label{lst:expectiminimax}
 \end{listing}
 
-L'élagage alpha-beta est appliqué sur les nœuds MAX et MIN, réduisant significativement le nombre de positions évaluées. La profondeur de recherche est configurable via \texttt{--ai-depth} (défaut : 10 demi-coups).
+L'élagage alpha-beta est appliqué sur les nœuds MAX et MIN, réduisant significativement le nombre de positions évaluées. La profondeur de recherche est configurable via \texttt{--ai-expecti-depth} (défaut : 4 demi-coups).
 
 \paragraph{Perfect Information Monte Carlo (F35)}
 PIMC améliore la robustesse des décisions en échantillonnant plusieurs mondes déterminisés. Pour chaque carte jouable, l'algorithme génère $N$ mondes via \texttt{sample\_world()} (défaut : 100), exécute ExpectiMinimax sur chacun, puis calcule le score moyen. La carte avec le meilleur score moyen est retournée. Cette approche statistique lisse les erreurs dues à une distribution adverse particulièrement défavorable et produit des décisions plus robustes en moyenne.
@@ -967,10 +957,10 @@ Le module AI s'interface avec le Core via deux fonctions publiques exposées dan
 \begin{listing}[htbp]
 \begin{minted}[fontsize=\small, frame=lines]{c}
 /* Sélection de carte pendant la phase de jeu */
-card_t ai_select_card (const game_t *state, const int scores[4]);
+card_t ai_select_card (const game_t *state);
 
 /* Sélection d'enchère pendant la phase d'enchères */
-bid_t ai_select_bid (const game_t *state, const int scores[4]);
+bid_t ai_select_bid (const game_t *state);
 \end{minted}
 \caption{Interface publique du module AI (tiré de \texttt{ai.h}).}
 \label{lst:ai_interface}
@@ -988,12 +978,11 @@ Ces fonctions lisent leur configuration depuis \texttt{state->settings} :
 Le flux d'exécution est le suivant : lorsque \texttt{player\_list[current\_player].is\_ai} est vrai, la boucle de jeu (CLI ou GUI) appelle \texttt{ai\_select\_card()}. Cette fonction construit une \texttt{ai\_view\_t} (vue partielle du jeu depuis la perspective de l'IA), puis délègue à l'algorithme configuré (\texttt{best\_play\_expecti()} ou \texttt{best\_play\_pimc()}).
 
 \subsubsection{Stratégie de validation}
-La validation de l'IA combine plusieurs approches :
-\begin{enumerate}
-    \item \textbf{Tests unitaires des composants :} Vérification du mélange Fisher-Yates (uniformité statistique), de la déterminisation (respect des contraintes de chicane), et des fonctions d'évaluation (cohérence des scores).
-    \item \textbf{Tests d'intégration :} Parties complètes IA contre IA pour détecter les crashs, boucles infinies, ou coups illégaux.
-    \item \textbf{Validation qualitative :} Comparaison des décisions IA avec les analyses du Double Dummy Solver sur un corpus de donnes de référence.
-\end{enumerate}
+La validation de l'IA est assurée par deux suites de tests GoogleTest.
+
+\textbf{\texttt{test\_ai.cpp}} couvre les composants de bas niveau : évaluation HCP (A=4, R=3, D=2, V=1) testée valeur par valeur, détection des arrêts (Ax, Rx, Dxx, Vxxx) avec vérification des cas limites, évaluation complète de main (points de distribution, distribution équilibrée, couleur la plus longue), et classification des nœuds de recherche (MAX/MIN/CHANCE).
+
+\textbf{\texttt{test\_ai\_advanced.cpp}} couvre les composants de haut niveau : détection de chicane à partir de l'historique des plis (\texttt{AIViewTest::KnownVoidDetection}, \texttt{ExtensiveHistoryForVoidDetection}), dispatch vers les trois algorithmes via \texttt{ai\_select\_card()} (aléatoire, ExpectiMinimax à profondeur 1, PIMC), et exécution complète des trois moteurs de recherche (\texttt{AISearch::IterativeDeepeningFull}, \texttt{PIMCFull}, \texttt{ISMCTSFull}) qui vérifient qu'une carte légale est retournée sans crash. Le comportement en temps limité est validé par \texttt{AISearch::IterativeDeepeningTimeLimit} : avec un budget de 0 seconde, l'algorithme retourne immédiatement le résultat de la profondeur 1 sans boucle infinie.
 
 
 %------------------------------------------------------------------------------
@@ -1014,7 +1003,7 @@ La validation de l'IA combine plusieurs approches :
 L'optimisation par \textit{bitboards} (détaillée en section 2.1) est le moteur de la réactivité de l'IA. Elle permet aux algorithmes ExpectiMinimax et PIMC d'évaluer des dizaines de milliers de positions par seconde. Ce débit est indispensable pour garantir la convergence statistique du PIMC (\texttt{F35}) dans les limites temporelles imposées par l'utilisateur. En situation de temps borné, le moteur privilégie la profondeur de recherche au détriment de l'exhaustivité, illustrant un compromis direct entre performance brute et précision tactique.
 
 \paragraph{Gestion de la mémoire}
-L'approche par clichés (\textit{snapshots}) pour le \textit{Undo/Redo} (\texttt{F13}) privilégie la robustesse sur l'économie mémoire. Avec un état de jeu d'environ 2~Ko, le coût de stockage reste négligeable (quelques centaines de Ko pour une donne complète). Cette stratégie garantit l'intégrité absolue de l'état lors des retours arrière, évitant les effets de bord complexes liés à une journalisation différentielle des actions.
+L'approche par clichés (\textit{snapshots}) pour le \textit{Undo/Redo} (\texttt{F13}) privilégie la robustesse sur l'économie mémoire. Avec un état de jeu d'environ 7~Ko, le coût de stockage reste négligeable (quelques centaines de Ko pour une donne complète). Cette stratégie garantit l'intégrité absolue de l'état lors des retours arrière, évitant les effets de bord complexes liés à une journalisation différentielle des actions.
 
 \subsection{Bugs connus et Limitations}
 
@@ -1089,7 +1078,7 @@ F1 & Lancement du programme (options -h, -V, -v, -d) & \checkmark{} Fait \\
 \hline
 F2 & Fichier de configuration (.bridgerc, format INI) & \checkmark{} Fait \\
 \hline
-F3 & Internationalisation (i18n, anglais/français) & $\sim$ Partiel \\
+F3 & Internationalisation (i18n, anglais/français) & \checkmark{} Fait \\
 \hline
 \multicolumn{3}{|l|}{\cellcolor{gray!20}\textbf{Options au lancement}} \\
 \hline
@@ -1115,7 +1104,7 @@ F12 & Gestion des erreurs de l'utilisateur & \checkmark{} Fait \\
 \hline
 F13 & Gestion du undo/redo & \checkmark{} Fait \\
 \hline
-F14 & Gestion des conseils (hint) & $\circ$ WIP \\
+F14 & Gestion des conseils (hint) & \checkmark{} Fait \\
 \hline
 \multicolumn{3}{|l|}{\cellcolor{gray!20}\textbf{Command Line Interface (CLI)}} \\
 \hline
@@ -1147,13 +1136,13 @@ F25 & Format de l'historique [history] & $\sim$ Partiel \\
 \hline
 F26 & Menus de l'application (File, Game) & $\circ$ WIP \\
 \hline
-F27 & Raccourcis clavier & $\circ$ WIP \\
+F27 & Raccourcis clavier & \checkmark{} Fait \\
 \hline
 F28 & Drag'n'Drop des cartes & $\circ$ WIP \\
 \hline
 \multicolumn{3}{|l|}{\cellcolor{gray!20}\textbf{Joueur artificiel}} \\
 \hline
-F29 & Temps de réflexion borné (--ai-time) & $\sim$ Partiel \\
+F29 & Temps de réflexion borné (--ai-time) & \checkmark{} Fait \\
 \hline
 F30 & Algorithme ExpectiMinimax & \checkmark{} Fait \\
 \hline
@@ -1173,9 +1162,9 @@ F37 & Gestion des enchères par l'IA & \checkmark{} Fait \\
 \hline
 \multicolumn{3}{|l|}{\cellcolor{gray!20}\textbf{Jeu en réseau}} \\
 \hline
-F38 & Découverte de serveurs et connexion client-serveur & $\circ$ WIP \\
+F38 & Découverte de serveurs et connexion client-serveur & \checkmark{} Fait \\
 \hline
-F39 & Serveur multi-clients et gestion de parties & $\circ$ WIP \\
+F39 & Serveur multi-clients et gestion de parties & \checkmark{} Fait \\
 \hline
 F40 & Système d'invitations et gestion avancée & $\circ$ WIP \\
 \hline
