@@ -41,7 +41,7 @@ game_reset (game_t *game, config_info_t *config)
     g_print ("[INFO] Resetting game state to initial bidding phase...\n");
 
   /* Reset main game logic counters and phases */
-  game->phase = PHASE_BIDDING;
+  set_game_phase (game, PHASE_BIDDING);
   game->current_player = game->dealer;
   game->bid_count = 0;
   game->played_trick_count = 0;

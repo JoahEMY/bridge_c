@@ -31,7 +31,6 @@ void
 cli_on_bid_received (direction_t player, bid_t bid, game_t *game)
 {
   // On utilise ta fonction direction_to_string
-  printf ("cli_on_bid_received bid : %d", bid.type);
   if (game_add_bid (game, bid))
     {
       printf ("[NET] %s bid %d %s\n",

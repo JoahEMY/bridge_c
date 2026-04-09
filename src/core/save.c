@@ -968,11 +968,11 @@ parse_game_line (game_t *state, const char *line, parse_game_ctx_t *ctx,
 
       const char *phase_str = line + 7;
       if (strcmp (phase_str, "bidding") == 0)
-        state->phase = PHASE_BIDDING;
+        set_game_phase (state, PHASE_BIDDING);
       else if (strcmp (phase_str, "playing") == 0)
-        state->phase = PHASE_PLAY;
+        set_game_phase (state, PHASE_PLAY);
       else if (strcmp (phase_str, "finished") == 0)
-        state->phase = PHASE_FINISHED;
+        set_game_phase (state, PHASE_FINISHED);
       else
         {
           fprintf (stderr, "Line %d: Invalid Phase '%s'\n", line_num,

@@ -60,126 +60,133 @@ net_join_server (char *host_ip, uint16_t port, net_events_t *events,
   return 0;
 }
 
+/**
+ * @brief Traite un message unique reçu du serveur.
+ * Cette fonction aide à garder net_process_incoming propre.
+ */
+static void
+handle_single_message (char *line, game_t *game, net_events_t *events,
+                       config_info_t *config)
+{
+  char cmd[32];
+  if (sscanf (line, "%31s", cmd) < 1)
+    return;
+
+  if (config->debug)
+    {
+      printf ("[DEBUG-CLI] Processing: %s\n", line);
+    }
+  if (strcmp (cmd, "WELCOME") == 0)
+    {
+      int me;
+      sscanf (line, "WELCOME %d", &me);
+      game->me_absolute = (direction_t)me;
+      printf ("Je suis le joueur : %s\n",
+              direction_to_string (game->me_absolute));
+    }
+  else if (strcmp (cmd, "GAME_START") == 0)
+    {
+      if (events->on_message)
+        events->on_message ("Le jeu commence !");
+    }
+  else if (strcmp (cmd, "UPDATE_PLAY") == 0)
+    {
+      int player_idx, val, color;
+      sscanf (line, "%*s %d %d %d", &player_idx, &val, &color);
+      if (config->debug)
+        {
+          printf ("[DEBUG] Sending '%s' to server\n", line);
+        }
+
+      card_t played_card = card_create (color, val);
+
+      if (events->on_card_played)
+        events->on_card_played ((direction_t)player_idx, played_card, game);
+    }
+  else if (strncmp (cmd, "UPDATE_BID", 10) == 0)
+    {
+      int p_idx, lvl = 0, str = 0;
+      bid_type_t type = (strstr (cmd, "_PASS"))       ? BID_PASS
+                        : (strstr (cmd, "_DOUBLE"))   ? BID_DOUBLE
+                        : (strstr (cmd, "_REDOUBLE")) ? BID_REDOUBLE
+                                                      : BID_CALL;
+
+      sscanf (line, "%*s %d %d %d", &p_idx, &lvl, &str);
+      bid_t new_bid = { (direction_t)p_idx, type, lvl, (color_t)str };
+      if (events->on_bid_received)
+        events->on_bid_received ((direction_t)p_idx, new_bid, game);
+    }
+  else if (strcmp (cmd, "FINAL_CONTRACT") == 0)
+    {
+      int decl, lvl, trump;
+      sscanf (line, "FINAL_CONTRACT %d %d %d", &decl, &lvl, &trump);
+      game->declarer = (direction_t)decl;
+      game->contract_level = lvl;
+      game->trump = (color_t)trump;
+      game->phase = PHASE_PLAY; // Transition locale
+      if (events->on_message)
+        {
+          char buf[64];
+          snprintf (buf, sizeof (buf), "Contract : %d %s  by %s. %s start",
+                    lvl, color_to_string (trump),
+                    direction_to_string (
+                        get_relative_position (decl, game->me_absolute)),
+                    direction_to_string (get_relative_position (
+                        game->current_player, game->me_absolute)));
+          events->on_message (buf);
+        }
+    }
+  else if (strcmp (cmd, "UPDATE_DUMMY") == 0)
+    {
+      int dummy_idx;
+      sscanf (line, "UPDATE_DUMMY %d", &dummy_idx);
+      game->dummy = (direction_t)dummy_idx;
+
+      char *ptr = line;
+      for (int i = 0; i < 2; i++)
+        ptr = strchr (ptr, ' ') + 1; // Saute "UPDATE_DUMMY" et l'index
+
+      int v, c, n;
+      while (sscanf (ptr, "%d %d%n", &v, &c, &n) == 2)
+        {
+          hand_add_card (&game->player_list[dummy_idx].hand,
+                         card_create (c, v));
+          ptr += n;
+        }
+    }
+  else if (strcmp (cmd, "HAND_DATA") == 0)
+    {
+      hand_t h;
+      hand_init (&h);
+      int v, c, n;
+      char *ptr = line + 9;
+      while (sscanf (ptr, "%d %d%n", &v, &c, &n) == 2)
+        {
+          hand_add_card (&h, card_create (c, v));
+          ptr += n;
+        }
+      game->player_list[game->me_absolute].hand = h;
+      if (events->on_hand_received)
+        events->on_hand_received (h, game);
+    }
+}
+
 int
 net_process_incoming (int fd, game_t *game, net_events_t *events,
                       config_info_t *config)
 {
-  char buffer[1024];
-  int valrecv = recv (fd, buffer, sizeof (buffer) - 1, 0);
-  if (valrecv <= 0)
+  char buffer[2048];
+  int n = recv (fd, buffer, sizeof (buffer) - 1, 0);
+  if (n <= 0)
     return -1;
-  buffer[valrecv] = '\0';
-  direction_t me_absolute;
-  if (valrecv <= 0)
+  buffer[n] = '\0';
+
+  // strtok utilise un pointeur interne statique
+  char *line = strtok (buffer, "\n");
+  while (line != NULL)
     {
-      if (config && config->verbose)
-        printf ("[INFO] Server disconnected or error.\n");
-      return -1; // Trigger a disconnect sequence in your main loop
-    }
-
-  if (config && config->debug)
-    printf ("[DEBUG-CLI] Received from server: %s", buffer);
-
-  // Buffer can contain multiple messages separated by \n.
-  // Let's parse the first one for simplicity here:
-  char cmd[32];
-  if (sscanf (buffer, "%31s", cmd) >= 1)
-    {
-      if (strncmp (buffer, "WELCOME", 7) == 0)
-        {
-          sscanf (buffer, "WELCOME %d", &me_absolute);
-          printf ("Je suis le joueur absolu : %s\n",
-                  direction_to_string (me_absolute));
-          game->me_absolute = me_absolute;
-        }
-      if (strcmp (cmd, "GAME_START") == 0)
-        {
-          char msg[128];
-          snprintf (msg, sizeof (msg), "Game started! %s is the first player.",
-                    direction_to_string (get_relative_position (
-                        game->current_player, game->me_absolute)));
-          if (events->on_message)
-            events->on_message (msg);
-        }
-      else if (strcmp (cmd, "UPDATE_PLAY") == 0)
-        {
-          int player_idx, val, color;
-          sscanf (buffer, "%*s %d %d %d", &player_idx, &val, &color);
-          if (config->debug)
-            {
-              printf ("[DEBUG] Sending '%s' to server\n", buffer);
-            }
-
-          card_t played_card = card_create (color, val);
-
-          if (events->on_card_played)
-            events->on_card_played ((direction_t)player_idx, played_card,
-                                    game);
-        }
-      else if (strncmp (cmd, "UPDATE_BID", 10) == 0)
-        {
-          int player_idx, lvl = 0, strain = 0;
-          bid_type_t type = BID_CALL; // Par défaut
-
-          // 1. On détermine le type en regardant le nom de la commande
-          if (strstr (cmd, "_PASS"))
-            type = BID_PASS;
-          else if (strstr (cmd, "_DOUBLE"))
-            type = BID_DOUBLE;
-          else if (strstr (cmd, "_REDOUBLE"))
-            type = BID_REDOUBLE;
-          else
-            type = BID_CALL;
-
-          // 2. On extrait les données numériques
-          // Le %*s saute "UPDATE_BID_XXX"
-          sscanf (buffer, "%*s %d %d %d", &player_idx, &lvl, &strain);
-
-          if (config->debug)
-            {
-              printf ("[DEBUG] Bid received: Player %d, Type %d, Lvl %d\n",
-                      player_idx, type, lvl);
-            }
-
-          // 3. On utilise le TYPE détecté au lieu de BID_CALL
-          bid_t new_bid
-              = { (direction_t)player_idx, type, lvl, (color_t)strain };
-
-          if (events->on_bid_received)
-            events->on_bid_received ((direction_t)player_idx, new_bid, game);
-        }
-      else if (strncmp (buffer, "HAND_DATA", 9) == 0)
-        {
-          hand_t new_hand;
-          hand_init (&new_hand);
-
-          // On parse les paires "valeur couleur"
-          char *ptr = buffer + 10; // On saute "HAND_DATA "
-          int val, col;
-          // On utilise sscanf dans une boucle pour lire les 13 cartes
-          int offset = 0;
-          int read_count = 0;
-          while (sscanf (ptr + offset, "%d %d%n", &val, &col, &valrecv) == 2)
-            {
-              hand_add_card (&new_hand, card_create (col, val));
-              offset += valrecv;
-              read_count++;
-            }
-
-          if (config->debug)
-            printf ("[DEBUG-CLI] %d cards parsed.\n", read_count);
-
-          // ON MET À JOUR LE JEU LOCAL
-          // Note : Il faudra que le serveur dise au client quelle est sa
-          // position (N, S, E, O) Pour l'instant on suppose que le client
-          // est NORTH par défaut pour tester
-          game->player_list[NORTH].hand = new_hand;
-
-          if (events->on_hand_received)
-            {
-              events->on_hand_received (new_hand, game);
-            }
-        }
+      handle_single_message (line, game, events, config);
+      line = strtok (NULL, "\n");
     }
   return 1;
 }

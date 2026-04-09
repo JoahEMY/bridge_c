@@ -122,6 +122,68 @@ table_broadcast (bridge_table_t *table, const char *msg, config_info_t *config)
     }
 }
 
+void
+broadcast_final_contract (bridge_table_t *table)
+{
+  // On récupère les infos dans table->game
+  int level = table->game->contract_level;
+  int strain = table->game->trump;
+  int declarer = table->game->declarer;
+
+  char msg[128];
+  // Format : "FINAL_CONTRACT <joueur_idx> <niveau> <couleur>"
+  snprintf (msg, sizeof (msg), "FINAL_CONTRACT %d %d %d\n", declarer, level,
+            strain);
+
+  table_broadcast (table, msg, NULL);
+}
+
+void
+broadcast_dummy_hand (bridge_table_t *table)
+{
+  hand_t dummy_hand = table->game->player_list[table->game->dummy].hand;
+
+  // On réutilise ta logique de net_send_hand mais pour un broadcast
+  char buffer[512];
+  int offset = snprintf (buffer, sizeof (buffer), "UPDATE_DUMMY %d",
+                         table->game->dummy);
+
+  for (int c = 0; c < 4; c++)
+    {
+      for (int v = 2; v <= 14; v++)
+        {
+          if (dummy_hand.suits[c] & card_to_bit (v))
+            {
+              offset += snprintf (buffer + offset, sizeof (buffer) - offset,
+                                  " %d %d", v, c);
+            }
+        }
+    }
+  strcat (buffer, "\n");
+  table_broadcast (table, buffer, NULL);
+}
+
+void
+on_phase_changed_broadcast (game_phase_t old, game_phase_t new, void *data)
+{
+  bridge_table_t *table = (bridge_table_t *)data;
+
+  // Transition précise : de BIDDING vers PLAY
+  if (old == PHASE_BIDDING && new == PHASE_PLAY)
+    {
+      // C'est le moment idéal pour :
+      // 1. Envoyer le contrat final à tout le monde
+      broadcast_final_contract (table);
+
+      // 2. Révéler la main du mort
+      broadcast_dummy_hand (table);
+    }
+  if (new == PHASE_FINISHED)
+    {
+      table_broadcast (table, "GAME_OVER\n", NULL);
+    }
+}
+
 /* ---  Sub-Handler : Dealing Phase ---*/
 void
 net_send_hand (int client_fd, hand_t hand, config_info_t *config)
@@ -205,39 +267,37 @@ server_handle_player_action (bridge_table_t *table, int player_idx, char *msg,
   game_t *game = table->game;
   int fd = table->player_fds[player_idx];
 
-  // 1. Vérification commune : est-ce son tour ?
   if (player_idx != game->current_player)
     {
       send (fd, "ERROR_NOT_YOUR_TURN\n", 20, 0);
       return;
     }
 
-  // 2. Parsing unique via un switch ou une série de if/else propre
   char cmd[32];
-  int val1 = 0, val2 = 0;
-  sscanf (msg, "%31s %d %d", cmd, &val1, &val2);
+  int v1 = 0, v2 = 0;
+  sscanf (msg, "%31s %d %d", cmd, &v1, &v2);
+
+  // On prépare le message de broadcast AVANT de changer la phase
+  char broadcast_msg[256];
+  snprintf (broadcast_msg, sizeof (broadcast_msg), "UPDATE_%s %d %d %d\n", cmd,
+            player_idx, v1, v2);
 
   bool success = false;
-
-  // 3. Aiguillage selon la phase du jeu
   if (game->phase == PHASE_BIDDING && strncmp (cmd, "BID_", 4) == 0)
     {
-      success = process_bidding (game, player_idx, cmd, val1, val2, config);
+      success = process_bidding (game, player_idx, cmd, v1, v2, config);
     }
   else if (game->phase == PHASE_PLAY && strcmp (cmd, "PLAY") == 0)
     {
-      success = process_play (game, player_idx, val1, val2, config);
+      success = process_play (game, player_idx, v1, v2, config);
     }
 
-  // 4. Notification commune en cas de succès
   if (success)
     {
-      char broadcast_msg[256];
-      // On renvoie exactement ce qu'on a reçu (ou un format normalisé) à tout
-      // le monde
-      snprintf (broadcast_msg, sizeof (broadcast_msg), "UPDATE_%s %d %d %d\n",
-                cmd, player_idx, val1, val2);
+      // On broadcast l'action qui a réussi
       table_broadcast (table, broadcast_msg, config);
+      // Note: Si la phase a changé, la callback on_phase_changed_broadcast
+      // a déjà envoyé FINAL_CONTRACT juste après le succès de game_add_bid.
     }
   else
     {
@@ -382,6 +442,9 @@ net_server_start (config_info_t *config, char *server_name, game_t *game)
   bridge_table_t table;
   memset (&table, 0, sizeof (bridge_table_t));
   table.game = game;
+
+  game->on_phase_change = on_phase_changed_broadcast;
+  game->phase_change_data = &table;
 
   // 2. Setup Server Socket
   if ((server_fd = socket (AF_INET, SOCK_STREAM, 0)) == 0)

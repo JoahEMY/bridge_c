@@ -351,7 +351,7 @@ game_play_card (game_t *state, direction_t player, card_t card)
       state->current_player = winner;
 
       if (state->played_trick_count == 13)
-        state->phase = PHASE_FINISHED;
+        set_game_phase (state, PHASE_FINISHED);
     }
   else
     {
@@ -629,6 +629,21 @@ game_set_trump (game_t *state, color_t trump)
   state->trump = trump;
 }
 
+void
+set_game_phase (game_t *g, game_phase_t new_phase)
+{
+  if (g->phase == new_phase)
+    return;
+
+  game_phase_t old = g->phase;
+  g->phase = new_phase;
+
+  if (g->on_phase_change)
+    {
+      g->on_phase_change (old, new_phase, g->phase_change_data);
+    }
+}
+
 // ============================================================================
 // Getters
 // ============================================================================
@@ -725,7 +740,7 @@ game_add_bid (game_t *state, bid_t bid)
           /* 4 passes: no contract. Use dealer as sentinel for history (F25).
            */
           state->declarer = state->dealer;
-          state->phase = PHASE_FINISHED;
+          set_game_phase (state, PHASE_FINISHED);
         }
       else
         {
@@ -735,7 +750,7 @@ game_add_bid (game_t *state, bid_t bid)
           state->dummy = get_partner (c.declarer);
           /* First lead = player left of declarer (clockwise) */
           state->current_player = get_next_player (c.declarer);
-          state->phase = PHASE_PLAY;
+          set_game_phase (state, PHASE_PLAY);
         }
     }
 

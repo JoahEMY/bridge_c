@@ -66,6 +66,9 @@ typedef played_trick_t trick_t;
  * final = ~415. 420 covers the theoretical maximum safely. */
 #define BRIDGE_MAX_BIDS 420
 
+typedef void (*phase_changed_cb) (game_phase_t old_phase,
+                                  game_phase_t new_phase, void *userdata);
+
 /**
  * @struct game_t
  * @brief The global state of a Bridge game.
@@ -81,7 +84,9 @@ struct game
   direction_t me_absolute;    /**< Absolute position used for the network */
 
   /* --- Global Context & Phase --- */
-  game_phase_t phase;            /**< Current game phase (F24). */
+  game_phase_t phase;               /**< Current game phase (F24). */
+  phase_changed_cb on_phase_change; /**< Callback function to change phase */
+  void *phase_change_data;       /**< Data for the phase callback function */
   vulnerability_t vulnerability; /**< Vulnerability state (F24). */
   settings_t settings;           /**< Global engine settings (F23). */
 
@@ -233,6 +238,8 @@ void game_set_trump (game_t *state, color_t trump);
  * @return true if accepted, false if the bid is illegal or phase is wrong.
  */
 bool game_add_bid (game_t *state, bid_t bid);
+
+void set_game_phase (game_t *g, game_phase_t new_phase);
 
 // ============================================================================
 // Getters
