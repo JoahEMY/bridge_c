@@ -100,7 +100,10 @@ add_executable(test_client test_client.cpp)
 target_link_libraries(test_client
     bridge_network
     bridge_core
+    bridge_ui_cli
+    bridge_utils
     GTest::gtest_main
+    readline
 )
 add_test(NAME test_client COMMAND test_client)
 
@@ -117,6 +120,21 @@ target_link_libraries(test_server
     ${GTK4_LIBRARIES}
 )
 add_test(NAME test_server COMMAND test_server)
+
+# Integration tests for network (real sockets, localhost)
+add_executable(test_network_integration test_network_integration.cpp)
+target_link_libraries(test_network_integration
+    bridge_network
+    bridge_core
+    bridge_ui_cli
+    bridge_ui_gui
+    bridge_utils
+    bridge_ai
+    GTest::gtest_main
+    ${GTK4_LIBRARIES}
+    pthread
+)
+add_test(NAME test_network_integration COMMAND test_network_integration)
 
 # Tests for AI module (F29-F37)
 add_executable(test_ai test_ai.cpp)
