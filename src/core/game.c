@@ -127,6 +127,10 @@ game_t *
 game_new (void)
 {
   game_t *state = (game_t *)malloc (sizeof (game_t));
+  if (state)
+    {
+      memset (state, 0, sizeof (game_t));
+    }
   if (!state)
     return NULL;
 
