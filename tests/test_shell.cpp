@@ -105,6 +105,7 @@ TEST(ShellTest, LaunchCliSession) {
     // 4. Cleanup
     stdin = old_stdin;
     fclose(fake_input);
+    game_free(game);
 }
 
 // ============================================================================

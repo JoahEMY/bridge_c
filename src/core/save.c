@@ -1256,7 +1256,7 @@ load_from_file (game_t *state, const char *filename)
     }
 
   /* Temporary state to ensure atomic update */
-  game_t tmp_state;
+  game_t tmp_state = { 0 };
   game_init (&tmp_state);
 
   parse_context_t ctx = { .line_num = 0,
