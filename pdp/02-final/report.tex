@@ -900,11 +900,11 @@ La seconde suite (\texttt{test\_ai\_advanced.cpp}) teste les composants de haut 
 
 L'essentiel des 40 fonctionnalités du cahier des charges est opérationnel, permettant une expérience de jeu complète. Ce bilan détaille les réalisations et les quelques points restant à finaliser.
 
-\textbf{Moteur de jeu (Core, F1--F20).} La distribution des cartes, la validation des enchères et des plis selon les règles du Contract Bridge, le calcul du score Chicago avec gestion de la vulnérabilité, et l'annulation/rétablissement de coups fonctionnent correctement. La fonctionnalité de conseil (F16), qui recommande le meilleur coup disponible à la demande, délègue directement à l'IA. La CLI couvre l'ensemble des besoins : shell interactif, historique des commandes persistant entre les sessions, complétion contextuelle par tabulation et affichage de la notation des plis (F20).
+\textbf{Moteur de jeu (Core, F1--F20).} La distribution des cartes, la validation des enchères et des plis selon les règles du Contract Bridge, le calcul du score Chicago avec gestion de la vulnérabilité, et l'annulation/rétablissement de coups fonctionnent correctement. La fonctionnalité de conseil (F16), qui recommande le meilleur coup disponible à la demande, délègue directement à l'IA. La CLI couvre l'ensemble des besoins : shell interactif, historique des commandes persistant entre les sessions, complétion contextuelle par tabulation et affichage de la notation des plis (F20). En revanche, l'effacement du terminal entre les tours lorsque plusieurs joueurs partagent le même écran n'est pas implémenté (F20 partiel).
 
 \textbf{Persistance (F21--F25).} Le format de sauvegarde texte est lisible humainement et robuste face à la corruption : un fichier partiellement valide est rejeté sans modifier l'état courant. La section \texttt{[history]} enregistre le diagramme des mains initiales, la séquence d'enchères et la liste des plis joués avec notation compacte (ex. \texttt{N:AS E:2S S:3H O:KS}).
 
-\textbf{Interface graphique (F26--F28).} La GUI couvre une partie complète : affichage des quatre mains avec rotation visuelle Est/Ouest, table d'enchères avec grisage des coups illégaux en temps réel, panneau d'historique des enchères, raccourcis clavier, drag-and-drop des cartes et menus applicatifs.
+\textbf{Interface graphique (F26--F28).} La GUI couvre une partie complète : affichage des quatre mains avec rotation visuelle Est/Ouest, table d'enchères avec grisage des coups illégaux en temps réel, panneau d'historique des enchères et raccourcis clavier (F27, partiels car non personnalisables par l'utilisateur). La barre de menus applicatifs (F26) et le glisser-déposer des cartes (F28) n'ont pas été implémentés.
 
 \textbf{Intelligence artificielle (F29--F37).} Les trois modes de jeu sont opérationnels : aléatoire (baseline), ExpectiMinimax avec approfondissement itératif et contrainte de temps, et PIMC avec échantillonnage de 100 mondes par défaut. L'ISMCTS (F36) est intégré et activable. La gestion des enchères par l'IA (F37) couvre l'ouverture, les réponses et les conventions de base.
 
@@ -956,6 +956,11 @@ L'intégration de cette bibliothèque permettrait de fournir des conseils (\text
 
 \paragraph{Support des variantes de jeu}
 Le moteur actuel implémente exclusivement les règles du \textit{Contract Bridge} standard. Une évolution naturelle consisterait à supporter les principales variantes : le \textit{Duplicate Bridge} (où plusieurs tables jouent les mêmes donnes pour éliminer le facteur chance) et le \textit{Minibridge} (version simplifiée sans phase d'enchères, adaptée à l'apprentissage).
+
+\paragraph{Apprentissage automatique (TensorFlow C API)}
+L'architecture actuelle de l'IA repose entièrement sur des heuristiques codées en dur et des algorithmes de recherche arborescente. Le cahier des charges imposait l'utilisation de TensorFlow (API C), ce qui n'a pas été réalisé. L'infrastructure du projet est cependant prête à l'accueillir.
+
+Les deux points d'intégration les plus naturels sont les fonctions d'évaluation (F31) et la gestion des enchères (F37). Pour les fonctions d'évaluation, un réseau de neurones entraîné sur des parties de référence pourrait remplacer ou compléter les heuristiques existantes (\texttt{opportunist}, \texttt{defensive}, \texttt{strategist}) et être sélectionnable via l'option \texttt{--ai-expecti-scoring neural}. Pour les enchères, un modèle de classification entraîné sur des séquences d'enchères réelles permettrait de dépasser les conventions codées manuellement. Enfin, les phases de simulation dans PIMC et ISMCTS bénéficieraient d'un réseau de politique (\textit{policy network}) pour guider les tirages aléatoires, à l'image des approches utilisées dans AlphaGo~\cite{silver2017}.
 
 \paragraph{Conventions d'enchères}
 Le système d'enchères pourrait être enrichi par l'intégration de contraintes conventionnelles. Dans le Bridge compétitif, chaque annonce véhicule une information codifiée sur la main du déclarant. Par exemple, une ouverture de \textit{1 Sans-Atout} garantit classiquement 15 à 17 points d'honneur et une distribution équilibrée.
@@ -1059,15 +1064,15 @@ F23 & Format des paramètres du jeu [settings] & \checkmark{} Fait \\
 \hline
 F24 & Format de l'état du jeu [game] & \checkmark{} Fait \\
 \hline
-F25 & Format de l'historique [history] & $\sim$ Partiel \\
+F25 & Format de l'historique [history] & \checkmark{} Fait \\
 \hline
 \multicolumn{3}{|l|}{\cellcolor{gray!20}\textbf{Graphical User Interface (GUI)}} \\
 \hline
-F26 & Menus de l'application (File, Game) & $\circ$ WIP \\
+F26 & Menus de l'application (File, Game) & $\times$ Non fait \\
 \hline
-F27 & Raccourcis clavier & \checkmark{} Fait \\
+F27 & Raccourcis clavier & $\sim$ Partiel \\
 \hline
-F28 & Drag'n'Drop des cartes & $\circ$ WIP \\
+F28 & Drag'n'Drop des cartes & $\times$ Non fait \\
 \hline
 \multicolumn{3}{|l|}{\cellcolor{gray!20}\textbf{Joueur artificiel}} \\
 \hline
@@ -1085,7 +1090,7 @@ F34 & Déterminisation simple & \checkmark{} Fait \\
 \hline
 F35 & Perfect Information Monte Carlo (PIMC) & \checkmark{} Fait \\
 \hline
-F36 & Information Set Monte Carlo Tree Search (ISMCTS) & $\circ$ WIP \\
+F36 & Information Set Monte Carlo Tree Search (ISMCTS) & \checkmark{} Fait \\
 \hline
 F37 & Gestion des enchères par l'IA & \checkmark{} Fait \\
 \hline
@@ -1095,9 +1100,35 @@ F38 & Découverte de serveurs et connexion client-serveur & \checkmark{} Fait \\
 \hline
 F39 & Serveur multi-clients et gestion de parties & $\sim$ Partiel \\
 \hline
-F40 & Système d'invitations et gestion avancée & $\circ$ WIP \\
+F40 & Système d'invitations et gestion avancée & $\times$ Non fait \\
 \hline
 \end{longtable}
 
+\section{Détail des besoins partiels ou non réalisés}
+\label{appendix:besoins-detail}
+
+\paragraph{F20 — Notation des plis et affichage terminal (Partiel).}
+La notation des cartes (valeurs, couleurs, symboles UTF-8) et l'affichage des plis sont implémentés.
+En revanche, l'effacement du terminal lorsque plusieurs joueurs partagent le même écran n'est pas réalisé : les cartes des autres joueurs restent visibles entre les tours.
+
+\paragraph{F26 — Menus de l'application (Non réalisé).}
+Aucune barre de menus GTK (File / Game) n'est présente dans l'interface graphique.
+Les actions correspondantes (nouvelle partie, chargement, sauvegarde, quitter, undo, redo, etc.) sont accessibles uniquement via les raccourcis clavier.
+
+\paragraph{F27 — Raccourcis clavier (Partiel).}
+Les raccourcis définis dans le cahier des charges (\texttt{Ctrl+N}, \texttt{Ctrl+S}, etc.) sont tous fonctionnels.
+En revanche, la personnalisation par l'utilisateur n'est pas implémentée : les raccourcis sont codés en dur et ne sont pas sauvegardés dans le fichier de configuration \texttt{.bridgerc}.
+
+\paragraph{F28 — Drag'n'Drop des cartes (Non réalisé).}
+Aucun mécanisme de glisser-déposer GTK (\texttt{GtkDragSource} / \texttt{GtkDropTarget}) n'est présent dans le code.
+Les cartes se jouent uniquement par clic.
+
+\paragraph{F39 — Serveur multi-clients (Partiel).}
+Le serveur gère bien plusieurs clients simultanément via \texttt{select()} (multiplexage asynchrone).
+Cependant, le mode \texttt{--daemon} (serveur sans interface) n'est pas finalisé : l'option est reconnue mais le processus ne se détache pas réellement en arrière-plan.
+
+\paragraph{F40 — Système d'invitations (Non réalisé).}
+Les commandes \texttt{accept}, \texttt{decline}, \texttt{cancel}, \texttt{away} et \texttt{back} ainsi que la gestion du timeout d'invitation à 5 minutes n'ont pas été implémentées.
+La création de partie passe directement par \texttt{new} sans mécanisme d'invitation intermédiaire.
 
 \end{document}
