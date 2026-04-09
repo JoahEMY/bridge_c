@@ -95,6 +95,29 @@ add_executable(test_undo_redo test_undo_redo.cpp)
 target_link_libraries(test_undo_redo PRIVATE bridge_core GTest::gtest_main)
 add_test(NAME test_undo_redo COMMAND test_undo_redo)
 
+# Tests for network client
+add_executable(test_client test_client.cpp)
+target_link_libraries(test_client
+    bridge_network
+    bridge_core
+    GTest::gtest_main
+)
+add_test(NAME test_client COMMAND test_client)
+
+# Tests for network server
+add_executable(test_server test_server.cpp)
+target_link_libraries(test_server
+    bridge_network
+    bridge_core
+    bridge_ui_cli
+    bridge_ui_gui
+    bridge_utils
+    bridge_ai
+    GTest::gtest_main
+    ${GTK4_LIBRARIES}
+)
+add_test(NAME test_server COMMAND test_server)
+
 # Tests for AI module (F29-F37)
 add_executable(test_ai test_ai.cpp)
 target_link_libraries(test_ai

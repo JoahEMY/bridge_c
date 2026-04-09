@@ -16,18 +16,28 @@ static std::map<int, std::string> mock_recv_buffers;
 
 extern "C" {
 ssize_t send(int fd, const void *buf, size_t n, int flags) {
+    (void)fd;
+    (void)flags;
     last_sent_data.assign((const char *)buf, n);
     return n;
 }
 ssize_t recv(int fd, void *buf, size_t n, int flags) {
+    (void)flags;
     if (mock_recv_buffers[fd].empty()) return 0;
     size_t len = std::min(n, mock_recv_buffers[fd].size());
     memcpy(buf, mock_recv_buffers[fd].c_str(), len);
     mock_recv_buffers[fd].erase(0, len);
     return len;
 }
-int close(int fd) { return 0; }
-int shutdown(int fd, int how) { return 0; }
+int close(int fd) {
+    (void)fd;
+    return 0;
+}
+int shutdown(int fd, int how) {
+    (void)fd;
+    (void)how;
+    return 0;
+}
 }
 
 class ClientTest : public ::testing::Test {
@@ -62,8 +72,10 @@ TEST_F(ClientTest, ParseHandData) {
     net_process_incoming(10, &game, &events, &config);
 
     // Vérification via les bits de la main (As = bit 14, Roi = bit 13)
-    EXPECT_TRUE(game.player_list[1].hand.suits[0] & (1 << 14));
-    EXPECT_TRUE(game.player_list[1].hand.suits[0] & (1 << 13));
+    EXPECT_TRUE(game.player_list[1].hand.suits[0] &
+                (1 << 12));  // Ace: bit = 14-2
+    EXPECT_TRUE(game.player_list[1].hand.suits[0] &
+                (1 << 11));  // King: bit = 13-2
 }
 
 // Test de l'envoi d'enchère (net_send_bid)
@@ -84,5 +96,6 @@ TEST_F(ClientTest, MultiMessageInOneBuffer) {
 
     EXPECT_EQ(game.me_absolute, 0);
     EXPECT_EQ(game.dummy, 2);
-    EXPECT_TRUE(game.player_list[2].hand.suits[0] & (1 << 14));
+    EXPECT_TRUE(game.player_list[2].hand.suits[0] &
+                (1 << 12));  // Ace: bit = 14-2
 }

@@ -19,18 +19,28 @@ static std::map<int, std::string> mock_recv_buffers;
 
 extern "C" {
 ssize_t send(int fd, const void *buf, size_t n, int flags) {
+    (void)fd;
+    (void)flags;
     last_sent_data.assign((const char *)buf, n);
     return n;
 }
 ssize_t recv(int fd, void *buf, size_t n, int flags) {
+    (void)flags;
     if (mock_recv_buffers[fd].empty()) return 0;
     size_t len = std::min(n, mock_recv_buffers[fd].size());
     memcpy(buf, mock_recv_buffers[fd].c_str(), len);
     mock_recv_buffers[fd].erase(0, len);
     return len;
 }
-int close(int fd) { return 0; }
-int shutdown(int fd, int how) { return 0; }
+int close(int fd) {
+    (void)fd;
+    return 0;
+}
+int shutdown(int fd, int how) {
+    (void)fd;
+    (void)how;
+    return 0;
+}
 }
 
 class ServerTest : public ::testing::Test {
@@ -81,14 +91,16 @@ TEST_F(ServerTest, ProcessBiddingLogic) {
     // Simuler une enchère valide (il faudrait mocker bidding_is_valid pour un
     // coverage total) Ici on teste si le message de broadcast est correctement
     // formé
-    bool res = process_bidding(&table, 0, (char *)"BID_PASS", 0, 0, &config,
-                               "UPDATE_BID_PASS 0 0 0\n");
+    process_bidding(&table, 0, (char *)"BID_PASS", 0, 0, &config,
+                    "UPDATE_BID_PASS 0 0 0\n");
 
     EXPECT_TRUE(last_sent_data.find("UPDATE_BID_PASS") != std::string::npos);
 }
 
 // Test de déconnexion
 TEST_F(ServerTest, HandleDisconnect) {
+    table.player_fds[0] = 20;  // another player to receive GAME_ABORT
+    table.player_fds[1] = 30;
     table.player_fds[2] = 50;
     table.players_connected = 3;
     table.game_started = true;
