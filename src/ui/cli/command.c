@@ -3,7 +3,7 @@
 #include "core/history.h"
 #include "core/save.h"
 #include "ui/cli/cli.h"
-#include "ui/utils/utils.h"
+#include "utils/utils.h"
 
 #include <readline/history.h>
 #include <readline/readline.h>

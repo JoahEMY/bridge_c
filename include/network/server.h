@@ -3,7 +3,7 @@
  * @brief function relative to hosting a game
  */
 
-#include "ui/utils/utils.h"
+#include "utils/utils.h"
 
 #include <netdb.h>
 #include <netinet/in.h>

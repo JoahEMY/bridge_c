@@ -67,6 +67,8 @@ const char *color_to_string (color_t color);
  */
 char *value_to_string (value_t value);
 
+char *bid_to_string (bid_t bid);
+
 /* --- Display Utilities --- */
 
 /**
@@ -133,5 +135,7 @@ void clear_container (GtkWidget *container);
 void parse_join_address (const char *input, config_info_t *config);
 
 direction_t get_relative_position (direction_t target_abs, direction_t me_abs);
+
+const char *relative_direction_to_string (direction_t relative_pos);
 
 #endif // UTILS_H

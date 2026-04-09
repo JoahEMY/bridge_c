@@ -1,4 +1,4 @@
-#include "ui/utils/utils.h"
+#include "utils/utils.h"
 #include "ui/cli/command.h"
 
 // ============================================================================
@@ -129,6 +129,33 @@ value_to_string (value_t value)
   else
     {
       return "NAN";
+    }
+}
+
+char *
+bid_to_string (bid_t bid)
+{
+  switch (bid.type)
+    {
+    case BID_CALL:
+      char buf[64];
+      snprintf (buf, sizeof (buf), "%d %s", bid.level,
+                color_to_string (bid.strain));
+      char *msg = buf;
+      return msg;
+      break;
+    case BID_PASS:
+      return "PASS";
+      break;
+    case BID_DOUBLE:
+      return "DOUBLE";
+      break;
+    case BID_REDOUBLE:
+      return "REDOUBLE";
+      break;
+    default:
+      return "UNKNOWN BID";
+      break;
     }
 }
 
@@ -515,4 +542,22 @@ get_relative_position (direction_t target_abs, direction_t me_abs)
   // On calcule l'écart et on le décale pour que "me_abs" tombe sur SOUTH (1)
   // Formule : (PositionCible - MaPosition + PositionSouhaitée) % 4
   return (target_abs - me_abs + 2 + 4) % 4;
+}
+
+const char *
+relative_direction_to_string (direction_t relative_pos)
+{
+  switch (relative_pos)
+    {
+    case NORTH:
+      return "NORD (Partenaire)";
+    case EAST:
+      return "EST (Droite)";
+    case SOUTH:
+      return "SOUTH (Moi)";
+    case WEST:
+      return "OUEST (Gauche)";
+    default:
+      return "Inconnu";
+    }
 }

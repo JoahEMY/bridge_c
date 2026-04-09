@@ -40,7 +40,7 @@ gtest_discover_tests(test_history)
 # Tests for parsing section
 add_executable(test_parsing test_parsing.cpp)
 target_link_libraries(test_parsing
-    bridge_ui_utils
+    bridge_utils
     bridge_ui_cli
     bridge_core
     GTest::gtest_main
@@ -61,7 +61,7 @@ gtest_discover_tests(test_save_load)
 add_executable(test_command test_command.cpp)
 target_link_libraries(test_command
     bridge_ui_cli
-    bridge_ui_utils
+    bridge_utils
     bridge_core
     GTest::gtest_main
 )
@@ -71,7 +71,7 @@ add_test(NAME test_command COMMAND test_command)
 add_executable(test_shell test_shell.cpp)
 target_link_libraries(test_shell
     bridge_ui_cli
-    bridge_ui_utils
+    bridge_utils
     bridge_core
     bridge_network
     GTest::gtest_main

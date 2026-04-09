@@ -3,7 +3,7 @@
 #include "network/server.h"
 #include "ui/cli/network_cli.h"
 #include "ui/gui/gui.h"
-#include "ui/utils/utils.h"
+#include "utils/utils.h"
 #include <getopt.h>
 
 void

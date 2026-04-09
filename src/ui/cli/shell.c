@@ -4,7 +4,7 @@
 #include "network/client.h"
 #include "ui/cli/cli.h"
 #include "ui/cli/command.h"
-#include "ui/utils/utils.h"
+#include "utils/utils.h"
 
 #include <readline/history.h>
 #include <readline/readline.h>

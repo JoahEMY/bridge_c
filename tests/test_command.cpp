@@ -4,7 +4,7 @@ extern "C"
 {
 #include "core/game.h"
 #include "ui/cli/command.h"
-#include "ui/utils/utils.h"
+#include "utils/utils.h"
 }
 
 // ============================================================================

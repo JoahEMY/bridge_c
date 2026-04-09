@@ -12,9 +12,10 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
+#include "core/bidding.h"
 #include "ui/cli/cli.h"
 #include "ui/gui/gui.h"
-#include "ui/utils/utils.h"
+#include "utils/utils.h"
 
 /* --- Internal Helpers --- */
 
@@ -218,10 +219,12 @@ net_send_hand (int client_fd, hand_t hand, config_info_t *config)
 
 /* --- SubHandler : Bidding Phase --- */
 bool
-process_bidding (game_t *game, int player_idx, char *cmd, int level, int suit,
-                 config_info_t *config)
+process_bidding (bridge_table_t *table, int player_idx, char *cmd, int level,
+                 int suit, config_info_t *config, const char *broadcast_msg)
 {
+  game_t *game = table->game;
   bid_t bid;
+
   if (strcmp (cmd, "BID_CALL") == 0)
     bid = (bid_t){ player_idx, BID_CALL, level, suit };
   else if (strcmp (cmd, "BID_PASS") == 0)
@@ -232,30 +235,49 @@ process_bidding (game_t *game, int player_idx, char *cmd, int level, int suit,
     bid = (bid_t){ player_idx, BID_REDOUBLE, 0, UNKNOWN_SUIT };
   else
     {
-      printf ("[ERROR-SRV] : Bid not recognized");
+      printf ("[ERROR-SRV] : Bid not recognized\n");
       return false;
     }
 
+  // 1. Validation AVANT mutation (empêche les tricheurs/erreurs)
+  if (!bidding_is_valid (game->bids, game->bid_count, bid))
+    return false;
+
+  // 2. Broadcast de l'action légale AVANT le changement de phase
+  table_broadcast (table, broadcast_msg, config);
+
   if (config->debug)
     {
-      printf ("[DEBUG] Bid '%s'(%d) by %s\n", cmd, bid.type,
-              direction_to_string (player_idx));
+      printf ("[DEBUG] Bid '%s'(%d) by %d\n", cmd, bid.type, player_idx);
     }
-  return game_add_bid (
-      game, bid); // Renvoie true si valide selon les règles du Bridge
+
+  // 3. Application de l'enchère (C'est ici que FINAL_CONTRACT partira si c'est
+  // le 3ème Pass)
+  return game_add_bid (game, bid);
 }
 
 /* --- Sub-Handler : Playing Phase --- */
 bool
-process_play (game_t *game, int player_idx, int value, int suit,
-              config_info_t *config)
+process_play (bridge_table_t *table, int player_idx, int value, int suit,
+              config_info_t *config, const char *broadcast_msg)
 {
-  card_t card = card_create (value, suit);
+  game_t *game = table->game;
+  card_t card = card_create (suit, value);
+
+  // 1. Validation AVANT mutation
+  if (!game_is_legal_move (game, player_idx, card))
+    return false;
+
+  // 2. Broadcast de la carte jouée
+  table_broadcast (table, broadcast_msg, config);
+
   if (config->debug)
     {
-      printf ("[DEBUG] Played %s of %s by %s\n", value_to_string (value),
-              color_to_string (suit), direction_to_string (player_idx));
+      printf ("[DEBUG] Played %d of %d by %d\n", value, suit, player_idx);
     }
+
+  // 3. Application de la carte (C'est ici que la logique de fin de pli
+  // s'active)
   return game_play_card (game, player_idx, card);
 }
 
@@ -277,7 +299,7 @@ server_handle_player_action (bridge_table_t *table, int player_idx, char *msg,
   int v1 = 0, v2 = 0;
   sscanf (msg, "%31s %d %d", cmd, &v1, &v2);
 
-  // On prépare le message de broadcast AVANT de changer la phase
+  // On prépare le message
   char broadcast_msg[256];
   snprintf (broadcast_msg, sizeof (broadcast_msg), "UPDATE_%s %d %d %d\n", cmd,
             player_idx, v1, v2);
@@ -285,21 +307,17 @@ server_handle_player_action (bridge_table_t *table, int player_idx, char *msg,
   bool success = false;
   if (game->phase == PHASE_BIDDING && strncmp (cmd, "BID_", 4) == 0)
     {
-      success = process_bidding (game, player_idx, cmd, v1, v2, config);
+      // On passe la table et le message au sous-handler
+      success = process_bidding (table, player_idx, cmd, v1, v2, config,
+                                 broadcast_msg);
     }
   else if (game->phase == PHASE_PLAY && strcmp (cmd, "PLAY") == 0)
     {
-      success = process_play (game, player_idx, v1, v2, config);
+      success
+          = process_play (table, player_idx, v1, v2, config, broadcast_msg);
     }
 
-  if (success)
-    {
-      // On broadcast l'action qui a réussi
-      table_broadcast (table, broadcast_msg, config);
-      // Note: Si la phase a changé, la callback on_phase_changed_broadcast
-      // a déjà envoyé FINAL_CONTRACT juste après le succès de game_add_bid.
-    }
-  else
+  if (!success)
     {
       send (fd, "ERROR_INVALID_MOVE\n", 19, 0);
     }

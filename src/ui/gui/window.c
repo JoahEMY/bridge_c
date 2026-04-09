@@ -2,7 +2,7 @@
 #include "ui/gui/command.h"
 #include "ui/gui/game_area.h"
 #include "ui/gui/info_area.h"
-#include "ui/utils/utils.h"
+#include "utils/utils.h"
 
 void
 apply_global_table_style ()

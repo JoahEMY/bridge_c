@@ -1,5 +1,5 @@
 #include "ui/cli/network_cli.h"
-#include "ui/utils/utils.h"
+#include "utils/utils.h"
 #include <sys/select.h>
 #include <sys/time.h>
 #include <sys/types.h>
@@ -33,22 +33,27 @@ cli_on_bid_received (direction_t player, bid_t bid, game_t *game)
   // On utilise ta fonction direction_to_string
   if (game_add_bid (game, bid))
     {
-      printf ("[NET] %s bid %d %s\n",
-              direction_to_string (
+      printf ("[NET] %s bid %s\n",
+              relative_direction_to_string (
                   get_relative_position (player, game->me_absolute)),
-              bid.level, color_to_string (bid.strain));
+              bid_to_string (bid));
     }
 }
 
 void
 cli_on_card_played (direction_t player, card_t card, game_t *game)
 {
+  direction_t relative_player
+      = get_relative_position (player, game->me_absolute);
+  if (relative_player != SOUTH && player != game->dummy)
+    {
+      player_add_card (&game->player_list[player], card);
+    }
   if (game_play_card (game, player, card))
     {
       printf ("[NET] %s played %d of %s\n",
-              direction_to_string (
-                  get_relative_position (player, game->me_absolute)),
-              card.value, color_to_string (card.color));
+              relative_direction_to_string (relative_player), card.value,
+              color_to_string (card.color));
     }
 }
 

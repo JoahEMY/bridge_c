@@ -11,9 +11,9 @@ add_library(bridge_core STATIC
     core/format.c
 )
 
-add_library(bridge_ui_utils STATIC
-    ui/utils/utils.c
-    ui/utils/config.c
+add_library(bridge_utils STATIC
+    utils/utils.c
+    utils/config.c
 )
 
 add_library(bridge_ui_cli STATIC
@@ -43,7 +43,7 @@ target_include_directories(bridge_core PUBLIC
 )
 
 # 2. Les autres libs héritent de bridge_core, donc elles ont automatiquement accès à include/
-target_link_libraries(bridge_ui_utils PRIVATE bridge_core PkgConfig::GTK4)
+target_link_libraries(bridge_core PUBLIC bridge_utils PkgConfig::GTK4)
 target_link_libraries(bridge_ui_cli PRIVATE bridge_core)
 target_link_libraries(bridge_network PRIVATE bridge_core)
 target_link_libraries(bridge_ui_gui PRIVATE bridge_core PkgConfig::GTK4)
@@ -57,7 +57,7 @@ add_executable(bridge
 target_link_libraries(bridge PRIVATE
     bridge_ui_cli
     bridge_ui_gui
-    bridge_ui_utils
+    bridge_utils
     bridge_network
     bridge_core
     ${GTK4_LIBRARIES}

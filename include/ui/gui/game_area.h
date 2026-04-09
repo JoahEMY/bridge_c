@@ -1,7 +1,7 @@
 #ifndef GAME_AREA_H
 #define GAME_AREA_H
 
-#include "ui/utils/utils.h"
+#include "utils/utils.h"
 
 #define CARD_HEIGHT 180
 #define CARD_WIDTH 120

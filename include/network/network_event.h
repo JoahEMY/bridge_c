@@ -1,7 +1,7 @@
 #ifndef NETWORK_EVENT_H
 #define NETWORK_EVENT_H
 
-#include "ui/utils/utils.h"
+#include "utils/utils.h"
 
 typedef struct
 {

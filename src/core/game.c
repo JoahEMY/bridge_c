@@ -10,6 +10,7 @@
 #include "core/random.h"
 #include "core/save.h"
 #include "core/sort.h"
+#include "utils/utils.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -253,15 +254,26 @@ game_is_legal_move (const game_t *state, direction_t player, card_t card)
 {
   // 0. Must be in play phase
   if (state->phase != PHASE_PLAY)
-    return false;
-
+    {
+      fprintf (stderr, "[ERROR] : not playing phase\n");
+      return false;
+    }
   // 1. Must be player's turn
   if (player != state->current_player)
-    return false;
+    {
+      fprintf (stderr, "[ERROR] : not your turn\n");
+      return false;
+    }
 
   // 2. Must have the card
   if (!player_has_card (&state->player_list[player], card))
-    return false;
+    {
+      fprintf (stderr, "[ERROR] : %s do not have %s of %s",
+               direction_to_string (
+                   get_relative_position (player, state->me_absolute)),
+               value_to_string (card.value), color_to_string (card.color));
+      return false;
+    }
 
   // 3. Follow suit rule
   // Find lead card (first card played in trick)
@@ -306,9 +318,14 @@ game_is_legal_move (const game_t *state, direction_t player, card_t card)
 bool
 game_play_card (game_t *state, direction_t player, card_t card)
 {
-  // 1. Validate move
+  // 3. Validate Legal Move (Rule following suit, etc.)
   if (!game_is_legal_move (state, player, card))
-    return false;
+    {
+      fprintf (
+          stderr,
+          "[ERROR] : card move invalid (must follow suit or legal play)\n");
+      return false;
+    }
 
   // 1b. Snapshot state before mutation (F13)
   game_push_state (state);
@@ -316,13 +333,13 @@ game_play_card (game_t *state, direction_t player, card_t card)
   // 2. Remove card from hand
   player_remove_card (&state->player_list[player], card);
 
-  // 3. Count cards already in the trick (one loop does two jobs)
+  // 3. Count cards already in the trick
   int cards_in_trick = 0;
   for (int i = 0; i < 4; i++)
     if (state->current_trick.cards[i].id != -1)
       cards_in_trick++;
 
-  // 4. First card of trick → record leader directly on current_trick (F25)
+  // 4. First card of trick → record leader
   if (cards_in_trick == 0)
     state->current_trick.leader = player;
 
@@ -335,7 +352,6 @@ game_play_card (game_t *state, direction_t player, card_t card)
       direction_t winner = game_trick_winner (state);
       state->player_list[winner].tricks_won++;
 
-      // Copy whole struct then set winner (F25) — no manual card loop
       if (state->played_trick_count < 13)
         {
           state->played_tricks[state->played_trick_count]
@@ -753,7 +769,6 @@ game_add_bid (game_t *state, bid_t bid)
           set_game_phase (state, PHASE_PLAY);
         }
     }
-
   return true;
 }
 

@@ -5,7 +5,7 @@
 
 #include "network/client.h"
 #include "network/network_event.h"
-#include "ui/utils/utils.h"
+#include "utils/utils.h"
 
 #include <arpa/inet.h>
 #include <stdio.h>
@@ -120,18 +120,14 @@ handle_single_message (char *line, game_t *game, net_events_t *events,
     {
       int decl, lvl, trump;
       sscanf (line, "FINAL_CONTRACT %d %d %d", &decl, &lvl, &trump);
-      game->declarer = (direction_t)decl;
-      game->contract_level = lvl;
-      game->trump = (color_t)trump;
-      game->phase = PHASE_PLAY; // Transition locale
       if (events->on_message)
         {
           char buf[64];
           snprintf (buf, sizeof (buf), "Contract : %d %s  by %s. %s start",
                     lvl, color_to_string (trump),
-                    direction_to_string (
+                    relative_direction_to_string (
                         get_relative_position (decl, game->me_absolute)),
-                    direction_to_string (get_relative_position (
+                    relative_direction_to_string (get_relative_position (
                         game->current_player, game->me_absolute)));
           events->on_message (buf);
         }

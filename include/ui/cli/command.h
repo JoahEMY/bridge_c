@@ -7,7 +7,7 @@
 #define CLI_COMMAND_H
 
 #include "core/game.h"
-#include "ui/utils/config.h"
+#include "utils/config.h"
 
 /** @brief Maximum number of arguments allowed for a single shell command. */
 #define MAX_ARGS 32
