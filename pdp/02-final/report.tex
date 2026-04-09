@@ -20,6 +20,7 @@
 \usepackage{colortbl}  % For colored table cells
 \usepackage{float}     % For [H] placement
 \usepackage{longtable} % For multi-page tables
+\setlength{\emergencystretch}{5em} % Prevent overfull hboxes from long identifiers
 
 % Colored banners for functional (green) vs non-functional (orange) features
 \newcommand{\funcreq}[1]{%
@@ -350,7 +351,7 @@ La fonction \texttt{game\_deal()} orchestre la distribution initiale selon le fl
 \begin{enumerate}
     \item \textbf{Création du paquet :} Un tableau de 52 \texttt{card\_t} est initialisé en parcourant les 4 couleurs et 13 valeurs.
     \item \textbf{Initialisation de la graine :} Si \texttt{settings.random\_seed} vaut 0, une graine est générée via \texttt{random\_init(0)} qui combine \texttt{time(NULL)} et \texttt{getpid()} pour l'entropie.
-    \item \textbf{Mélange :} Selon l'option \texttt{-{}-shuffle}, le paquet est mélangé par \texttt{fisher\_yates\_shuffle()} (défaut) ou \texttt{naive\_shuffle()}.
+    \item \textbf{Mélange :} Selon l'option \texttt{-{}-shuffle}, le paquet est mélangé par \texttt{fisher\_yates\_\allowbreak{}shuffle()} (défaut) ou \texttt{naive\_shuffle()}.
     \item \textbf{Distribution circulaire :} Les 52 cartes sont distribuées une par une aux joueurs en rotation (\texttt{i \% 4}), via \texttt{player\_add\_card()} qui met à jour le bitboard correspondant.
     \item \textbf{Snapshot :} Les mains sont copiées dans \texttt{initial\_hands[4]} pour permettre l'affichage du rapport final (F25) et la fonctionnalité de relecture.
 \end{enumerate}
@@ -486,16 +487,55 @@ Trois fonctionnalités GUI restent à implémenter. Les menus (F26) ajouteront u
 
 \subsection{Module Network (Réseau)}
 
-Le module Network permet le jeu en réseau entre plusieurs clients. L'architecture suit un modèle client-serveur.
+Le module Network implémente un jeu en réseau local selon un modèle client-serveur strict : le serveur est la seule instance autoritaire de \texttt{game\_t} ; les clients ne font que transmettre les actions et afficher l'état reçu.
 
-\paragraph{Découverte et connexion (F38)}
-Le serveur diffuse sa présence via UDP broadcast sur le réseau local. Les clients découvrent automatiquement les serveurs disponibles et peuvent s'y connecter via TCP.
+\paragraph{Découverte et architecture des sockets (F38)}
+Le serveur ouvre deux sockets simultanément : un socket TCP (port configurable via \texttt{-{}-server}) pour les connexions de jeu, et un socket UDP (port fixe 12346) pour la découverte automatique. Toutes les 10 secondes d'inactivité TCP, le serveur diffuse un message UDP en broadcast sur \texttt{255.255.255.255} contenant son nom et son port. Côté client, \texttt{net\_list\_local\_servers()} écoute sur ce port et affiche les serveurs détectés. La connexion s'effectue ensuite en TCP via \texttt{net\_join\_server(ip, port)}, qui retourne le descripteur de fichier utilisé pour toutes les communications ultérieures.
 
-\paragraph{Serveur multi-clients (F39)}
-Le serveur maintient l'état autoritaire de la partie et synchronise les actions entre tous les clients connectés. Chaque action locale est validée par le serveur avant d'être propagée aux autres joueurs.
+\paragraph{Boucle serveur et gestion des clients}
+Le serveur utilise \texttt{select()} pour surveiller simultanément le socket d'écoute et jusqu'à 10 connexions actives. À l'arrivée d'un client, \texttt{handle\_new\_connection()} lui attribue un slot dans le tableau \texttt{clients[]} et lui envoie \texttt{YOUR\_ID n} pour lui assigner sa direction (Nord, Est, Sud, Ouest). Dès que les quatre joueurs sont assis, le serveur distribue les cartes (\texttt{game\_deal()}), diffuse \texttt{GAME\_START} à tous, puis envoie à chaque client sa main privée en extrayant les bitboards (\texttt{send\_private\_hand()}).
 
-\paragraph{Protocole de communication}
-Les messages sont sérialisés en format texte simple, réutilisant le format de sauvegarde (F21--F25) pour la représentation des états. Cette cohérence simplifie le débogage et permet l'interopérabilité avec des outils externes.
+\paragraph{Protocole texte et routage des messages}
+Les échanges utilisent un protocole texte ASCII ligne par ligne. Le serveur route chaque message reçu selon son préfixe :
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{Sens} & \textbf{Message} & \textbf{Signification} \\
+\hline
+C $\to$ S & \texttt{BID\_CALL level strain} & Enchère \\
+C $\to$ S & \texttt{BID\_PASS / BID\_DOUBLE / BID\_REDOUBLE} & Autres annonces \\
+C $\to$ S & \texttt{PLAY val col} & Jouer une carte \\
+C $\to$ S & \texttt{CLIENT: PING} & Vérification de latence \\
+S $\to$ C & \texttt{YOUR\_ID n} & Attribution de direction \\
+S $\to$ C & \texttt{GAME\_START dealer=n current=n} & Début de partie \\
+S $\to$ C & \texttt{HAND val col ...} & Main privée \\
+S $\to$ C & \texttt{UPDATE\_BID / UPDATE\_PLAY ...} & Diffusion d'une action \\
+S $\to$ C & \texttt{ERROR\_NOT\_YOUR\_TURN / ERROR\_INVALID\_*} & Rejet d'une action \\
+\hline
+\end{tabular}
+\caption{Protocole réseau texte du module Network (extrait de \texttt{server.c} / \texttt{client.c}).}
+\label{tab:network_protocol}
+\end{table}
+
+Chaque action de jeu est validée par le serveur via les fonctions standard du Core (\texttt{game\_add\_bid()}, \texttt{game\_play\_card()}) avant d'être propagée. Un coup illégal génère un message d'erreur vers le client fautif uniquement, sans perturber les autres.
+
+\paragraph{Architecture événementielle côté client}
+Côté client, les messages entrants sont traités par un dispatcher centralisé \texttt{net\_process\_incoming(fd, events, config)}, qui analyse le préfixe de chaque ligne reçue et appelle le callback correspondant d'une structure \texttt{net\_events\_t} :
+
+\begin{minted}[fontsize=\small, frame=lines]{c}
+typedef struct {
+  void (*on_connected)(int fd);
+  void (*on_hand_received)(hand_t hand);
+  void (*on_bid_received)(direction_t player, bid_t bid);
+  void (*on_card_played)(direction_t player, card_t card);
+  void (*on_message)(const char *msg);
+} net_events_t;
+\end{minted}
+
+Cette séparation entre la couche transport et la couche présentation permet d'enregistrer des implémentations différentes selon le contexte : la CLI enregistre des callbacks qui affichent les informations en terminal, tandis que la GUI enregistre des callbacks qui mettent à jour les widgets GTK. \texttt{net\_join\_server()} se réduit ainsi à l'établissement de la connexion TCP et au retour du descripteur, sans contenir de logique d'affichage.
 %------------------------------------------------------------------------------
 % 3. EXPLICATIONS APPROFONDIES
 %------------------------------------------------------------------------------
@@ -785,7 +825,30 @@ void fisher_yates_shuffle (card_t deck[52], unsigned int seed) {
 \label{lst:fisher_yates}
 \end{listing}
 
-Une approche naïve échangeant chaque carte avec une carte aléatoire de l'ensemble du paquet (indice dans $[0, 51]$) produirait $52^{52}$ séquences d'échanges possibles, un nombre non divisible par $52!$. Certaines permutations seraient alors statistiquement plus probables, créant un biais de distribution préjudiciable à l'équité de l'IA. La suite de tests (\texttt{test\_shuffle.cpp}) vérifie l'uniformité de Fisher-Yates via un test du Chi-carré sur 10\,000 mélanges.
+La garantie théorique de Fisher-Yates repose sur l'uniformité de la fonction \texttt{random\_int(min, max)}, elle-même fondée sur le \textit{Mersenne Twister} (MT19937)~\cite{matsumoto1998}. Ce générateur est validé indépendamment dans \texttt{test\_shuffle.cpp} par un test du $\chi^2$ sur 100\,000 tirages dans $[0, 51]$ ($\chi^2 < 68{,}67$, aucun biais de modulo détecté), ce qui constitue le prérequis à la validité de l'analyse ci-dessous.
+
+Une approche naïve échangeant chaque carte avec une carte aléatoire de l'ensemble du paquet (indice dans $[0, 51]$) produirait $52^{52}$ séquences d'échanges possibles, un nombre non divisible par $52!$. Certaines permutations seraient alors statistiquement plus probables, créant un biais de distribution préjudiciable à l'équité de l'IA.
+
+\paragraph{Validation statistique et comparaison des algorithmes}
+La suite \texttt{test\_shuffle.cpp} applique un \textbf{test du $\chi^2$ positionnel} sur 100\,000 mélanges : pour chaque position $p \in [0,51]$, on mesure la fréquence d'apparition de chacune des 52 cartes (effectif attendu $\approx 1923$ par cellule, 51 degrés de liberté, seuil critique $68{,}67$ à $p{=}0{,}05$). Ce volume d'échantillons est justifié par la sensibilité nécessaire : l'écart-type théorique par cellule est $\approx 43$, permettant de détecter un biais supérieur à 2\,\%. Un second test mesure le \textit{biais diagonal} $P(\text{carte } i \text{ reste en position } i)$ et le compare à la valeur uniforme $1/52$.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Métrique} & \textbf{Fisher-Yates} & \textbf{Naïf} \\
+\hline
+$\chi^2$ moyen (51 ddl, seuil $= 68{,}67$) & $50{,}6$ & $1369{,}5$ \\
+$\chi^2$ maximum                           & $65{,}9$ & $3202{,}8$ \\
+Positions échouant le test ($> 68{,}67$)   & $0 / 52$ & $51 / 52$  \\
+Écart diagonal moyen                        & $1{,}9\,\%$ & $9{,}9\,\%$ \\
+\hline
+\end{tabular}
+\caption{Comparaison statistique des deux algorithmes de mélange (100\,000 échantillons, \texttt{test\_shuffle.cpp}).}
+\label{tab:shuffle_comparison}
+\end{table}
+
+Fisher-Yates obtient un $\chi^2$ moyen de $50{,}6$, soit la valeur théorique attendue pour 51 degrés de liberté, et aucune position ne franchit le seuil critique. L'algorithme naïf affiche un $\chi^2$ moyen 27 fois supérieur ($\times 27$) avec 51 positions sur 52 défaillantes : le biais provient du fait que ses $52^{52}$ séquences d'échanges ne se répartissent pas uniformément sur les $52!$ permutations, sur-représentant certaines positions, ce que confirme l'écart diagonal de $9{,}9\,\%$ contre $1{,}9\,\%$ pour Fisher-Yates.
 
 \paragraph{Déterminisation simple (F34)}
 La technique de déterminisation transforme le jeu à information imparfaite en plusieurs instances de jeux à information parfaite. Le module \texttt{determinization.c} implémente la fonction \texttt{sample\_world()} qui génère un monde possible :
