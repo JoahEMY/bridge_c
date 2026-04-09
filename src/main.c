@@ -28,14 +28,14 @@ print_help ()
   printf (_ ("      --ai-time SEC        Set AI bounded time (F29)\n"));
   printf (_ (
       "      --ai-expecti-depth N Set ExpectiMinimax search depth (F32)\n"));
-  printf (_ ("  -x, --shuffle ALGO       Set shuffle algorithm (F7)\n"));
-  printf (
-      _ ("  -g, --gui                Launch Graphical User Interface (F5)\n"));
   printf (
       _ ("      --ai-mode MODE       Set AI generic mode (F34, F35, etc.)\n"));
   printf (_ ("      --ai-pimc-samples N  Set AI PIMC samples count\n"));
   printf (
       _ ("      --ai-expecti-scoring SCORING Set AI expecti scoring mode\n"));
+  printf (_ ("  -x, --shuffle ALGO       Set shuffle algorithm (F7)\n"));
+  printf (
+      _ ("  -g, --gui                Launch Graphical User Interface (F5)\n"));
   printf (
       _ ("  -S, --server PORT        Start a server on given port (F38)\n"));
   printf (_ ("  -D, --daemon             Run server in daemon mode (F39)\n"));
