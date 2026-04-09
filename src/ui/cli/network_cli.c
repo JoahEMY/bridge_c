@@ -15,48 +15,44 @@ cli_on_connected (int fd)
 }
 
 void
-cli_on_hand_received (hand_t hand)
+cli_on_hand_received (hand_t hand, game_t *game)
 {
   printf ("\n==============================\n");
-  printf ("         VOTRE MAIN\n");
+  printf ("         YOUR HAND\n");
   printf ("==============================\n");
-
   // Utilisation directe de ton utilitaire !
+  game->player_list[SOUTH].hand = hand;
   print_hand (hand);
 
   printf ("==============================\n\n");
 }
 
 void
-cli_on_bid_received (direction_t player, bid_t bid)
+cli_on_bid_received (direction_t player, bid_t bid, game_t *game)
 {
   // On utilise ta fonction direction_to_string
-  printf ("[ENCHÈRE] %s annonce : ", direction_to_string (player));
-
-  // Comme tu n'as pas de `print_bid` dans utils, on le gère ici
-  if (bid.type == BID_PASS)
-    printf ("PASSE\n");
-  else if (bid.type == BID_DOUBLE)
-    printf ("CONTRE\n");
-  else if (bid.type == BID_REDOUBLE)
-    printf ("SURCONTRE\n");
-  else if (bid.type == BID_CALL)
-    printf ("%d %s\n", bid.level, color_to_string (bid.strain));
+  printf ("cli_on_bid_received bid : %d", bid.type);
+  if (game_add_bid (game, bid))
+    {
+      printf ("[NET] %s bid %d %s\n", direction_to_string (player), bid.level,
+              color_to_string (bid.strain));
+    }
 }
 
 void
-cli_on_card_played (direction_t player, card_t card)
+cli_on_card_played (direction_t player, card_t card, game_t *game)
 {
-  printf ("[JEU] %s a joué : ", direction_to_string (player));
-
-  // Utilisation directe de ton utilitaire !
-  print_card (card);
+  if (game_play_card (game, player, card))
+    {
+      printf ("[NET] %s played %d of %s\n", direction_to_string (player),
+              card.value, color_to_string (card.color));
+    }
 }
 
 void
 cli_on_message (const char *msg)
 {
-  printf ("\n[Serveur] %s\n> ", msg);
+  printf ("\n[Serveur] %s\n>> ", msg);
   fflush (stdout); // Pour réafficher le prompt proprement
 }
 
@@ -74,7 +70,9 @@ start_cli_client (config_info_t *config, game_t *game)
 
   /* 2. On se connecte via la nouvelle fonction simplifiée */
   /* (Elle remplit config->server_fd) */
-  if (net_join_server (config->server_addr, config->server_port, config) < 0)
+  if (net_join_server (config->server_addr, config->server_port, &cli_events,
+                       config)
+      < 0)
     {
       fprintf (stderr, "Error: Could not connect to server.\n");
       return -1;
@@ -83,7 +81,6 @@ start_cli_client (config_info_t *config, game_t *game)
   int fd = config->server_fd;
   fd_set read_fds;
 
-  printf ("Connected! Type your commands below.\n> ");
   fflush (stdout);
 
   /* 3. La boucle de multiplexage (select) */
@@ -103,10 +100,9 @@ start_cli_client (config_info_t *config, game_t *game)
           if (fgets (line, sizeof (line), stdin))
             {
               line[strcspn (line, "\n")] = 0;
-              /* On exécute la commande (qui appellera peut-être net_send_bid,
-               * etc.) */
+
               int status = execute_command (line, &game, config);
-              if (status == 2) /* Code pour quitter */
+              if (status == 2)
                 break;
 
               printf (">> ");
@@ -120,7 +116,9 @@ start_cli_client (config_info_t *config, game_t *game)
           /* C'EST ICI QUE LA MAGIE OPÈRE :
              On appelle net_process_incoming en lui passant cli_events.
              C'est elle qui va appeler cli_on_hand_received() etc. */
-          if (net_process_incoming (fd, &cli_events, config) < 0)
+          if (net_process_incoming (config->server_fd, game, &cli_events,
+                                    config)
+              < 0)
             {
               printf ("\n[Lost connection with server]\n");
               break;

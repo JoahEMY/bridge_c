@@ -21,13 +21,14 @@ handle_game_action (game_t *g, char *arg, config_info_t *config)
       color_t suit;
       if (!strcmp (arg, "P") || !strcmp (arg, "PASS"))
         {
-          return game_add_bid (
-              g, (bid_t){ game_get_current_player (g), BID_PASS, 0, 0 });
+          return game_add_bid (g, (bid_t){ game_get_current_player (g),
+                                           BID_PASS, 0, UNKNOWN_SUIT });
         }
 
       if (!strcmp (arg, "X"))
         {
-          bid_t b = { game_get_current_player (g), BID_DOUBLE, 0, 0 };
+          bid_t b
+              = { game_get_current_player (g), BID_DOUBLE, 0, UNKNOWN_SUIT };
           if (!game_add_bid (g, b))
             return fprintf (stderr, "ERROR: invalid double\n"), 0;
           return 1;
@@ -35,7 +36,8 @@ handle_game_action (game_t *g, char *arg, config_info_t *config)
 
       if (!strcmp (arg, "XX"))
         {
-          bid_t b = { game_get_current_player (g), BID_REDOUBLE, 0, 0 };
+          bid_t b
+              = { game_get_current_player (g), BID_REDOUBLE, 0, UNKNOWN_SUIT };
           if (!game_add_bid (g, b))
             return fprintf (stderr, "ERROR: invalid redouble\n"), 0;
           return 1;

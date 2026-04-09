@@ -29,7 +29,8 @@ clear_stdin_buffer ()
 /* --- Core Networking --- */
 
 int
-net_join_server (char *host_ip, uint16_t port, config_info_t *config)
+net_join_server (char *host_ip, uint16_t port, net_events_t *events,
+                 config_info_t *config)
 {
   int fd;
   struct sockaddr_in server_addr;
@@ -54,49 +55,125 @@ net_join_server (char *host_ip, uint16_t port, config_info_t *config)
     }
 
   config->server_fd = fd;
-  if (config->verbose)
-    printf ("[INFO] Successfully connected (FD: %d)\n", fd);
+  events->on_connected (fd);
 
-  // FIN DE LA FONCTION : On ne fait plus de boucle ici !
   return 0;
 }
 
-// Nouvelle fonction qui ne lit qu'UN SEUL message et déclenche l'événement
 int
-net_process_incoming (int fd, net_events_t *events, config_info_t *config)
+net_process_incoming (int fd, game_t *game, net_events_t *events,
+                      config_info_t *config)
 {
-  (void)config;
   char buffer[1024];
-  int n = recv (fd, buffer, sizeof (buffer) - 1, 0);
+  int valrecv = recv (fd, buffer, sizeof (buffer) - 1, 0);
+  if (valrecv <= 0)
+    return -1;
+  buffer[valrecv] = '\0';
 
-  if (n <= 0)
-    return -1; // Erreur ou déconnexion
+  if (valrecv <= 0)
+    {
+      if (config && config->verbose)
+        printf ("[INFO] Server disconnected or error.\n");
+      return -1; // Trigger a disconnect sequence in your main loop
+    }
 
-  buffer[n] = '\0';
+  if (config && config->debug)
+    printf ("[DEBUG-CLI] Received from server: %s", buffer);
 
-  // -- LE DISPATCHER --
-  if (strncmp (buffer, "HAND", 4) == 0)
+  // Buffer can contain multiple messages separated by \n.
+  // Let's parse the first one for simplicity here:
+  char cmd[32];
+  if (sscanf (buffer, "%31s", cmd) >= 1)
     {
-      // Logique pour reconstruire la hand_t depuis ton bitboard
-      // hand_t hand = parse_hand(buffer);
-      // if (events->on_hand_received) events->on_hand_received(hand);
+      if (strcmp (cmd, "GAME_START") == 0)
+        {
+          char msg[128];
+          snprintf (msg, sizeof (msg), "Game started! %s is the first player.",
+                    direction_to_string (game->current_player));
+          if (events->on_message)
+            events->on_message (msg);
+        }
+      else if (strcmp (cmd, "UPDATE_PLAY") == 0)
+        {
+          int player_idx, val, color;
+          sscanf (buffer, "%*s %d %d %d", &player_idx, &val, &color);
+          if (config->debug)
+            {
+              printf ("[DEBUG] Sending '%s' to server\n", buffer);
+            }
+
+          card_t played_card = card_create (color, val);
+
+          if (events->on_card_played)
+            events->on_card_played ((direction_t)player_idx, played_card,
+                                    game);
+        }
+      else if (strncmp (cmd, "UPDATE_BID", 10) == 0)
+        {
+          int player_idx, lvl = 0, strain = 0;
+          bid_type_t type = BID_CALL; // Par défaut
+
+          // 1. On détermine le type en regardant le nom de la commande
+          if (strstr (cmd, "_PASS"))
+            type = BID_PASS;
+          else if (strstr (cmd, "_DOUBLE"))
+            type = BID_DOUBLE;
+          else if (strstr (cmd, "_REDOUBLE"))
+            type = BID_REDOUBLE;
+          else
+            type = BID_CALL;
+
+          // 2. On extrait les données numériques
+          // Le %*s saute "UPDATE_BID_XXX"
+          sscanf (buffer, "%*s %d %d %d", &player_idx, &lvl, &strain);
+
+          if (config->debug)
+            {
+              printf ("[DEBUG] Bid received: Player %d, Type %d, Lvl %d\n",
+                      player_idx, type, lvl);
+            }
+
+          // 3. On utilise le TYPE détecté au lieu de BID_CALL
+          bid_t new_bid
+              = { (direction_t)player_idx, type, lvl, (color_t)strain };
+
+          if (events->on_bid_received)
+            events->on_bid_received ((direction_t)player_idx, new_bid, game);
+        }
+      else if (strncmp (buffer, "HAND_DATA", 9) == 0)
+        {
+          hand_t new_hand;
+          hand_init (&new_hand);
+
+          // On parse les paires "valeur couleur"
+          char *ptr = buffer + 10; // On saute "HAND_DATA "
+          int val, col;
+          // On utilise sscanf dans une boucle pour lire les 13 cartes
+          int offset = 0;
+          int read_count = 0;
+          while (sscanf (ptr + offset, "%d %d%n", &val, &col, &valrecv) == 2)
+            {
+              hand_add_card (&new_hand, card_create (col, val));
+              offset += valrecv;
+              read_count++;
+            }
+
+          if (config->debug)
+            printf ("[DEBUG-CLI] %d cards parsed.\n", read_count);
+
+          // ON MET À JOUR LE JEU LOCAL
+          // Note : Il faudra que le serveur dise au client quelle est sa
+          // position (N, S, E, O) Pour l'instant on suppose que le client est
+          // NORTH par défaut pour tester
+          game->player_list[NORTH].hand = new_hand;
+
+          if (events->on_hand_received)
+            {
+              events->on_hand_received (new_hand, game);
+            }
+        }
     }
-  else if (strncmp (buffer, "UPDATE_BID", 10) == 0)
-    {
-      // Parsing du joueur et du bid
-      // if (events->on_bid_received) events->on_bid_received(player, bid);
-    }
-  else if (strncmp (buffer, "SERVER: PONG", 12) == 0)
-    {
-      printf ("Pong reçu du serveur !\n");
-    }
-  else
-    {
-      // Message générique
-      if (events->on_message)
-        events->on_message (buffer);
-    }
-  return 0;
+  return 1;
 }
 
 int
@@ -171,8 +248,8 @@ handle_network_action (char *arg, game_t *game, config_info_t *config)
     {
 
       if (!strcmp (arg, "P") || !strcmp (arg, "PASS"))
-        return net_send_bid (config->server_fd, (bid_t){ 0, BID_PASS, 0, 0 },
-                             config);
+        return net_send_bid (config->server_fd,
+                             (bid_t){ 0, BID_PASS, 0, UNKNOWN_SUIT }, config);
 
       if (parse_bid (arg, &lvl, &suit, config))
         return net_send_bid (config->server_fd,
@@ -263,10 +340,13 @@ net_send_bid (int socket_fd, bid_t bid, config_info_t *config)
   if (bid.type == BID_CALL)
     snprintf (buffer, sizeof (buffer), "BID_CALL %d %d\n", bid.level,
               bid.strain);
+
   else if (bid.type == BID_PASS)
     snprintf (buffer, sizeof (buffer), "BID_PASS\n");
+
   else if (bid.type == BID_DOUBLE)
     snprintf (buffer, sizeof (buffer), "BID_DOUBLE\n");
+
   else if (bid.type == BID_REDOUBLE)
     snprintf (buffer, sizeof (buffer), "BID_REDOUBLE\n");
 

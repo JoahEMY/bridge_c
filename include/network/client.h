@@ -26,9 +26,11 @@
  * @param port port of the server for the connection
  * @return a control integer for error,
  */
-int net_join_server (char *host_ip, uint16_t port, config_info_t *config);
+int net_join_server (char *host_ip, uint16_t port, net_events_t *events,
+                     config_info_t *config);
 
-int net_process_incoming (int fd, net_events_t *events, config_info_t *config);
+int net_process_incoming (int fd, game_t *game, net_events_t *events,
+                          config_info_t *config);
 
 int handle_network_action (char *arg, game_t *game, config_info_t *config);
 

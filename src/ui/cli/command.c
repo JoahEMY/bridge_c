@@ -401,9 +401,17 @@ show_hand (int argc, char **argv, game_t **game, config_info_t *config)
     }
   else
     {
-      fprintf (stdout, "current player hand (%s):\n",
-               direction_to_string (game_get_current_player (*game)));
-      print_hand (*game_get_hand (*game, game_get_current_player (*game)));
+      direction_t player;
+      if (config->server_addr != NULL)
+        {
+          player = SOUTH;
+        }
+      else
+        {
+          player = game_get_current_player (*game);
+        }
+      fprintf (stdout, "your hand (%s):\n", direction_to_string (player));
+      print_hand (*game_get_hand (*game, player));
       if ((*game)->phase != PHASE_BIDDING)
         printf ("trump is %s\n", color_to_string ((*game)->trump));
     }

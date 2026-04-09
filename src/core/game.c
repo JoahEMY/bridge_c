@@ -689,20 +689,24 @@ game_add_bid (game_t *state, bid_t bid)
 {
   if (state->phase != PHASE_BIDDING)
     {
-      fprintf (stderr, "ERROR : not bidding phase\n");
+      fprintf (stderr, "[ERROR] : not bidding phase\n");
       return false;
     }
 
   if (state->bid_count >= BRIDGE_MAX_BIDS)
     {
-      fprintf (stderr, "ERROR : max bid exceded\n");
+      fprintf (stderr, "[ERROR] : max bid exceded\n");
       return false;
     }
 
-  bid.bidder = state->current_player;
+  if (bid.bidder != state->current_player)
+    {
+      fprintf (stderr, "[ERROR] : not your turn\n");
+      return false;
+    }
   if (!bidding_is_valid (state->bids, state->bid_count, bid))
     {
-      fprintf (stderr, "ERROR : bid invalid\n");
+      fprintf (stderr, "[ERROR] : bid invalid\n");
       return false;
     }
 
