@@ -35,7 +35,6 @@ typedef struct settings
 {
   bool debug;                  /** Enable debug mode. */
   unsigned int random_seed;    /** Seed for RNG. */
-  int turns_limit;             /** Maximum turns. */
   int ai_time;                 /** AI thinking time. */
   ai_mode_t ai_mode;           /** AI strategy. */
   char shuffle_algo[32];       /** Shuffle algorithm (F7) e.g., "naive" or
@@ -43,7 +42,6 @@ typedef struct settings
   int ai_expecti_depth;        /** ExpectiMinimax search depth (F32). */
   int ai_pimc_samples;         /** Number of PIMC samples (F35). */
   char ai_expecti_scoring[32]; /** ExpectiMinimax scoring function (F31). */
-  bool blitz;                  /** Enable blitz mode (time limit per turn). */
 } settings_t;
 
 /**
@@ -99,6 +97,10 @@ struct game
   trick_t current_trick;            /**< Trick currently on the table. */
   played_trick_t played_tricks[13]; /**< Completed tricks for history (F25). */
   int played_trick_count;           /**< Number of completed tricks. */
+
+  /* --- Cumulative Chicago scores --- */
+  int ns_score; /**< Cumulative score for the NS pair. */
+  int ew_score; /**< Cumulative score for the EW pair. */
 
   /* --- History & Undo/Redo --- */
   game_t *history; /**< Previous state for undo (F13). */
@@ -279,19 +281,14 @@ const played_trick_t *game_get_played_tricks (const game_t *state, int *count);
 const bid_t *game_get_bids (const game_t *state, int *count);
 
 // ============================================================================
-// Hand Helpers
+// Undo / Redo (F13) & History Utilities
 // ============================================================================
 
 /**
- * @brief Call a function for each card in a hand
- * @param hand     Hand to iterate over
- * @param callback Function called with each card
+ * @brief Free the undo (history) and redo (future) chains of a game state.
+ * @param state  Game state to clear.
  */
-void hand_foreach (const hand_t *hand, void (*callback) (card_t));
-
-// ============================================================================
-// Undo / Redo (F13)
-// ============================================================================
+void game_clear_history (game_t *state);
 
 /**
  * @brief Save a snapshot of the current state before mutation.

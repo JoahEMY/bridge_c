@@ -28,7 +28,7 @@ shutdown_clients (client_t *clients, int size, config_info_t *config)
     {
       if (clients[i].ID != -1)
         {
-          if (config->debug)
+          if (config->settings.debug)
             printf ("[DEBUG] Closing connection for client ID %d (FD %d)\n",
                     clients[i].ID, clients[i].FD);
           shutdown (clients[i].FD, SHUT_RDWR);
@@ -102,7 +102,7 @@ setup_udp_broadcast (config_info_t *config)
 
   setsockopt (udp_s, SOL_SOCKET, SO_BROADCAST, &bcast, sizeof (bcast));
 
-  if (config->debug)
+  if (config->settings.debug)
     printf ("[DEBUG] UDP Broadcast socket initialized.\n");
 
   return udp_s;
@@ -113,7 +113,7 @@ setup_udp_broadcast (config_info_t *config)
 void
 broadcast_message (game_t *game, const char *msg, config_info_t *config)
 {
-  if (config->debug)
+  if (config->settings.debug)
     printf ("[DEBUG] Broadcasting to all: %s", msg);
 
   for (int i = 0; i < 4; i++)
@@ -126,7 +126,7 @@ broadcast_message (game_t *game, const char *msg, config_info_t *config)
     }
 }
 
-/* --- Sous-Handler : Commandes Système (PING, QUIT...) --- */
+/* --- Sub-Handler : System Commands (PING, QUIT...) --- */
 static void
 handle_system_command (int fd, char *buffer, int client_idx,
                        config_info_t *config)
@@ -183,7 +183,7 @@ send_private_hand (int client_fd, direction_t player_id, game_t *game,
 
   strcat (buffer, "\n");
 
-  if (config->debug)
+  if (config->settings.debug)
     printf ("[DEBUG] Sending bitboard-extracted hand to %s (FD %d): %s",
             direction_to_string (player_id), client_fd, buffer);
 
@@ -277,7 +277,7 @@ handle_client_message (client_t *clients, int client_idx, char *buffer,
   buffer[bytes_read] = '\0';
   int fd = clients[client_idx].FD;
 
-  // 1. Identification du joueur
+  // 1. Player Identification
   direction_t player = UNKNOWN_DIRECTION;
   for (int i = 0; i < 4; i++)
     {
@@ -288,17 +288,17 @@ handle_client_message (client_t *clients, int client_idx, char *buffer,
         }
     }
 
-  if (config->debug)
+  if (config->settings.debug)
     printf ("[DEBUG] From %d: %s\n", fd, buffer);
 
-  // 2. Aiguillage selon le type de message
+  // 2. Routing based on message type
   if (strncmp (buffer, "CLIENT:", 7) == 0)
     {
       handle_system_command (fd, buffer, client_idx, config);
     }
   else if (player != -1)
     {
-      // Commandes de jeu (seulement pour les joueurs assis)
+      // Game commands (for seated players only)
       if (game->phase == PHASE_BIDDING)
         {
           handle_bidding_command (fd, player, buffer, game, config);
@@ -415,7 +415,7 @@ send_discovery_broadcast (int udp_s, char *server_name, config_info_t *config)
   sendto (udp_s, udp_msg, strlen (udp_msg) + 1, 0,
           (struct sockaddr *)&broadcast_addr, sizeof (broadcast_addr));
 
-  if (config->debug)
+  if (config->settings.debug)
     printf ("[DEBUG] UDP Discovery broadcast sent: %s\n", udp_msg);
 }
 
@@ -469,7 +469,7 @@ net_server_start (config_info_t *config, char *server_name, game_t *game)
     {
       fd_set read_fds;
       int max_fd = prepare_fd_set (&read_fds, tcp_s, clients,
-                                   10); // Optionnel: isoler ça aussi
+                                   10); /* Optional: isolate this too */
 
       struct timeval timeout = { 10, 0 };
       int activity = select (max_fd + 1, &read_fds, NULL, NULL, &timeout);
@@ -509,12 +509,12 @@ net_server_status (client_t *client, int FD, char port[6], int size,
   int nb_client = 0;
   for (int i = 0; i < size; i++)
     {
-      if (client[0].ID != -1)
+      if (client[i].ID != -1)
         nb_client++;
     }
-  sprintf (tempbuff, " nombre de client:%d ", nb_client);
+  sprintf (tempbuff, " client count:%d ", nb_client);
   strcat (buffer, tempbuff);
-  sprintf (tempbuff, "nombre de partie en cours: %d", nb_game);
+  sprintf (tempbuff, "games in progress: %d", nb_game);
   strcat (buffer, tempbuff);
   int ret;
   ret = send (FD, buffer, sizeof (buffer) + 1, 0);
@@ -528,33 +528,34 @@ net_server_status (client_t *client, int FD, char port[6], int size,
 // {
 //   char command[16];
 
-//   // On extrait la commande (le premier mot)
+//   // Extract command (the first word)
 //   sscanf (message, "%s", command);
 
 //   if (strcmp (command, "PLAY") == 0)
 //     {
 //       int val, col;
-//       // On extrait les arguments : "PLAY 14 3" -> val=14, col=3
+//       // Extract arguments: "PLAY 14 3" -> val=14, col=3
 //       sscanf (message, "PLAY %d %d", &val, &col);
 
 //       card_t card = { .value = val, .color = col };
 
-//       // --- C'est ici qu'on utilise tes fonctions "normales" ! ---
-//       // Le serveur vérifie si le coup est légal selon SON instance du jeu
-//       if (game_play_card (server_game, server_game->current_player, card))
+//       // --- Use standard functions here! ---
+//       // The server verifies if the move is legal against its own game
+//       instance if (game_play_card (server_game, server_game->current_player,
+//       card))
 //         {
-//           // Si c'est valide, on prévient TOUT LE MONDE
+//           // If valid, notify EVERYONE
 //           broadcast_move (server_game, "UPDATE_PLAY", val, col);
 //         }
 //       else
 //         {
-//           // Si c'est triché ou impossible, on envoie une erreur au fautif
+//           // If cheating or impossible, send error to the offender
 //           send (client_fd, "ERROR_INVALID_MOVE\n", 19, 0);
 //         }
 //     }
 //   else if (strcmp (command, "BID") == 0)
 //     {
-//       // ... logique similaire pour les enchères ...
+//       // ... similar logic for bidding ...
 //     }
 // }
 
@@ -566,7 +567,7 @@ broadcast_move (game_t *game, char *type, int arg1, int arg2)
 
   for (int i = 0; i < 4; i++)
     {
-      // On envoie "UPDATE_PLAY 14 3" à chaque client connecté
+      // Send "UPDATE_PLAY 14 3" to each connected client
       int client_fd = game->player_list[i].client_fd;
       if (client_fd >= 0)
         {

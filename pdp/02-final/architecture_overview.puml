@@ -1,0 +1,88 @@
+@startuml
+skinparam defaultFontSize 24
+skinparam titleFontSize 28
+skinparam legendFontSize 22
+skinparam shadowing false
+skinparam monochrome false
+skinparam componentStyle rectangle
+skinparam backgroundColor white
+skinparam packageBorderThickness 2
+skinparam ranksep 50
+skinparam nodesep 40
+
+top to bottom direction
+
+title Architecture Generale du Moteur Bridge-C
+
+legend bottom left
+  |= Style |= Signification |
+  | <color:gray>- - - ></color> | Dependance (appel de fonction) |
+  | <color:black>———></color> | Association forte (relation structurelle) |
+  | <color:black>——◆—></color> | Composition (fait partie de) |
+end legend
+
+package "Interface Utilisateur (UI)" #DDEEFF {
+  [CLI interactif\n(shell.c / readline)] as CLI
+  [Commandes\n(command.c)] as CMD
+  [Parseur de Config\n(.bridgerc)] as CFG
+  [Plateau Graphique\n(GTK4)] as GUI
+}
+
+package "Module Reseau (Network)" #FFDDDD {
+  [Serveur de jeu\n(TCP + Pthreads)] as SRV
+  [Client Distant\n(TCP)] as CLI2
+  [Decouverte Auto\n(UDP Broadcast)] as DISC
+}
+
+package "Module Core (src/core/)" #E3F2FD {
+  note as CORENOTE
+    Etat central : game_t
+    Mains : hand_t (4 x uint16 bitboards)
+  end note
+
+  [Serialisation\n(save.c)] as SAVE
+  [Controleur de Partie\n(game.c)] as GAME
+
+  [Historique & Formatage\n(history.c / format.c)] as HIST
+  [Structures & Distribution\n(card.c / player.c / sort.c / random.c)] as FOUND
+  [Valideur Encheres\n(bidding.c)] as BID
+
+  ' Force layout
+  SAVE -[hidden]right-> GAME
+  HIST -[hidden]right-> FOUND
+  FOUND -[hidden]right-> BID
+}
+
+package "Module Intelligence Artificielle (AI)" #DDFFD8 {
+  [Routeur Decisionnel\n(ai.c)] as AI
+  [Fonctions Evaluation\n(eval.c)] as EVAL
+  [Algorithme Recherche\n(ExpectiMinimax + ID)] as SEARCH
+  [Echantillonneurs\n(Determ. + PIMC + ISMCTS)] as MC
+}
+
+' Aligner Core et AI horizontalement
+GAME -[hidden]right-> AI
+
+' === DEPENDANCE (pointille) : appel de fonction ===
+CLI ..> CMD : dispatch
+CFG ..> CMD : config
+CMD ..> GAME : Commandes
+CMD ..> SAVE : load / save
+GUI ..> GAME : Evenements
+SAVE ..> HIST : history_write
+GAME ..> FOUND : cartes, melange, joueurs
+GAME ..> BID : validation encheres
+MC ..> SEARCH : Simule N mondes
+SEARCH ..> EVAL : Note heuristique
+
+' === ASSOCIATION (trait plein) : relation structurelle durable ===
+SRV --> GAME : Synchro etat
+GAME --> AI : Requete coup
+CLI2 ..> SRV : connect
+DISC ..> SRV : discover
+
+' === COMPOSITION (losange) : fait partie de ===
+AI *--> MC : Info imparfaite
+AI *--> SEARCH : Info parfaite
+
+@enduml

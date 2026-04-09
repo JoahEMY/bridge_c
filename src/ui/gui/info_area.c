@@ -78,7 +78,7 @@ create_bid_history_item (bid_t bid, config_info_t *config)
       break;
     }
 
-  if (config->debug)
+  if (config->settings.debug)
     {
       printf ("DEBUG] Created history item: %s\n", str_label);
     }
@@ -123,7 +123,7 @@ set_bidding_history_columns (game_t *game, direction_t dir,
           GtkWidget *bid_widget
               = create_bid_history_item (current_bid, config);
           gtk_box_append (GTK_BOX (col_vbox), bid_widget);
-          if (config->debug)
+          if (config->settings.debug)
             {
               printf ("[DEBUG] Bid index %d assigned to column %s\n", i,
                       direction_to_string (dir));

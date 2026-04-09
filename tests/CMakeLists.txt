@@ -63,6 +63,7 @@ target_link_libraries(test_command
     bridge_ui_cli
     bridge_ui_utils
     bridge_core
+    bridge_ai
     GTest::gtest_main
 )
 add_test(NAME test_command COMMAND test_command)
@@ -73,6 +74,7 @@ target_link_libraries(test_shell
     bridge_ui_cli
     bridge_ui_utils
     bridge_core
+    bridge_ai
     GTest::gtest_main
     ${GTK4_LIBRARIES}
     readline
@@ -91,3 +93,23 @@ add_test(NAME test_bidding COMMAND test_bidding)
 add_executable(test_undo_redo test_undo_redo.cpp)
 target_link_libraries(test_undo_redo PRIVATE bridge_core GTest::gtest_main)
 add_test(NAME test_undo_redo COMMAND test_undo_redo)
+
+# Tests for AI module (F29-F37)
+add_executable(test_ai test_ai.cpp)
+target_link_libraries(test_ai
+    bridge_ai
+    bridge_ui_utils
+    bridge_core
+    GTest::gtest_main
+)
+add_test(NAME test_ai COMMAND test_ai)
+
+# Advanced integration tests for AI coverage
+add_executable(test_ai_advanced test_ai_advanced.cpp)
+target_link_libraries(test_ai_advanced
+    bridge_ai
+    bridge_ui_utils
+    bridge_core
+    GTest::gtest_main
+)
+add_test(NAME test_ai_advanced COMMAND test_ai_advanced)
