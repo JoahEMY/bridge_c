@@ -485,6 +485,7 @@ TEST(SaveLoadFuzzTest, RandomizedCorruption) {
         remove(cfile.c_str());
     }
     remove(vfile);
+    game_free(valid);
     SUCCEED();
 }
 
