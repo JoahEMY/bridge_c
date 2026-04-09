@@ -1,6 +1,7 @@
 #include "ui/gui/command.h"
 #include "core/save.h"
 #include "ui/gui/bidding_table.h"
+#include <gtk/gtk.h>
 
 /**
  * @struct ShortcutData
