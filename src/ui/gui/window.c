@@ -9,12 +9,11 @@ apply_global_table_style ()
 {
   GtkCssProvider *provider = gtk_css_provider_new ();
 
-  // 1. Utilisation de 'load_from_string' (la version moderne de
-  // load_from_data)
+  // 1. Use 'load_from_path' (the modern replacement for load_from_data)
   gtk_css_provider_load_from_path (provider, "src/style/style.css");
 
-  // 2. On ajoute le provider à l'écran par défaut (méthode moderne)
-  // Cela évite d'utiliser gtk_widget_get_style_context qui est déprécié
+  // 2. Add the provider to the default screen (modern approach)
+  // This avoids using the deprecated gtk_widget_get_style_context
   gtk_style_context_add_provider_for_display (
       gdk_display_get_default (), GTK_STYLE_PROVIDER (provider),
       GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
@@ -27,14 +26,14 @@ set_game_grid (GtkWindow *window, game_t *game, config_info_t *config)
 {
   apply_global_table_style ();
 
-  // 1. LE CONTENEUR PRINCIPAL (Horizontal)
+  // 1. THE MAIN CONTAINER (Horizontal)
   GtkWidget *main_layout = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   gtk_window_set_child (window, main_layout);
 
-  // 2. LA ZONE DE JEU (À gauche)
+  // 2. THE GAME AREA (Left)
   set_game_area (main_layout, game, config);
 
-  // 3. LE PANNEAU LATÉRAL (À droite)
+  // 3. THE SIDE PANEL (Right)
   set_info_panel (main_layout, game, config);
 }
 
@@ -50,26 +49,25 @@ activate (GtkApplication *game_app, gpointer activate_data)
   activate_data_t *data = (activate_data_t *)activate_data;
   set_game_grid (GTK_WINDOW (window), data->game, data->config);
 
-  // --- NOUVEAU : ÉCOUTE RÉSEAU ASYNCHRONE ---
+  // --- NEW: ASYNCHRONOUS NETWORK LISTENING ---
   if (data->config->server_fd >= 0)
     {
-      // 1. On transforme le FD en un canal lisible par GLib
+      // 1. Wrap the FD in a GLib-readable channel
       GIOChannel *channel = g_io_channel_unix_new (data->config->server_fd);
 
-      // 2. On configure le canal pour qu'il n'attende pas (non-bloquant)
+      // 2. Configure the channel to be non-blocking
       g_io_channel_set_flags (channel, G_IO_FLAG_NONBLOCK, NULL);
-      g_io_channel_set_encoding (channel, NULL, NULL); // On lit du texte brut
+      g_io_channel_set_encoding (channel, NULL, NULL); // Read raw bytes
 
-      // 3. On stocke game_app dans data si on en a besoin pour émettre les
-      // signaux (ajoute GtkApplication *app; dans activate_data_t)
+      // 3. Store game_app in data if needed to emit signals
+      // (add GtkApplication *app; to activate_data_t)
       data->app = game_app;
 
-      // 4. On dit à GTK : "Si tu reçois des données (G_IO_IN), appelle
-      // on_network_message"
+      // 4. Tell GTK: "If data arrives (G_IO_IN), call on_network_message"
       g_io_add_watch (channel, G_IO_IN | G_IO_HUP | G_IO_ERR,
                       on_network_message, data);
 
-      // On libère la référence locale (GTK la garde en mémoire grâce au watch)
+      // Release the local reference (GTK retains it via the watch)
       g_io_channel_unref (channel);
     }
   // ------------------------------------------

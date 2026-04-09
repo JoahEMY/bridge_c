@@ -143,13 +143,12 @@ add_hand_to_grid (GtkWidget *grid, game_t *game, direction_t pos, int col,
   gtk_widget_add_css_class (hand_fixed, "hand");
   gtk_widget_set_sensitive (hand_fixed, can_play);
 
-  // Dimensions de base (à ajuster selon tes fichiers PNG)
+  // Base dimensions (adjust according to your PNG files)
   int y_offset = pos == SOUTH ? CARD_HEIGHT * 0.15 : 0;
   int w_offset
       = pos == EAST || pos == WEST ? CARD_HEIGHT * 0.15 : CARD_WIDTH * 0.15;
 
-  // Si c'est Est ou Ouest, on inverse Largeur et Hauteur à cause de la
-  // rotation
+  // For East or West, swap Width and Height due to rotation
 
   hand_t *hand = &game->player_list[pos].hand;
   card_t *card_list = get_card_list_from_hand (*hand, config);
@@ -173,7 +172,7 @@ add_hand_to_grid (GtkWidget *grid, game_t *game, direction_t pos, int col,
           card_list[i], is_reversed, pos, CARD_WIDTH, CARD_HEIGHT, card_data,
           config);
 
-      // Calcul de la position dans le GtkFixed
+      // Calculate the position within GtkFixed
       int x = is_vertical ? 0 : i * CARD_OVERLAP;
       int y = is_vertical ? i * CARD_OVERLAP : 0;
 
@@ -181,7 +180,7 @@ add_hand_to_grid (GtkWidget *grid, game_t *game, direction_t pos, int col,
                      y + y_offset);
     }
 
-  // On donne une taille globale au container pour que la Grid sache quoi faire
+  // Set the overall container size so the Grid knows what to do
   int total_w = is_vertical ? CARD_WIDTH : (count * CARD_OVERLAP) + CARD_WIDTH;
   int total_h
       = is_vertical ? (count * CARD_OVERLAP) + CARD_HEIGHT : CARD_HEIGHT;
@@ -190,7 +189,7 @@ add_hand_to_grid (GtkWidget *grid, game_t *game, direction_t pos, int col,
     printf ("[INFO] %s : TOTAL WIDTH = %d, TOTAL HEIGHT = %d\n",
             direction_to_string (pos), total_w, total_h);
 
-  // Alignement automatique selon la place
+  // Automatic alignment based on position
   gtk_widget_set_halign (hand_fixed, GTK_ALIGN_CENTER);
   gtk_widget_set_valign (hand_fixed, GTK_ALIGN_CENTER);
 
@@ -244,14 +243,14 @@ set_game_area (GtkWidget *layout, game_t *game, config_info_t *config)
   GtkWidget *overlay = gtk_overlay_new ();
 
   GtkWidget *game_area = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
-  gtk_widget_add_css_class (game_area, "game-area"); // Le fond vert
+  gtk_widget_add_css_class (game_area, "game-area"); // The green background
   gtk_widget_set_hexpand (game_area,
-                          TRUE); // Elle prend toute la place restante
+                          TRUE); // It takes all remaining space
 
   gtk_overlay_set_child (GTK_OVERLAY (overlay), game_area);
   gtk_box_append (GTK_BOX (layout), overlay);
 
-  // On remet ta grille au milieu de la zone de jeu
+  // Place the grid at the center of the game area
   GtkWidget *grid = gtk_grid_new ();
   int grid_width = (12 * CARD_OVERLAP) + CARD_WIDTH + (2 * CARD_HEIGHT) + 100;
   gtk_widget_set_size_request (grid, grid_width, -1);
@@ -266,12 +265,11 @@ set_game_area (GtkWidget *layout, game_t *game, config_info_t *config)
   disp_data->game = game;
   disp_data->config = config;
 
-  // On lie le signal au rafraîchissement de la grille
+  // Connect the signal to the grid refresh callback
   g_signal_connect_swapped (g_application_get_default (), SIGNAL_CARD_PLAYED,
                             G_CALLBACK (on_card_played_signal), disp_data);
 
-  // On attache les data au widget grid pour que g_free soit appelé à la
-  // destruction
+  // Attach data to the grid widget so g_free is called on destruction
   g_object_set_data_full (G_OBJECT (grid), "display-data", disp_data, g_free);
 
   update_game_display (grid, game, config);

@@ -276,8 +276,8 @@ execute_command (char *line, game_t **game, config_info_t *config)
   int action_res;
   if (config->server_addr != NULL)
     {
-      /* MODE RÉSEAU : On n'applique pas l'action localement,
-         on l'envoie au serveur ! */
+      /* NETWORK MODE: Do not apply the action locally,
+         send it to the server instead! */
       action_res = handle_network_action (line, *game, config);
     }
   else

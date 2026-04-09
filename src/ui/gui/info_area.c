@@ -43,7 +43,7 @@ update_bidding_history (gpointer history_data)
 GtkWidget *
 create_bid_history_item (bid_t bid, config_info_t *config)
 {
-  // On entoure le label d'une box pour faire la bordure/fond
+  // Wrap the label in a box to create the border/background
   GtkWidget *card = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   char *str_label;
   switch (bid.type)
@@ -92,7 +92,7 @@ create_bid_history_item (bid_t bid, config_info_t *config)
 
   gtk_box_append (GTK_BOX (card), label);
 
-  // Classes CSS selon le type d'enchère
+  // CSS classes based on the bid type
   gtk_widget_add_css_class (card, "history-bid-card");
 
   return card;
@@ -102,21 +102,21 @@ GtkWidget *
 set_bidding_history_columns (game_t *game, direction_t dir,
                              config_info_t *config)
 {
-  // 1. Créer la colonne verticale pour cette direction
+  // 1. Create the vertical column for this direction
   GtkWidget *col_vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 5);
   gtk_widget_add_css_class (col_vbox, "history-column");
 
-  // 2. Ajouter l'en-tête (N, S, E ou W)
+  // 2. Add the header (N, S, E or W)
   GtkWidget *header = gtk_label_new (direction_to_string (dir));
   gtk_widget_add_css_class (header, "history-header");
   gtk_box_append (GTK_BOX (col_vbox), header);
 
-  // 3. Parcourir l'historique des enchères
-  // On ne traite que les enchères qui appartiennent à 'dir'
+  // 3. Iterate over the bidding history
+  // Only process bids that belong to 'dir'
   for (int i = 0; i < game->bid_count; i++)
     {
-      // On calcule à qui appartient l'enchère i
-      // (dealer_dir + i) % 4 donne la direction du joueur actuel
+      // Calculate which player owns bid i
+      // (dealer_dir + i) % 4 gives the current player's direction
       if ((game->dealer + i) % 4 == dir)
         {
           bid_t current_bid = game->bids[i];
@@ -138,7 +138,7 @@ void
 create_bidding_history_area (GtkWidget *box, game_t *game,
                              config_info_t *config)
 {
-  // Un conteneur horizontal pour les 4 colonnes
+  // A horizontal container for the 4 columns
   GtkWidget *history_hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 10);
   gtk_widget_add_css_class (history_hbox, "bidding-history-container");
   history_data_t *history_data = g_new0 (history_data_t, 1);
@@ -146,8 +146,8 @@ create_bidding_history_area (GtkWidget *box, game_t *game,
   history_data->game = game;
   history_data->config = config;
 
-  // On attache la structure au widget.
-  // g_free sera appelé automatiquement quand history_hbox sera détruit.
+  // Attach the struct to the widget.
+  // g_free will be called automatically when history_hbox is destroyed.
   g_object_set_data_full (G_OBJECT (history_hbox), "my-history-ptr",
                           history_data, g_free);
 
@@ -155,8 +155,7 @@ create_bidding_history_area (GtkWidget *box, game_t *game,
       g_application_get_default (), SIGNAL_BID_MADE,
       G_CALLBACK (update_bidding_history), history_data);
 
-  // OPTIONNEL : Si tu veux aussi déconnecter le signal proprement à la
-  // destruction
+  // OPTIONAL: To also properly disconnect the signal on destruction
   g_object_set_data (G_OBJECT (history_hbox), "signal-handler",
                      GUINT_TO_POINTER (handler_id));
 

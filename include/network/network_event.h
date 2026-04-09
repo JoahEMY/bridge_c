@@ -9,7 +9,7 @@ typedef struct
   void (*on_hand_received) (hand_t hand, game_t *game);
   void (*on_bid_received) (direction_t player, bid_t bid, game_t *game);
   void (*on_card_played) (direction_t player, card_t card, game_t *game);
-  void (*on_message) (const char *msg); // Pour les messages système/chat
+  void (*on_message) (const char *msg); // For system/chat messages
 } net_events_t;
 
 #endif // NETWORK_EVENT_H
