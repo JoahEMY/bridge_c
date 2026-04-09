@@ -68,7 +68,9 @@ get_next_player (direction_t player)
 void
 game_init (game_t *state)
 {
-  /* Initialize all 4 players and their initial hands snapshot */
+  memset (state, 0, sizeof (game_t));
+
+  /* 1. Initialize all 4 players and their initial hands snapshot */
   for (int i = 0; i < 4; i++)
     {
       hand_init (&state->player_list[i].hand);
@@ -78,7 +80,7 @@ game_init (game_t *state)
       state->player_list[i].tricks_won = 0;
     }
 
-  /* Game state defaults */
+  /* 2. Game state defaults */
   state->current_player = NORTH;
   state->dealer = NORTH;
   state->dummy = UNKNOWN_DIRECTION;
@@ -87,28 +89,23 @@ game_init (game_t *state)
   state->phase = PHASE_BIDDING;
   state->contract_level = 0;
 
-  /* Empty current trick (mark cards as invalid) */
+  /* 3. Empty current trick (mark cards as invalid) */
   for (int i = 0; i < 4; i++)
     state->current_trick.cards[i].id = -1;
   state->current_trick.leader = NORTH; /* overwritten on first card */
   state->current_trick.winner = NORTH; /* overwritten when trick completes */
 
-  /* No completed tricks yet (F25) */
+  /* 4. No completed tricks yet (F25) */
   state->played_trick_count = 0;
-  memset (state->played_tricks, 0, sizeof (state->played_tricks));
 
-  /* No undo history */
-  state->history = NULL;
-  state->future = NULL;
-
-  // Cumulative Chicago scores (zeroed only on true first game)
+  /* 5. Cumulative Chicago scores (zeroed only on true first game) */
   state->ns_score = 0;
   state->ew_score = 0;
 
-  /* Empty auction (F37) */
+  /* 6. Empty auction (F37) */
   state->bid_count = 0;
 
-  /* Default settings */
+  /* 7. Default settings */
   state->settings.debug = false;
   state->settings.random_seed = 0;
   state->settings.ai_time = 5;
