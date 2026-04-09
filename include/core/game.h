@@ -78,6 +78,7 @@ struct game
   player_t player_list[4];    /**< The four physical players. */
   direction_t current_player; /**< Whose turn it is (bid or play). */
   direction_t dealer;         /**< Who dealt this hand. */
+  direction_t me_absolute;    /**< Absolute position used for the network */
 
   /* --- Global Context & Phase --- */
   game_phase_t phase;            /**< Current game phase (F24). */

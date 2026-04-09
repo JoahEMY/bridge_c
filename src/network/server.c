@@ -452,6 +452,10 @@ net_server_start (config_info_t *config, char *server_name, game_t *game)
                       if (table.player_fds[i] == 0)
                         {
                           table.player_fds[i] = new_socket;
+                          char welcome[32];
+                          snprintf (welcome, sizeof (welcome), "WELCOME %d\n",
+                                    i);
+                          send (new_socket, welcome, strlen (welcome), 0);
                           table.game->player_list[i].client_fd = new_socket;
                           table.players_connected++;
                           if (config->debug)
@@ -520,23 +524,6 @@ net_server_status (client_t *client, int FD, char port[6], int size,
   if (ret == -1)
     return -1;
   return 0;
-}
-
-void
-broadcast_move (game_t *game, char *type, int arg1, int arg2)
-{
-  char buffer[256];
-  snprintf (buffer, sizeof (buffer), "%s %d %d\n", type, arg1, arg2);
-
-  for (int i = 0; i < 4; i++)
-    {
-      // On envoie "UPDATE_PLAY 14 3" à chaque client connecté
-      int client_fd = game->player_list[i].client_fd;
-      if (client_fd >= 0)
-        {
-          send (client_fd, buffer, strlen (buffer), 0);
-        }
-    }
 }
 
 // F40

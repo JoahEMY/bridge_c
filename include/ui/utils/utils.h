@@ -132,4 +132,6 @@ void clear_container (GtkWidget *container);
 
 void parse_join_address (const char *input, config_info_t *config);
 
+direction_t get_relative_position (direction_t target_abs, direction_t me_abs);
+
 #endif // UTILS_H

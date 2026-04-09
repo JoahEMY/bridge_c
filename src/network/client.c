@@ -69,7 +69,7 @@ net_process_incoming (int fd, game_t *game, net_events_t *events,
   if (valrecv <= 0)
     return -1;
   buffer[valrecv] = '\0';
-
+  direction_t me_absolute;
   if (valrecv <= 0)
     {
       if (config && config->verbose)
@@ -85,11 +85,19 @@ net_process_incoming (int fd, game_t *game, net_events_t *events,
   char cmd[32];
   if (sscanf (buffer, "%31s", cmd) >= 1)
     {
+      if (strncmp (buffer, "WELCOME", 7) == 0)
+        {
+          sscanf (buffer, "WELCOME %d", &me_absolute);
+          printf ("Je suis le joueur absolu : %s\n",
+                  direction_to_string (me_absolute));
+          game->me_absolute = me_absolute;
+        }
       if (strcmp (cmd, "GAME_START") == 0)
         {
           char msg[128];
           snprintf (msg, sizeof (msg), "Game started! %s is the first player.",
-                    direction_to_string (game->current_player));
+                    direction_to_string (get_relative_position (
+                        game->current_player, game->me_absolute)));
           if (events->on_message)
             events->on_message (msg);
         }
@@ -163,8 +171,8 @@ net_process_incoming (int fd, game_t *game, net_events_t *events,
 
           // ON MET À JOUR LE JEU LOCAL
           // Note : Il faudra que le serveur dise au client quelle est sa
-          // position (N, S, E, O) Pour l'instant on suppose que le client est
-          // NORTH par défaut pour tester
+          // position (N, S, E, O) Pour l'instant on suppose que le client
+          // est NORTH par défaut pour tester
           game->player_list[NORTH].hand = new_hand;
 
           if (events->on_hand_received)

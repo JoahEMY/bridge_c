@@ -508,3 +508,11 @@ parse_join_address (const char *input, config_info_t *config)
               config->server_addr, config->server_port);
     }
 }
+
+direction_t
+get_relative_position (direction_t target_abs, direction_t me_abs)
+{
+  // On calcule l'écart et on le décale pour que "me_abs" tombe sur SOUTH (1)
+  // Formule : (PositionCible - MaPosition + PositionSouhaitée) % 4
+  return (target_abs - me_abs + 2 + 4) % 4;
+}

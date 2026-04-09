@@ -34,8 +34,10 @@ cli_on_bid_received (direction_t player, bid_t bid, game_t *game)
   printf ("cli_on_bid_received bid : %d", bid.type);
   if (game_add_bid (game, bid))
     {
-      printf ("[NET] %s bid %d %s\n", direction_to_string (player), bid.level,
-              color_to_string (bid.strain));
+      printf ("[NET] %s bid %d %s\n",
+              direction_to_string (
+                  get_relative_position (player, game->me_absolute)),
+              bid.level, color_to_string (bid.strain));
     }
 }
 
@@ -44,7 +46,9 @@ cli_on_card_played (direction_t player, card_t card, game_t *game)
 {
   if (game_play_card (game, player, card))
     {
-      printf ("[NET] %s played %d of %s\n", direction_to_string (player),
+      printf ("[NET] %s played %d of %s\n",
+              direction_to_string (
+                  get_relative_position (player, game->me_absolute)),
               card.value, color_to_string (card.color));
     }
 }
