@@ -19,7 +19,7 @@ extern "C" {
 /* =========================================================================
  * Deep Equality Helper
  * ========================================================================= */
-static testing::AssertionResult GameEquals(const game_t *a, const game_t *b) {
+static testing::AssertionResult GameEquals(const game_t* a, const game_t* b) {
     // Settings (F23)
     if (a->settings.debug != b->settings.debug)
         return testing::AssertionFailure() << "Settings debug mismatch.";
@@ -152,7 +152,7 @@ static testing::AssertionResult GameEquals(const game_t *a, const game_t *b) {
  * ========================================================================= */
 
 /** @brief Helper for deterministic deal in tests (N:C, E:D, S:H, W:S) */
-static void setup_deterministic_hands(game_t *original) {
+static void setup_deterministic_hands(game_t* original) {
     for (int i = 0; i < 4; i++) hand_init(&original->initial_hands[i]);
     for (int id = 0; id < 52; id++) {
         direction_t p = (direction_t)(id / 13);
@@ -167,15 +167,15 @@ static void setup_deterministic_hands(game_t *original) {
 }
 
 TEST(SaveLoadIntegrationTest, BiddingPhaseRoundTrip) {
-    game_t *original = game_new();
+    game_t* original = game_new();
     setup_deterministic_hands(original);
     original->vulnerability = VULN_NS;
     ASSERT_TRUE(save_play_history(original, "1S P 2S"));
 
-    const char *filename = "/tmp/bridge_rt_bidding.txt";
+    const char* filename = "/tmp/bridge_rt_bidding.txt";
     ASSERT_TRUE(save_to_file(original, filename));
 
-    game_t *loaded = game_new();
+    game_t* loaded = game_new();
     ASSERT_TRUE(load_from_file(loaded, filename));
     EXPECT_TRUE(GameEquals(original, loaded));
 
@@ -184,16 +184,16 @@ TEST(SaveLoadIntegrationTest, BiddingPhaseRoundTrip) {
 }
 
 TEST(SaveLoadIntegrationTest, PlayPhaseRoundTrip) {
-    game_t *original = game_new();
+    game_t* original = game_new();
     setup_deterministic_hands(original);
     original->vulnerability = VULN_EW;
     /* North bid 4H, everyone passed. North is declarer. East leads. */
     ASSERT_TRUE(save_play_history(original, "P P P 4H P P P"));
 
-    const char *filename = "/tmp/bridge_rt_play.txt";
+    const char* filename = "/tmp/bridge_rt_play.txt";
     ASSERT_TRUE(save_to_file(original, filename));
 
-    game_t *loaded = game_new();
+    game_t* loaded = game_new();
     ASSERT_TRUE(load_from_file(loaded, filename));
     EXPECT_TRUE(GameEquals(original, loaded));
 
@@ -204,7 +204,7 @@ TEST(SaveLoadIntegrationTest, PlayPhaseRoundTrip) {
 TEST(SaveLoadIntegrationTest, FinishedPhaseRoundTrip) {
     // 1NT by North, East leads diamonds. With no trump, East wins every trick
     // (only E has diamonds; no one else can follow suit or trump).
-    game_t *original = game_new();
+    game_t* original = game_new();
     setup_deterministic_hands(original);
     ASSERT_TRUE(save_play_history(original, "1NT P P P"));
     ASSERT_TRUE(save_play_history(original,
@@ -225,10 +225,10 @@ TEST(SaveLoadIntegrationTest, FinishedPhaseRoundTrip) {
     ASSERT_EQ(original->phase, PHASE_FINISHED);
     ASSERT_EQ(original->played_trick_count, 13);
 
-    const char *filename = "/tmp/bridge_rt_finished.txt";
+    const char* filename = "/tmp/bridge_rt_finished.txt";
     ASSERT_TRUE(save_to_file(original, filename));
 
-    game_t *loaded = game_new();
+    game_t* loaded = game_new();
     ASSERT_TRUE(load_from_file(loaded, filename));
     EXPECT_TRUE(GameEquals(original, loaded));
     EXPECT_EQ(loaded->player_list[EAST].tricks_won +
@@ -240,20 +240,21 @@ TEST(SaveLoadIntegrationTest, FinishedPhaseRoundTrip) {
 }
 
 TEST(SaveLoadIntegrationTest, PlayedTricksRoundTrip) {
-    game_t *original = game_new();
+    game_t* original = game_new();
     setup_deterministic_hands(original);
     /* Auction: N Declarer, E lead. Contract 4H. */
     ASSERT_TRUE(save_play_history(original, "1H P 4H P P P"));
-    ASSERT_TRUE(save_play_history(
-        original, "E:AD S:2H W:AS N:AC")); /* Trick 0: S wins with 2H (Trump) */
-    ASSERT_TRUE(save_play_history(
-        original, "S:AH W:KS N:KC E:KD")); /* Trick 1: S leads H */
+    ASSERT_TRUE(save_play_history(original, "E:AD S:2H W:AS N:AC"));
+    ASSERT_TRUE(save_play_history(original, "S:AH W:KS N:KC E:KD"));
 
-    const char *filename = "/tmp/bridge_rt_tricks.txt";
+    printf("DEBUG: Avant save_to_file\n");
+    const char* filename = "/tmp/bridge_rt_tricks.txt";
     ASSERT_TRUE(save_to_file(original, filename));
 
-    game_t *loaded = game_new();
+    printf("DEBUG: Avant load_from_file\n");
+    game_t* loaded = game_new();
     ASSERT_TRUE(load_from_file(loaded, filename));
+    printf("DEBUG: Avant GameEquals\n");
     EXPECT_TRUE(GameEquals(original, loaded));
 
     game_free(original);
@@ -261,16 +262,16 @@ TEST(SaveLoadIntegrationTest, PlayedTricksRoundTrip) {
 }
 
 TEST(SaveLoadIntegrationTest, CurrentTrickRoundTrip) {
-    game_t *original = game_new();
+    game_t* original = game_new();
     setup_deterministic_hands(original);
     ASSERT_TRUE(save_play_history(original, "1H P 4H P P P"));
     ASSERT_TRUE(save_play_history(original, "E:AD S:2H W:AS N:AC"));
     ASSERT_TRUE(save_play_history(original, "S:AH W:KS N:KC")); /* Mid-trick */
 
-    const char *filename = "/tmp/bridge_rt_current.txt";
+    const char* filename = "/tmp/bridge_rt_current.txt";
     ASSERT_TRUE(save_to_file(original, filename));
 
-    game_t *loaded = game_new();
+    game_t* loaded = game_new();
     ASSERT_TRUE(load_from_file(loaded, filename));
     EXPECT_TRUE(GameEquals(original, loaded));
 
@@ -279,14 +280,14 @@ TEST(SaveLoadIntegrationTest, CurrentTrickRoundTrip) {
 }
 
 TEST(SaveLoadIntegrationTest, DoubleRedoubleRoundTrip) {
-    game_t *original = game_new();
+    game_t* original = game_new();
     setup_deterministic_hands(original);
     ASSERT_TRUE(save_play_history(original, "1S X XX P P P"));
 
-    const char *filename = "/tmp/bridge_rt_xx.txt";
+    const char* filename = "/tmp/bridge_rt_xx.txt";
     ASSERT_TRUE(save_to_file(original, filename));
 
-    game_t *loaded = game_new();
+    game_t* loaded = game_new();
     ASSERT_TRUE(load_from_file(loaded, filename));
     EXPECT_TRUE(GameEquals(original, loaded));
 
@@ -302,39 +303,39 @@ TEST(SaveLoadIntegrationTest, DoubleRedoubleRoundTrip) {
  * ========================================================================= */
 
 TEST(SaveLoadRobustnessTest, LoadNonExistentFile) {
-    game_t *g = game_new();
+    game_t* g = game_new();
     bool result = load_from_file(g, "/tmp/no_exists.txt");
     EXPECT_FALSE(result);
     game_free(g);
 }
 
 TEST(SaveLoadRobustnessTest, LoadMissingGameSection) {
-    const char *filename = "/tmp/missing_game.txt";
-    FILE *f = fopen(filename, "w");
+    const char* filename = "/tmp/missing_game.txt";
+    FILE* f = fopen(filename, "w");
     fprintf(f, "[settings]\ndebug=false\n");
     fclose(f);
-    game_t *g = game_new();
+    game_t* g = game_new();
     EXPECT_FALSE(load_from_file(g, filename));
     game_free(g);
 }
 
 TEST(SaveLoadRobustnessTest, LoadInvalidCardValue) {
-    const char *filename = "/tmp/invalid_card.txt";
-    FILE *f = fopen(filename, "w");
+    const char* filename = "/tmp/invalid_card.txt";
+    FILE* f = fopen(filename, "w");
     fprintf(
         f, "[settings]\n[game]\nNorth\nNorth\n S: Z 14\n H: _\n D: _\n C: _\n");
     fclose(f);
-    game_t *g = game_new();
+    game_t* g = game_new();
     EXPECT_FALSE(load_from_file(g, filename));
     game_free(g);
 }
 
 TEST(SaveLoadRobustnessTest, LoadUnknownSection) {
-    const char *filename = "/tmp/unknown_sec.txt";
-    FILE *f = fopen(filename, "w");
+    const char* filename = "/tmp/unknown_sec.txt";
+    FILE* f = fopen(filename, "w");
     fprintf(f, "[bad_section]\nfoo=bar\n");
     fclose(f);
-    game_t *g = game_new();
+    game_t* g = game_new();
     EXPECT_FALSE(load_from_file(g, filename));
     game_free(g);
 }
@@ -342,8 +343,8 @@ TEST(SaveLoadRobustnessTest, LoadUnknownSection) {
 TEST(SaveLoadRobustnessTest, LoadDuplicateCard) {
     // AS appears in both North's and East's hand — the bitmask check must
     // catch this and reject the file.
-    const char *filename = "/tmp/duplicate_card.txt";
-    FILE *f = fopen(filename, "w");
+    const char* filename = "/tmp/duplicate_card.txt";
+    FILE* f = fopen(filename, "w");
     fprintf(f,
             "[settings]\ndebug=false\nrandom-seed=0\nai-time=5\n"
             "ai-mode=random\nai-players=None\n\n"
@@ -364,7 +365,7 @@ TEST(SaveLoadRobustnessTest, LoadDuplicateCard) {
             "Dealer: North\nVulnerability: None\nPhase: bidding\n"
             "Bidding: None\nContract: Pass\nTricks-NS: 0\nTricks-EW: 0\n");
     fclose(f);
-    game_t *g = game_new();
+    game_t* g = game_new();
     EXPECT_FALSE(load_from_file(g, filename));
     game_free(g);
 }
@@ -372,8 +373,8 @@ TEST(SaveLoadRobustnessTest, LoadDuplicateCard) {
 TEST(SaveLoadRobustnessTest, LoadMissingCards) {
     // North has only 12 spades (2S missing), total = 51 cards.
     // The 52-card bitmask check must reject the file.
-    const char *filename = "/tmp/missing_card.txt";
-    FILE *f = fopen(filename, "w");
+    const char* filename = "/tmp/missing_card.txt";
+    FILE* f = fopen(filename, "w");
     fprintf(f,
             "[settings]\ndebug=false\nrandom-seed=0\nai-time=5\n"
             "ai-mode=random\nai-players=None\n\n"
@@ -394,7 +395,7 @@ TEST(SaveLoadRobustnessTest, LoadMissingCards) {
             "Dealer: North\nVulnerability: None\nPhase: bidding\n"
             "Bidding: None\nContract: Pass\nTricks-NS: 0\nTricks-EW: 0\n");
     fclose(f);
-    game_t *g = game_new();
+    game_t* g = game_new();
     EXPECT_FALSE(load_from_file(g, filename));
     game_free(g);
 }
@@ -406,13 +407,13 @@ TEST(SaveLoadRobustnessTest, LoadMissingCards) {
 #include <random>
 #include <string>
 
-static bool fuzz_test_content(const std::string &content) {
+static bool fuzz_test_content(const std::string& content) {
     static int counter = 0;
     std::string filename = "/tmp/fuzz_" + std::to_string(counter++) + ".txt";
-    FILE *f = fopen(filename.c_str(), "w");
+    FILE* f = fopen(filename.c_str(), "w");
     fwrite(content.c_str(), 1, content.size(), f);
     fclose(f);
-    game_t *g = game_new();
+    game_t* g = game_new();
     bool result = load_from_file(g, filename.c_str());
     game_free(g);
     remove(filename.c_str());
@@ -459,9 +460,9 @@ TEST(SaveLoadFuzzTest, RandomizedCorruption) {
     // bit-flipped input. Does not assert any specific return value — a
     // corrupted file may or may not parse successfully depending on which
     // byte was flipped.
-    game_t *valid = game_new();
+    game_t* valid = game_new();
     game_deal(valid);
-    const char *vfile = "/tmp/v.txt";
+    const char* vfile = "/tmp/v.txt";
     ASSERT_TRUE(save_to_file(valid, vfile));
     std::ifstream ifs(vfile);
     std::string content((std::istreambuf_iterator<char>(ifs)),
@@ -475,11 +476,11 @@ TEST(SaveLoadFuzzTest, RandomizedCorruption) {
             corrupted[rng() % corrupted.size()] = (char)(rng() % 256);
 
         std::string cfile = "/tmp/c.txt";
-        FILE *f = fopen(cfile.c_str(), "w");
+        FILE* f = fopen(cfile.c_str(), "w");
         fwrite(corrupted.c_str(), 1, corrupted.size(), f);
         fclose(f);
 
-        game_t *g = game_new();
+        game_t* g = game_new();
         (void)load_from_file(g, cfile.c_str());
         game_free(g);
         remove(cfile.c_str());
