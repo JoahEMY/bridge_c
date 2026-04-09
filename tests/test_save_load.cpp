@@ -202,9 +202,28 @@ TEST(SaveLoadIntegrationTest, PlayPhaseRoundTrip) {
 }
 
 TEST(SaveLoadIntegrationTest, FinishedPhaseRoundTrip) {
+    // 1NT by North, East leads diamonds. With no trump, East wins every trick
+    // (only E has diamonds; no one else can follow suit or trump).
     game_t *original = game_new();
     setup_deterministic_hands(original);
-    original->phase = PHASE_FINISHED;
+    ASSERT_TRUE(save_play_history(original, "1NT P P P"));
+    ASSERT_TRUE(save_play_history(original,
+                                  "E:AD S:2H W:2S N:2C"
+                                  " E:KD S:3H W:3S N:3C"
+                                  " E:QD S:4H W:4S N:4C"
+                                  " E:JD S:5H W:5S N:5C"
+                                  " E:10D S:6H W:6S N:6C"
+                                  " E:9D S:7H W:7S N:7C"
+                                  " E:8D S:8H W:8S N:8C"
+                                  " E:7D S:9H W:9S N:9C"
+                                  " E:6D S:10H W:10S N:10C"
+                                  " E:5D S:JH W:JS N:JC"
+                                  " E:4D S:QH W:QS N:QC"
+                                  " E:3D S:KH W:KS N:KC"
+                                  " E:2D S:AH W:AS N:AC"));
+
+    ASSERT_EQ(original->phase, PHASE_FINISHED);
+    ASSERT_EQ(original->played_trick_count, 13);
 
     const char *filename = "/tmp/bridge_rt_finished.txt";
     ASSERT_TRUE(save_to_file(original, filename));
@@ -212,6 +231,9 @@ TEST(SaveLoadIntegrationTest, FinishedPhaseRoundTrip) {
     game_t *loaded = game_new();
     ASSERT_TRUE(load_from_file(loaded, filename));
     EXPECT_TRUE(GameEquals(original, loaded));
+    EXPECT_EQ(loaded->player_list[EAST].tricks_won +
+                  loaded->player_list[WEST].tricks_won,
+              13);
 
     game_free(original);
     game_free(loaded);
@@ -317,6 +339,66 @@ TEST(SaveLoadRobustnessTest, LoadUnknownSection) {
     game_free(g);
 }
 
+TEST(SaveLoadRobustnessTest, LoadDuplicateCard) {
+    // AS appears in both North's and East's hand — the bitmask check must
+    // catch this and reject the file.
+    const char *filename = "/tmp/duplicate_card.txt";
+    FILE *f = fopen(filename, "w");
+    fprintf(f,
+            "[settings]\ndebug=false\nrandom-seed=0\nai-time=5\n"
+            "ai-mode=random\nai-players=None\n\n"
+            "[game]\nNorth\n"
+            "North\n"
+            " S: A K Q J 10 9 8 7 6 5 4 3 2\n"
+            " H: _ _ _\n D: _ _ _\n C: _ _ _\n"
+            "East\n"
+            " S: A\n" /* duplicate AS */
+            " H: K Q J 10 9 8 7 6 5 4 3 2\n"
+            " D: _ _ _\n C: _ _ _\n"
+            "South\n"
+            " S: _ _ _\n"
+            " H: A\n D: A K Q J 10 9 8 7 6 5 4 3 2\n C: _ _ _\n"
+            "West\n"
+            " S: _ _ _\n H: _ _ _\n D: _ _ _\n"
+            " C: A K Q J 10 9 8 7 6 5 4 3 2\n\n"
+            "Dealer: North\nVulnerability: None\nPhase: bidding\n"
+            "Bidding: None\nContract: Pass\nTricks-NS: 0\nTricks-EW: 0\n");
+    fclose(f);
+    game_t *g = game_new();
+    EXPECT_FALSE(load_from_file(g, filename));
+    game_free(g);
+}
+
+TEST(SaveLoadRobustnessTest, LoadMissingCards) {
+    // North has only 12 spades (2S missing), total = 51 cards.
+    // The 52-card bitmask check must reject the file.
+    const char *filename = "/tmp/missing_card.txt";
+    FILE *f = fopen(filename, "w");
+    fprintf(f,
+            "[settings]\ndebug=false\nrandom-seed=0\nai-time=5\n"
+            "ai-mode=random\nai-players=None\n\n"
+            "[game]\nNorth\n"
+            "North\n"
+            " S: A K Q J 10 9 8 7 6 5 4 3\n" /* 2S intentionally absent */
+            " H: _ _ _\n D: _ _ _\n C: _ _ _\n"
+            "East\n"
+            " S: _ _ _\n"
+            " H: A K Q J 10 9 8 7 6 5 4 3 2\n"
+            " D: _ _ _\n C: _ _ _\n"
+            "South\n"
+            " S: _ _ _\n H: _ _ _\n"
+            " D: A K Q J 10 9 8 7 6 5 4 3 2\n C: _ _ _\n"
+            "West\n"
+            " S: _ _ _\n H: _ _ _\n D: _ _ _\n"
+            " C: A K Q J 10 9 8 7 6 5 4 3 2\n\n"
+            "Dealer: North\nVulnerability: None\nPhase: bidding\n"
+            "Bidding: None\nContract: Pass\nTricks-NS: 0\nTricks-EW: 0\n");
+    fclose(f);
+    game_t *g = game_new();
+    EXPECT_FALSE(load_from_file(g, filename));
+    game_free(g);
+}
+
 /* =========================================================================
  * Fuzzing Tests — Parser Robustness (F21)
  * ========================================================================= */
@@ -373,6 +455,10 @@ TEST(SaveLoadFuzzTest, InvalidCardFormats) {
 }
 
 TEST(SaveLoadFuzzTest, RandomizedCorruption) {
+    // Crash guard only: verifies the parser doesn't segfault or abort on
+    // bit-flipped input. Does not assert any specific return value — a
+    // corrupted file may or may not parse successfully depending on which
+    // byte was flipped.
     game_t *valid = game_new();
     game_deal(valid);
     const char *vfile = "/tmp/v.txt";
@@ -399,6 +485,7 @@ TEST(SaveLoadFuzzTest, RandomizedCorruption) {
         remove(cfile.c_str());
     }
     remove(vfile);
+    game_free(valid);
     SUCCEED();
 }
 

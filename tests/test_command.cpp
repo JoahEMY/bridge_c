@@ -3,7 +3,7 @@
 extern "C" {
 #include "core/game.h"
 #include "ui/cli/command.h"
-#include "ui/utils/utils.h"
+#include "utils/utils.h"
 }
 
 // ============================================================================
@@ -17,15 +17,23 @@ TEST(CommandTest, Lifecycle) {
     config.settings.debug = true;
     config.game_name = (char *)"TestGame";
 
-    // Test New (covers initialization and game != NULL case)
     EXPECT_EQ(cmd_new(1, nullptr, &game, &config), 0);
     ASSERT_NE(game, nullptr);
-    EXPECT_EQ(cmd_new(1, nullptr, &game, &config),
-              0);  // Re-new for free coverage
+    // A fresh game starts in bidding phase with no bids and North to play
+    EXPECT_EQ(game->phase, PHASE_BIDDING);
+    EXPECT_EQ(game->bid_count, 0);
+    EXPECT_EQ(game->current_player, NORTH);
 
-    // Test Help, Shuffle, Hint
+    // Re-new (covers the "game != nullptr" free path)
+    EXPECT_EQ(cmd_new(1, nullptr, &game, &config), 0);
+    ASSERT_NE(game, nullptr);
+
     EXPECT_EQ(cmd_help(1, nullptr, &game, &config), 0);
     EXPECT_EQ(cmd_shuffle(1, nullptr, &game, &config), 0);
+    // After shuffle each player should have exactly 13 cards
+    for (int i = 0; i < 4; i++)
+        EXPECT_EQ(hand_count(&game->player_list[i].hand), 13);
+
     EXPECT_EQ(cmd_hint(1, nullptr, &game, &config), 0);
 
     game_free(game);
@@ -41,16 +49,31 @@ TEST(CommandTest, Persistence) {
     config.verbose = true;
     config.settings.debug = true;
     config.game_name = (char *)"TestGame";
-    char *argv_valid[] = {(char *)"cmd", (char *)"test_save.brg", nullptr};
+    const char *save_path = "/tmp/cmd_test_save.brg";
+    char *argv_valid[] = {(char *)"cmd", (char *)save_path, nullptr};
     char *argv_invalid[] = {(char *)"cmd", nullptr};
 
-    // Test Save
-    EXPECT_EQ(cmd_save(2, argv_valid, &game, &config), 0);
-    EXPECT_EQ(cmd_save(1, argv_invalid, &game, &config), 0);  // Erreur argc
+    // Deal so the game has a valid 52-card state that can round-trip
+    game_deal(game);
 
-    // Test Load
+    // Save — verify the file is actually created and non-empty
+    EXPECT_EQ(cmd_save(2, argv_valid, &game, &config), 0);
+    FILE *f = fopen(save_path, "r");
+    ASSERT_NE(f, nullptr) << "cmd_save did not create the file";
+    fseek(f, 0, SEEK_END);
+    EXPECT_GT(ftell(f), 0) << "cmd_save wrote an empty file";
+    fclose(f);
+
+    // Wrong argc should be handled gracefully
+    EXPECT_EQ(cmd_save(1, argv_invalid, &game, &config), 0);
+
+    // Load the file back — game state should survive the round-trip
+    int dealer_before = game->dealer;
     EXPECT_EQ(cmd_load(2, argv_valid, &game, &config), 0);
-    EXPECT_EQ(cmd_load(1, argv_invalid, &game, &config), 0);  // Erreur argc
+    EXPECT_EQ(game->dealer, dealer_before);
+
+    // Wrong argc should be handled gracefully
+    EXPECT_EQ(cmd_load(1, argv_invalid, &game, &config), 0);
 
     game_free(game);
 }
@@ -68,14 +91,24 @@ TEST(CommandTest, History) {
     char *argv_val[] = {(char *)"undo", (char *)"1", nullptr};
     char *argv_err[] = {(char *)"undo", (char *)"-1", nullptr};
 
-    // Testing direct calls and with arguments
+    // Undo/redo on empty history should be handled without crash
     EXPECT_EQ(cmd_undo(1, nullptr, &game, &config), 0);
     EXPECT_EQ(cmd_redo(1, nullptr, &game, &config), 0);
 
-    EXPECT_EQ(cmd_undo(2, argv_val, &game, &config), 0);
-    EXPECT_EQ(cmd_redo(2, argv_val, &game, &config), 0);
+    // Add a bid so there is something to undo
+    bid_t bid = {NORTH, BID_PASS, 0, CLUB};
+    ASSERT_TRUE(game_add_bid(game, bid));
+    EXPECT_EQ(game->bid_count, 1);
 
-    // Covers the error branch (undo_num <= 0)
+    // Undo should remove the bid
+    EXPECT_EQ(cmd_undo(2, argv_val, &game, &config), 0);
+    EXPECT_EQ(game->bid_count, 0);
+
+    // Redo should restore the bid
+    EXPECT_EQ(cmd_redo(2, argv_val, &game, &config), 0);
+    EXPECT_EQ(game->bid_count, 1);
+
+    // Negative count should be handled gracefully
     EXPECT_EQ(cmd_undo(2, argv_err, &game, &config), 0);
     EXPECT_EQ(cmd_redo(2, argv_err, &game, &config), 0);
 

@@ -1,5 +1,6 @@
-#include "ui/utils/utils.h"
+#include "utils/utils.h"
 #include "ui/cli/command.h"
+#include "utils/i18n.h"
 
 // ============================================================================
 // CLI
@@ -54,16 +55,16 @@ direction_to_string (direction_t direction)
   switch (direction)
     {
     case NORTH:
-      return "NORTH";
+      return _ ("NORTH");
 
     case EAST:
-      return "EAST";
+      return _ ("EAST");
 
     case SOUTH:
-      return "SOUTH";
+      return _ ("SOUTH");
 
     case WEST:
-      return "WEST";
+      return _ ("WEST");
 
     default:
       return "NAN";
@@ -129,6 +130,33 @@ value_to_string (value_t value)
   else
     {
       return "NAN";
+    }
+}
+
+char *
+bid_to_string (bid_t bid)
+{
+  switch (bid.type)
+    {
+    case BID_CALL:
+      char buf[64];
+      snprintf (buf, sizeof (buf), "%d %s", bid.level,
+                color_to_string (bid.strain));
+      char *msg = buf;
+      return msg;
+      break;
+    case BID_PASS:
+      return "PASS";
+      break;
+    case BID_DOUBLE:
+      return "DOUBLE";
+      break;
+    case BID_REDOUBLE:
+      return "REDOUBLE";
+      break;
+    default:
+      return "UNKNOWN BID";
+      break;
     }
 }
 
@@ -414,7 +442,7 @@ get_suit_full_name (color_t color)
       break;
 
     default:
-      return "";
+      return "NAN";
       break;
     }
 }
@@ -469,5 +497,68 @@ clear_container (GtkWidget *container)
               gtk_grid_remove (GTK_GRID (container), child);
             }
         }
+    }
+}
+
+// ============================================================================
+// NETWORK
+// ============================================================================
+
+void
+parse_join_address (const char *input, config_info_t *config)
+{
+  // On cherche le caractère ':'
+  char *colon = strchr (input, ':');
+
+  if (colon == NULL)
+    {
+      // Pas de ':', on prend l'adresse telle quelle et on met un port par
+      // défaut
+      config->server_addr = g_strdup (input);
+      config->server_port = 12345; // Ton port par défaut
+      if (config->verbose)
+        printf ("[INFO] No port specified, using default port : %d\n",
+                config->server_port);
+    }
+  else
+    {
+      // On calcule la longueur de l'adresse (tout ce qui est avant le ':')
+      size_t addr_len = colon - input;
+      config->server_addr = g_strndup (input, addr_len);
+
+      // Le port est juste après le ':'
+      config->server_port = atoi (colon + 1);
+    }
+
+  if (config->settings.debug)
+    {
+      printf ("[DEBUG] Parsing Join: Addr='%s', Port=%d\n",
+              config->server_addr, config->server_port);
+    }
+}
+
+direction_t
+get_relative_position (direction_t target_abs, direction_t me_abs)
+{
+  // On calcule l'écart et on le décale pour que "me_abs" tombe sur SOUTH (1)
+  // Formule : (PositionCible - MaPosition + PositionSouhaitée) % 4
+  return (target_abs - me_abs + 2 + 4) % 4;
+}
+
+const char *
+relative_direction_to_string (direction_t relative_pos)
+{
+  switch (relative_pos)
+    {
+    case NORTH:
+      return "NORD (Partenaire)";
+    case EAST:
+      return "EST (Droite)";
+    case SOUTH:
+      return "SOUTH (Moi)";
+    case WEST:
+      return "OUEST (Gauche)";
+    default:
+      return "Inconnu";
     }
 }

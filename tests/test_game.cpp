@@ -112,7 +112,6 @@ TEST_F(GameTest, NewInitializesGameState) {
 
 TEST_F(GameTest, FreeHandlesNullPointer) {
     game_free(nullptr);  // Should not crash
-    SUCCEED();           // Test passes if no crash
 }
 
 // ============================================================================

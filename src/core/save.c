@@ -68,6 +68,7 @@ static bool parse_settings_line (game_t *state, const char *line,
                                  int line_num);
 static bool parse_game_line (game_t *state, const char *line,
                              parse_game_ctx_t *ctx, int line_num);
+static bool parse_internal_bid (const char *token, bid_t *b);
 
 /* ============================================================================
  * Scalar Parsers (string-based, must come before token helpers)
@@ -128,6 +129,7 @@ parse_suit_str (const char *str, color_t *c)
       *c = NO_TRUMP;
       return true;
     }
+  fprintf (stderr, "[ERROR] unknown type parsed\n");
   return false;
 }
 
@@ -366,6 +368,7 @@ parse_suit_line (const char *line, color_t expected_color, int line_num,
 
   return true;
 }
+
 /**
  * @brief Write the 4 suit lines of a hand snapshot (hand_t) to a file.
  *
@@ -696,18 +699,6 @@ sanitize_line (char *line, parse_context_t *ctx)
       line[i] = '\0';
     }
 
-  /* Remove carriage returns (\r) that may appear in Windows-style line endings
-   */
-  write_idx = 0;
-  int compact_idx = 0;
-  while (line[write_idx] != '\0')
-    {
-      if (line[write_idx] != '\r')
-        line[compact_idx++] = line[write_idx];
-      write_idx++;
-    }
-  line[compact_idx] = '\0';
-
   return (line[0] != '\0');
 }
 
@@ -993,11 +984,11 @@ parse_game_line (game_t *state, const char *line, parse_game_ctx_t *ctx,
 
       const char *phase_str = line + 7;
       if (strcmp (phase_str, "bidding") == 0)
-        state->phase = PHASE_BIDDING;
+        set_game_phase (state, PHASE_BIDDING);
       else if (strcmp (phase_str, "playing") == 0)
-        state->phase = PHASE_PLAY;
+        set_game_phase (state, PHASE_PLAY);
       else if (strcmp (phase_str, "finished") == 0)
-        state->phase = PHASE_FINISHED;
+        set_game_phase (state, PHASE_FINISHED);
       else
         {
           fprintf (stderr, "Line %d: Invalid Phase '%s'\n", line_num,
@@ -1036,34 +1027,11 @@ parse_game_line (game_t *state, const char *line, parse_game_ctx_t *ctx,
             {
               bid_t b;
               b.bidder = cur_bidder;
-              if (strcmp (token, "P") == 0)
+              if (!parse_internal_bid (token, &b))
                 {
-                  b.type = BID_PASS;
-                }
-              else if (strcmp (token, "X") == 0)
-                {
-                  b.type = BID_DOUBLE;
-                }
-              else if (strcmp (token, "XX") == 0)
-                {
-                  b.type = BID_REDOUBLE;
-                }
-              else
-                {
-                  b.type = BID_CALL;
-                  b.level = token[0] - '0';
-                  if (b.level < 1 || b.level > 7)
-                    {
-                      fprintf (stderr, "Line %d: Invalid bid level %d\n",
-                               line_num, b.level);
-                      return false;
-                    }
-                  if (!parse_suit_str (token + 1, &b.strain))
-                    {
-                      fprintf (stderr, "Line %d: Invalid bid strain '%s'\n",
-                               line_num, token + 1);
-                      return false;
-                    }
+                  fprintf (stderr, "Line %d: Invalid bid token '%s'\n",
+                           line_num, token);
+                  return false;
                 }
 
               /* Validate bid sequence legality (F37) */
@@ -1344,7 +1312,10 @@ load_from_file (game_t *state, const char *filename)
       if (ctx.current_section == SECTION_SETTINGS)
         {
           if (!parse_settings_line (&tmp_state, line, ctx.line_num))
-            success = false;
+            {
+              success = false;
+              break;
+            }
         }
       else if (ctx.current_section == SECTION_GAME)
         {
@@ -1543,6 +1514,9 @@ load_from_file (game_t *state, const char *filename)
       return true;
     }
 
+  /* Parse failed: release any heap-allocated history that game_init or
+   * the partial parse may have attached to tmp_state. */
+  game_clear_history (&tmp_state);
   return false;
 }
 
@@ -1557,16 +1531,19 @@ parse_internal_bid (const char *token, bid_t *b)
   if (strcmp (token, "P") == 0)
     {
       b->type = BID_PASS;
+      b->strain = UNKNOWN_SUIT;
       return true;
     }
   if (strcmp (token, "X") == 0)
     {
       b->type = BID_DOUBLE;
+      b->strain = UNKNOWN_SUIT;
       return true;
     }
   if (strcmp (token, "XX") == 0)
     {
       b->type = BID_REDOUBLE;
+      b->strain = UNKNOWN_SUIT;
       return true;
     }
 
@@ -1576,18 +1553,7 @@ parse_internal_bid (const char *token, bid_t *b)
   if (b->level < 1 || b->level > 7)
     return false;
 
-  const char *suit_part = token + 1;
-  if (strcmp (suit_part, "C") == 0)
-    b->strain = CLUB;
-  else if (strcmp (suit_part, "D") == 0)
-    b->strain = DIAMOND;
-  else if (strcmp (suit_part, "H") == 0)
-    b->strain = HEART;
-  else if (strcmp (suit_part, "S") == 0)
-    b->strain = SPADE;
-  else if (strcmp (suit_part, "NT") == 0)
-    b->strain = NO_TRUMP;
-  else
+  if (!parse_suit_str (token + 1, &b->strain))
     return false;
 
   return true;
@@ -1596,62 +1562,8 @@ parse_internal_bid (const char *token, bid_t *b)
 static bool
 parse_internal_play (const char *token, direction_t *dir, card_t *card)
 {
-  /* Expected format "N:HA" or "W:10S" */
-  if (strlen (token) < 4 || token[1] != ':')
-    return false;
-
-  char d_char = (char)toupper (token[0]);
-  if (d_char == 'N')
-    *dir = NORTH;
-  else if (d_char == 'E')
-    *dir = EAST;
-  else if (d_char == 'S')
-    *dir = SOUTH;
-  else if (d_char == 'W')
-    *dir = WEST;
-  else
-    return false;
-
-  const char *inner = token + 2;
-  size_t inner_len = strlen (inner);
-  if (inner_len < 2)
-    return false;
-
-  char suit_char = (char)toupper (inner[inner_len - 1]);
-  if (suit_char == 'H')
-    card->color = HEART;
-  else if (suit_char == 'D')
-    card->color = DIAMOND;
-  else if (suit_char == 'C')
-    card->color = CLUB;
-  else if (suit_char == 'S')
-    card->color = SPADE;
-  else
-    return false;
-
-  /* Value is everything between ':' and suit char */
-  char val_buf[4] = { 0 };
-  strncpy (val_buf, inner, inner_len - 1);
-  if (strcmp (val_buf, "A") == 0)
-    card->value = ACE;
-  else if (strcmp (val_buf, "K") == 0)
-    card->value = KING;
-  else if (strcmp (val_buf, "Q") == 0)
-    card->value = QUEEN;
-  else if (strcmp (val_buf, "J") == 0)
-    card->value = JACK;
-  else
-    {
-      int v = atoi (val_buf);
-      if (v < 2 || v > 10)
-        return false;
-      card->value = (value_t)v;
-    }
-
-  /* Compute unique card ID (same formula as card_create) */
-  card->id = card->color * 13 + (card->value - 2);
-
-  return true;
+  /* Expected format "N:AH" or "W:10S" — delegate to the shared token parser */
+  return parse_compact_card_token (token, dir, card, NULL);
 }
 
 bool
@@ -1697,10 +1609,12 @@ save_play_history (game_t *state, const char *history_str)
         {
           /* Bid token */
           bid_t b;
+          b.bidder = state->current_player;
           if (parse_internal_bid (token, &b))
             {
               if (!game_add_bid (state, b))
                 {
+                  fprintf (stderr, "[ERROR] failed to bid from history\n");
                   ok = false;
                   break;
                 }

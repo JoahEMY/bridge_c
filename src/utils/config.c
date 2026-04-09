@@ -1,6 +1,5 @@
-#define _POSIX_C_SOURCE 200809L
 #include "ui/cli/command.h"
-#include "ui/utils/utils.h"
+#include "utils/utils.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -161,6 +160,8 @@ free_config (config_info_t *config)
 {
   free (config->ai_player);
   free (config->game_name);
+  free (config->server_addr);
   config->ai_player = NULL;
   config->game_name = NULL;
+  config->server_addr = NULL;
 }

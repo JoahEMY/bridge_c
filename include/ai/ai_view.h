@@ -57,6 +57,10 @@ typedef struct ai_view
   direction_t declarer; /**< Declarer (dummy = get_partner(declarer)). */
   vulnerability_t vulnerability; /**< Affects score calculation. */
 
+  /* --- Cumulative Chicago scores --- */
+  int ns_score; /**< Cumulative score for the NS pair. */
+  int ew_score; /**< Cumulative score for the EW pair. */
+
   /* --- Current state --- */
   direction_t current_player; /**< Whose turn it is. */
   trick_t current_trick; /**< Cards on the table (id==-1: not yet played). */

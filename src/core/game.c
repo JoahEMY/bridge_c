@@ -11,6 +11,7 @@
 #include "core/random.h"
 #include "core/save.h"
 #include "core/sort.h"
+#include "utils/utils.h"
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -67,7 +68,9 @@ get_next_player (direction_t player)
 void
 game_init (game_t *state)
 {
-  /* Initialize all 4 players and their initial hands snapshot */
+  memset (state, 0, sizeof (game_t));
+
+  /* 1. Initialize all 4 players and their initial hands snapshot */
   for (int i = 0; i < 4; i++)
     {
       hand_init (&state->player_list[i].hand);
@@ -77,33 +80,32 @@ game_init (game_t *state)
       state->player_list[i].tricks_won = 0;
     }
 
-  /* Game state defaults */
+  /* 2. Game state defaults */
   state->current_player = NORTH;
   state->dealer = NORTH;
-  state->dummy = NORTH;
+  state->dummy = UNKNOWN_DIRECTION;
   state->trump = 0;
   state->vulnerability = VULN_NONE;
   state->phase = PHASE_BIDDING;
   state->contract_level = 0;
 
-  /* Empty current trick (mark cards as invalid) */
+  /* 3. Empty current trick (mark cards as invalid) */
   for (int i = 0; i < 4; i++)
     state->current_trick.cards[i].id = -1;
   state->current_trick.leader = NORTH; /* overwritten on first card */
   state->current_trick.winner = NORTH; /* overwritten when trick completes */
 
-  /* No completed tricks yet (F25) */
+  /* 4. No completed tricks yet (F25) */
   state->played_trick_count = 0;
-  memset (state->played_tricks, 0, sizeof (state->played_tricks));
 
-  /* No undo history */
-  state->history = NULL;
-  state->future = NULL;
+  /* 5. Cumulative Chicago scores (zeroed only on true first game) */
+  state->ns_score = 0;
+  state->ew_score = 0;
 
-  /* Empty auction (F37) */
+  /* 6. Empty auction (F37) */
   state->bid_count = 0;
 
-  /* Default settings */
+  /* 7. Default settings */
   state->settings.debug = false;
   state->settings.random_seed = 0;
   state->settings.ai_time = 5;
@@ -130,12 +132,8 @@ game_new (void)
 }
 
 void
-game_clear_history (game_t *state)
+free_undo (game_t *state)
 {
-  if (!state)
-    return;
-
-  /* Free the undo (history) chain */
   game_t *h = state->history;
   while (h)
     {
@@ -146,9 +144,11 @@ game_clear_history (game_t *state)
       free (h);
       h = prev;
     }
-  state->history = NULL;
+}
 
-  /* Free the redo (future) chain */
+void
+free_redo (game_t *state)
+{
   game_t *f = state->future;
   while (f)
     {
@@ -158,7 +158,25 @@ game_clear_history (game_t *state)
       free (f);
       f = next;
     }
-  state->future = NULL;
+}
+
+/**
+ * @brief Free a heap-allocated game
+ *
+ * @note Frees history chain recursively when F13 implemented
+ */
+void
+game_clear_history (game_t *state)
+{
+  if (!state)
+    return;
+
+  /* Free the undo (history) chain */
+  /* Free the undo (history) chain */
+  free_undo (state);
+
+  /* Free the redo (future) chain */
+  free_redo (state);
 }
 
 /**
@@ -257,15 +275,26 @@ game_is_legal_move (const game_t *state, direction_t player, card_t card)
 {
   /* 0. Must be in play phase */
   if (state->phase != PHASE_PLAY)
-    return false;
-
-  /* 1. Must be player's turn */
+    {
+      fprintf (stderr, "[ERROR] : not playing phase\n");
+      return false;
+    }
+  // 1. Must be player's turn
   if (player != state->current_player)
-    return false;
+    {
+      fprintf (stderr, "[ERROR] : not your playing turn\n");
+      return false;
+    }
 
   /* 2. Must have the card */
   if (!player_has_card (&state->player_list[player], card))
-    return false;
+    {
+      fprintf (stderr, "[ERROR] : %s do not have %s of %s",
+               direction_to_string (
+                   get_relative_position (player, state->me_absolute)),
+               value_to_string (card.value), color_to_string (card.color));
+      return false;
+    }
 
   /* 3. Follow suit rule
    * Find lead card (first card played in trick) */
@@ -313,7 +342,12 @@ game_play_card (game_t *state, direction_t player, card_t card)
 {
   /* 1. Validate move */
   if (!game_is_legal_move (state, player, card))
-    return false;
+    {
+      fprintf (
+          stderr,
+          "[ERROR] : card move invalid (must follow suit or legal play)\n");
+      return false;
+    }
 
   /* 1b. Snapshot state before mutation (F13) */
   game_push_state (state);
@@ -356,7 +390,7 @@ game_play_card (game_t *state, direction_t player, card_t card)
       state->current_player = winner;
 
       if (state->played_trick_count == 13)
-        state->phase = PHASE_FINISHED;
+        set_game_phase (state, PHASE_FINISHED);
     }
   else
     {
@@ -637,10 +671,24 @@ game_set_trump (game_t *state, color_t trump)
   state->trump = trump;
 }
 
-/* ============================================================================
- * Getters
- * ============================================================================
- */
+void
+set_game_phase (game_t *g, game_phase_t new_phase)
+{
+  if (g->phase == new_phase)
+    return;
+
+  game_phase_t old = g->phase;
+  g->phase = new_phase;
+
+  if (g->on_phase_change)
+    {
+      g->on_phase_change (old, new_phase, g->phase_change_data);
+    }
+}
+
+// ============================================================================
+// Getters
+// ============================================================================
 
 direction_t
 game_get_current_player (const game_t *state)
@@ -699,20 +747,26 @@ game_add_bid (game_t *state, bid_t bid)
 {
   if (state->phase != PHASE_BIDDING)
     {
-      fprintf (stderr, "ERROR : not bidding phase\n");
+      fprintf (stderr, "[ERROR] : not bidding phase\n");
       return false;
     }
 
   if (state->bid_count >= BRIDGE_MAX_BIDS)
     {
-      fprintf (stderr, "ERROR : max bid exceded\n");
+      fprintf (stderr, "[ERROR] : max bid exceded\n");
       return false;
     }
 
-  bid.bidder = state->current_player;
+  if (bid.bidder != state->current_player)
+    {
+      fprintf (stderr, "[ERROR] : not %s bidding turn, it is %s turn\n",
+               direction_to_string (bid.bidder),
+               direction_to_string (state->current_player));
+      return false;
+    }
   if (!bidding_is_valid (state->bids, state->bid_count, bid))
     {
-      fprintf (stderr, "ERROR : bid invalid\n");
+      fprintf (stderr, "[ERROR] : bid invalid\n");
       return false;
     }
 
@@ -731,7 +785,7 @@ game_add_bid (game_t *state, bid_t bid)
           /* 4 passes: no contract. Use dealer as sentinel for history (F25).
            */
           state->declarer = state->dealer;
-          state->phase = PHASE_FINISHED;
+          set_game_phase (state, PHASE_FINISHED);
         }
       else
         {
@@ -741,10 +795,9 @@ game_add_bid (game_t *state, bid_t bid)
           state->dummy = get_partner (c.declarer);
           /* First lead = player left of declarer (clockwise) */
           state->current_player = get_next_player (c.declarer);
-          state->phase = PHASE_PLAY;
+          set_game_phase (state, PHASE_PLAY);
         }
     }
-
   return true;
 }
 
@@ -767,14 +820,11 @@ game_get_bids (const game_t *state, int *count)
 static void
 free_future_chain (game_t *node)
 {
-  game_t *f = node;
-  while (f)
+  while (node)
     {
-      game_t *next = f->future;
-      f->history = NULL;
-      f->future = NULL;
-      free (f);
-      f = next;
+      game_t *next = node->future;
+      free (node);
+      node = next;
     }
 }
 
@@ -784,88 +834,92 @@ game_push_state (game_t *state)
   if (!state)
     return;
 
-  /* Allocate a snapshot and copy the current state into it */
-  game_t *snapshot = (game_t *)malloc (sizeof (game_t));
-  if (!snapshot)
-    return; /* OOM: silently skip snapshot (graceful degradation) */
-
-  /* Perform a member-wise copy. Note: this also copies the history/future
-   * pointers, which we must immediately update to maintain chain integrity. */
-  *snapshot = *state;
-
-  /* The snapshot is a record of the past; it has no redo future. */
-  snapshot->future = NULL;
-
-  /* Clear the current redo chain: any new move invalidates existing redo
-   * states. */
+  /* 1. New move: clear the entire future branch (Redo is no longer valid) */
   if (state->future)
     {
       free_future_chain (state->future);
       state->future = NULL;
     }
 
-  /* Link the current state to its new history node (the snapshot).
-   * The snapshot's history remains whatever the state's history was. */
+  /* 2. Allocate the snapshot */
+  game_t *snapshot = malloc (sizeof (game_t));
+  if (!snapshot)
+    return;
+
+  /* 3. The snapshot takes the current data (including state->history) */
+  memcpy (snapshot, state, sizeof (game_t));
+  snapshot->future = NULL; /* It's a memory (snapshot), it has no future */
+
+  /* 4. The current state points to the snapshot as its history (past) */
   state->history = snapshot;
 }
 
-bool
-game_undo (game_t **state)
+static void
+undo_one_step (game_t *state)
 {
-  if (!state || !*state)
+  game_t *past = state->history;
+
+  /* 1. Save the current state in the future stack */
+  game_t *redo_node = malloc (sizeof (game_t));
+  memcpy (redo_node, state, sizeof (game_t));
+  redo_node->future = state->future; /* Link it to the existing future */
+  redo_node->history = NULL;         /* No history for a future node */
+
+  /* 2. Overwrite the current state with the previous state */
+  memcpy (state, past, sizeof (game_t));
+  state->future = redo_node; /* Our future is now the state we just left */
+
+  /* 3. Free the past node (since it's now in 'state') */
+  free (past);
+}
+
+static void
+redo_one_step (game_t *state)
+{
+  game_t *fut = state->future;
+
+  /* 1. Save the current state in the past stack */
+  game_t *undo_node = malloc (sizeof (game_t));
+  memcpy (undo_node, state, sizeof (game_t));
+  undo_node->history = state->history; /* Link it to the existing history */
+  undo_node->future = NULL;            /* No future for a past node */
+
+  /* 2. Overwrite current state with the future state */
+  memcpy (state, fut, sizeof (game_t));
+  state->history = undo_node; /* Our history is now the state we just left */
+
+  /* 3. Free the future node (since it's now in 'state') */
+  free (fut);
+}
+
+bool
+game_undo (game_t *state)
+{
+  if (!state || !state->history)
     return false;
 
-  game_t *cur = *state;
-
-  /* Must have at least one history node to undo to */
-  if (!cur->history)
-    return false;
-
-  /* Walk back through history, skipping AI-player states, until we reach
-   * a state where current_player is human (or we run out of history). */
+  /* Step back one move, and continue as long as it's an AI turn */
   do
     {
-      game_t *prev = cur->history;
-
-      /* Link: prev <-> cur becomes prev as current, cur goes to future */
-      prev->future = cur;
-      cur = prev;
+      undo_one_step (state);
     }
-  while (cur->history && cur->player_list[cur->current_player].is_ai);
+  while (state->history && state->player_list[state->current_player].is_ai);
 
-  *state = cur;
   return true;
 }
 
 bool
-game_redo (game_t **state)
+game_redo (game_t *state)
 {
-  if (!state || !*state)
+  if (!state || !state->future)
     return false;
 
-  game_t *cur = *state;
-
-  /* Must have at least one future node to redo to */
-  if (!cur->future)
-    return false;
-
-  /* Walk forward through future, skipping AI-player states */
+  /* Step forward one move, and continue as long as it's an AI turn */
   do
     {
-      game_t *next = cur->future;
-
-      /* Link: next->history should already point to cur from push_state,
-       * but ensure the back-link is correct after undo shuffling. */
-      next->history = cur;
-      cur = next;
+      redo_one_step (state);
     }
-  while (cur->future && cur->player_list[cur->current_player].is_ai);
+  while (state->future && state->player_list[state->current_player].is_ai);
 
-  *state = cur;
   return true;
 }
-
-/* ============================================================================
- * History Parsing & Simulation (F21)
- * ============================================================================
- */

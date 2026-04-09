@@ -6,7 +6,7 @@ extern "C" {
 #include "core/game.h"
 #include "ui/cli/cli.h"
 #include "ui/cli/command.h"
-#include "ui/utils/utils.h"
+#include "utils/utils.h"
 }
 
 // ============================================================================
@@ -37,12 +37,17 @@ TEST(ShellTest, HandleGameActions) {
     config.verbose = true;
     config.settings.debug = true;
 
-    // Test Bid via execute_command (goes through handle_game_action)
+    EXPECT_EQ(game->bid_count, 0);
+
+    // Pass is always a valid first bid
     char bid_pass[] = "P";
     EXPECT_EQ(execute_command(bid_pass, &game, &config), 0);
+    EXPECT_EQ(game->bid_count, 1);
 
+    // 1H is a valid bid after a pass
     char bid_val[] = "1H";
     EXPECT_EQ(execute_command(bid_val, &game, &config), 0);
+    EXPECT_EQ(game->bid_count, 2);
 
     game_free(game);
 }
@@ -51,23 +56,22 @@ TEST(ShellTest, PlayPhaseCoverage) {
     game_t *game = game_new();
     config_info_t config = {};
 
-    // 1. Force the play phase
+    // Force play phase and add a club directly to the actual current player's
+    // hand (NORTH). With an empty trick and no follow-suit obligation, any
+    // card the player holds is legal to play.
     game->phase = PHASE_PLAY;
+    card_t card = card_create(CLUB, ACE);
+    hand_add_card(&game->player_list[game->current_player].hand, card);
+    int hand_before = hand_count(&game->player_list[game->current_player].hand);
 
-    // 2. Inject the Ace of Spades
-    card_t card = card_create(SPADE, ACE);
-    player_t player = game->player_list[game->current_player];
-    player_add_card(&player, card);
+    char card_valid[] = "AC";
+    EXPECT_EQ(execute_command(card_valid, &game, &config), 0);
+    // The card should have been removed from hand
+    EXPECT_LT(hand_count(&game->player_list[NORTH].hand), hand_before);
 
-    // Access the current player's hand array for the Spade suit
-    char card_valid[] = "AS";
-    EXPECT_EQ(execute_command(card_valid, &game, &config),
-              0);  // Should return 0 (success)
-
-    // 3. Test an invalid card (bad format)
+    // Invalid card format should be handled gracefully
     char card_invalid[] = "ZZ";
-    EXPECT_EQ(execute_command(card_invalid, &game, &config),
-              0);  // Exits by Unknown Command or return -1
+    EXPECT_EQ(execute_command(card_invalid, &game, &config), 0);
 
     game_free(game);
 }
@@ -92,13 +96,16 @@ TEST(ShellTest, LaunchCliSession) {
     FILE *old_stdin = stdin;
     stdin = fake_input;
 
+    game_t *game = game_new();
+
     // 3. Launch the shell
     // Since cmd_quit returns -1, launch_cli will stop after the 2nd command
-    EXPECT_EQ(launch_cli(&config), 0);
+    EXPECT_EQ(launch_cli(&config, game), 0);
 
     // 4. Cleanup
     stdin = old_stdin;
     fclose(fake_input);
+    game_free(game);
 }
 
 // ============================================================================
@@ -130,11 +137,15 @@ TEST(ShellInternalTest, HistoryAndGenerators) {
 }
 
 TEST(ShellInternalTest, CompletionCallback) {
-    // Test the auto-completion dispatcher
-    // Simulate "sho" at the beginning of the line (start=0)
+    // Simulate "sho" at the beginning of the line (start=0).
+    // readline completion format: matches[0] = common prefix, matches[1..n] =
+    // entries.
     char **matches = command_completion("sho", 0, 3);
     ASSERT_NE(matches, nullptr);
-    // Free matches (readline specific format)
+    // matches[0] is the completed string (readline puts the single match or
+    // the common prefix there). It must start with "sho".
+    ASSERT_NE(matches[0], nullptr);
+    EXPECT_EQ(strncmp(matches[0], "sho", 3), 0);
     for (int i = 0; matches[i] != nullptr; i++) free(matches[i]);
     free(matches);
 }

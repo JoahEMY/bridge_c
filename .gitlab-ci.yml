@@ -4,6 +4,7 @@ default:
     - Ombrage
     - Podman
 
+
 stages:
   - lint
   - build

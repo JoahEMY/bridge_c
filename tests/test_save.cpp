@@ -14,60 +14,60 @@ extern "C" {
 #include "core/save.h"
 }
 
-TEST(SaveTest, WriteGameSnapshotIsCorrect) {
-    game_t *g = game_new();
-    game_deal(g);
-    g->phase = PHASE_PLAY;
-    g->contract_level = 4;
-    g->trump = HEART;
-    g->declarer = NORTH;
-    g->dummy = SOUTH;
-    g->vulnerability = VULN_NS;
-    g->dealer = NORTH;
-
-    // Fake some tricks
-    g->player_list[NORTH].tricks_won = 3;
-    g->player_list[EAST].tricks_won = 1;
-    g->player_list[WEST].tricks_won = 1;
-
-    // Fake a current trick
-    g->current_trick.leader = WEST;
-    g->current_trick.cards[WEST] = card_create(HEART, SEVEN);
-    g->current_trick.cards[NORTH] = card_create(HEART, FIVE);
-    g->current_player = EAST;
-    g->played_trick_count = 5;
-
-    // Fake trick history so diagram is 100% coherent with 3 NS / 2 EW tricks
-    direction_t leaders[5] = {WEST, NORTH, NORTH, NORTH, EAST};
-    direction_t winners[5] = {NORTH, NORTH, NORTH, EAST, WEST};
-    value_t win_vals[5] = {ACE, KING, QUEEN, JACK, TEN};
-
-    for (int i = 0; i < 5; i++) {
-        direction_t leader = leaders[i];
-        g->played_tricks[i].leader = leader;
-
-        for (int j = 0; j < 4; j++) {
-            direction_t p = (direction_t)((leader + j) % 4);
-            if (p == winners[i])
-                g->played_tricks[i].cards[p] = card_create(HEART, win_vals[i]);
-            else
-                g->played_tricks[i].cards[p] =
-                    card_create(CLUB, (value_t)(TWO + i));  // low off-suit
-        }
-        g->played_tricks[i].winner = winners[i];
+/* Deterministic deal: N=clubs, E=diamonds, S=hearts, W=spades */
+static void setup_deterministic_hands_save(game_t *g) {
+    for (int i = 0; i < 4; i++) hand_init(&g->initial_hands[i]);
+    for (int id = 0; id < 52; id++) {
+        direction_t p = (direction_t)(id / 13);
+        card_t c;
+        c.id = id;
+        c.color = (color_t)(id / 13);
+        c.value = (value_t)(2 + (id % 13));
+        hand_add_card(&g->initial_hands[p], c);
+        hand_add_card(&g->player_list[p].hand, c);
     }
+}
+
+TEST(SaveTest, WriteGameSnapshotIsCorrect) {
+    // Covers VULN_ALL branch (no other test uses it) and mid-trick save/load.
+    game_t *original = game_new();
+    setup_deterministic_hands_save(original);
+    original->vulnerability = VULN_ALL;
+
+    // N:1NT P P P → North declarer, no trump, East leads.
+    // East holds all diamonds; with no trump nobody can follow or ruff, so
+    // East wins every trick — giving a fully predictable play sequence.
+    ASSERT_TRUE(save_play_history(original, "1NT P P P"));
+    // Two complete tricks + start of a third (mid-trick)
+    ASSERT_TRUE(save_play_history(original, "E:AD S:2H W:2S N:2C"));  // E wins
+    ASSERT_TRUE(save_play_history(original, "E:KD S:3H W:3S N:3C"));  // E wins
+    ASSERT_TRUE(
+        save_play_history(original, "E:QD S:4H W:4S"));  // mid-trick, N to play
 
     const char *filename = "/tmp/bridge_test_save.txt";
-    EXPECT_TRUE(save_to_file(g, filename));
+    ASSERT_TRUE(save_to_file(original, filename));
 
-    // Verify the file was actually created and is non-empty
-    FILE *f = fopen(filename, "r");
-    ASSERT_NE(f, nullptr) << "save_to_file did not create the output file.";
-    fseek(f, 0, SEEK_END);
-    EXPECT_GT(ftell(f), 0) << "save_to_file wrote an empty file.";
-    fclose(f);
+    game_t *loaded = game_new();
+    ASSERT_TRUE(load_from_file(loaded, filename));
 
-    game_free(g);
+    EXPECT_EQ(loaded->phase, PHASE_PLAY);
+    EXPECT_EQ(loaded->vulnerability, VULN_ALL);
+    EXPECT_EQ(loaded->contract_level, 1);
+    EXPECT_EQ(loaded->trump, NO_TRUMP);
+    EXPECT_EQ(loaded->declarer, NORTH);
+    EXPECT_EQ(loaded->dummy, SOUTH);
+    EXPECT_EQ(loaded->played_trick_count, 2);
+    EXPECT_EQ(loaded->player_list[EAST].tricks_won, 2);
+    EXPECT_EQ(loaded->current_player, NORTH);
+    EXPECT_EQ(loaded->current_trick.cards[EAST].id,
+              card_create(DIAMOND, QUEEN).id);
+    EXPECT_EQ(loaded->current_trick.cards[SOUTH].id,
+              card_create(HEART, FOUR).id);
+    EXPECT_EQ(loaded->current_trick.cards[WEST].id,
+              card_create(SPADE, FOUR).id);
+
+    game_free(original);
+    game_free(loaded);
 }
 
 TEST(SaveTest, LoadSettingsSnapshotIsCorrect) {

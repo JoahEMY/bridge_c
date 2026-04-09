@@ -3,7 +3,7 @@
 extern "C" {
 #include "core/game.h"
 #include "ui/cli/command.h"
-#include "ui/utils/utils.h"
+#include "utils/utils.h"
 }
 
 // ============================================================================
@@ -55,23 +55,17 @@ TEST(ParseBid, InvalidBids) {
     EXPECT_EQ(parse_bid((char *)"", &level, &suit, &config), 0);
 }
 
-TEST(ParseBid, CoverageFull) {
+TEST(ParseBid, DebugMode) {
+    // Verifies that debug mode does not change parse results.
     int level;
     color_t suit;
     config_info_t config_d = {};
     config_d.settings.debug = true;
 
-    // Cover success branches
-    EXPECT_EQ(parse_bid((char *)"1H", &level, &suit, &config_d), 1);
-    EXPECT_EQ(parse_bid((char *)"7NT", &level, &suit, &config_d), 1);
-
-    // Cover "too short" branch
-    EXPECT_EQ(parse_bid((char *)"1", &level, &suit, &config_d), 0);
-
-    // Cover "invalid level" branch
+    EXPECT_EQ(parse_bid((char *)"3NT", &level, &suit, &config_d), 1);
+    EXPECT_EQ(level, 3);
+    EXPECT_EQ(suit, NO_TRUMP);
     EXPECT_EQ(parse_bid((char *)"9H", &level, &suit, &config_d), 0);
-
-    // Cover "invalid strain" branch
     EXPECT_EQ(parse_bid((char *)"1Z", &level, &suit, &config_d), 0);
 }
 
@@ -104,8 +98,10 @@ TEST(ParseCard, ValidCards) {
 
     EXPECT_EQ(parse_card((char *)"JH", &card, &config), 1);
     EXPECT_EQ(card.value, JACK);
+    EXPECT_EQ(card.color, HEART);
     EXPECT_EQ(parse_card((char *)"KH", &card, &config), 1);
     EXPECT_EQ(card.value, KING);
+    EXPECT_EQ(card.color, HEART);
 }
 
 TEST(ParseCard, InvalidCards) {
@@ -125,28 +121,17 @@ TEST(ParseCard, InvalidCards) {
     EXPECT_EQ(parse_card((char *)"100H", &card, &config), 0);
 }
 
-TEST(ParseCard, CoverageFull) {
+TEST(ParseCard, DebugMode) {
+    // Verifies that debug mode does not change parse results.
     card_t card;
     config_info_t config_d = {};
     config_d.settings.debug = true;
 
-    // Valid cases
-    EXPECT_EQ(parse_card((char *)"2S", &card, &config_d), 1);
     EXPECT_EQ(parse_card((char *)"10D", &card, &config_d), 1);
-    EXPECT_EQ(parse_card((char *)"AH", &card, &config_d), 1);
-    EXPECT_EQ(parse_card((char *)"QC", &card, &config_d), 1);
-
-    // Invalid length
-    EXPECT_EQ(parse_card((char *)"A", &card, &config_d), 0);
-    EXPECT_EQ(parse_card((char *)"100H", &card, &config_d), 0);
-
-    // Invalid values
-    EXPECT_EQ(parse_card((char *)"1H", &card, &config_d), 0);
+    EXPECT_EQ(card.value, 10);
+    EXPECT_EQ(card.color, DIAMOND);
     EXPECT_EQ(parse_card((char *)"ZH", &card, &config_d), 0);
-
-    // Invalid suits
     EXPECT_EQ(parse_card((char *)"10X", &card, &config_d), 0);
-    EXPECT_EQ(parse_card((char *)"2Z", &card, &config_d), 0);
 }
 
 // ============================================================================
@@ -258,13 +243,12 @@ TEST(ToStringTest, ValueMapping) {
 // ============================================================================
 
 TEST(DisplayTest, PrintHandAndCard) {
-    // Covers print_card and print_hand (Lines 132 to 157)
+    // Crash guard: verifies print_card and print_hand do not abort.
+    // stdout is not captured; correctness of the output format is
+    // validated indirectly through value_to_string/color_to_string tests.
     card_t card = card_create(HEART, ACE);
     hand_t hand = {{0}};
     hand.suits[HEART] = (1 << (ACE - 2)) | (1 << (KING - 2));
-
-    // We call the functions for coverage (we cannot easily ASSERT
-    // stdout)
     print_card(card);
     print_hand(hand);
 }
@@ -274,11 +258,12 @@ TEST(DisplayTest, PrintHandAndCard) {
 // ============================================================================
 
 TEST(SystemTest, InitSymbolsCoverage) {
+    // Crash guard: verifies init_symbols does not abort in either verbose
+    // or silent mode. Side effects (terminal symbol assignment) cannot be
+    // portably asserted in a test environment.
     config_info_t config_v = {};
     config_v.verbose = true;
     config_info_t config_s = {};
-
-    // Covers init_symbols, support_utf8 and verbose logs (Lines 11 to 45)
     init_symbols(&config_v);
     init_symbols(&config_s);
 }

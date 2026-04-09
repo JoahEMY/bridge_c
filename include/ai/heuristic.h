@@ -112,14 +112,12 @@ extern ai_config_t ai_table[3];
  *  - VULN_EW   → deal 3
  *  - VULN_ALL  → deal 4
  *
- * @param view   Current game state.
- * @param scores  Cumulative Chicago scores indexed by direction_t [0..3].
+ * @param view   Current game state (ns_score/ew_score used for AI_AUTO).
  * @return        One of AI_OPPORTUNIST, AI_DEFENSIVE or AI_STRATEGIST.
  *
  * @note Never returns AI_AUTO.s
  */
-ai_heuristic_type_t select_heuristic (const ai_view_t *view,
-                                      const int scores[4]);
+ai_heuristic_type_t select_heuristic (const ai_view_t *view);
 
 /**
  * @brief Resolve a scoring string from settings_t to an heuristic type.

@@ -55,10 +55,8 @@ bid_strategy_lowest_legal (const game_t *state)
 /* ------------------------------------------------------------------ */
 
 bid_t
-bid_strategy_opportunist (const game_t *state, const hand_eval_t *eval,
-                          const int scores[4])
+bid_strategy_opportunist (const game_t *state, const hand_eval_t *eval)
 {
-  (void)scores;
   direction_t player = state->current_player;
   bool vul = auction_is_vulnerable (state, player);
 
@@ -132,10 +130,8 @@ bid_strategy_opportunist (const game_t *state, const hand_eval_t *eval,
 /* ------------------------------------------------------------------ */
 
 bid_t
-bid_strategy_defensive (const game_t *state, const hand_eval_t *eval,
-                        const int scores[4])
+bid_strategy_defensive (const game_t *state, const hand_eval_t *eval)
 {
-  (void)scores; /* unused */
 
   direction_t player = state->current_player;
   bool vul = auction_is_vulnerable (state, player);
@@ -201,10 +197,8 @@ bid_strategy_defensive (const game_t *state, const hand_eval_t *eval,
 /* ------------------------------------------------------------------ */
 
 bid_t
-bid_strategy_strategist (const game_t *state, const hand_eval_t *eval,
-                         const int scores[4])
+bid_strategy_strategist (const game_t *state, const hand_eval_t *eval)
 {
-  (void)scores;
   direction_t player = state->current_player;
   bool vul = auction_is_vulnerable (state, player);
 

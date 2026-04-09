@@ -14,9 +14,9 @@
     border: 2px solid rgb(255, 0, 0);
 }
 
-/* picture {
+picture {
     filter: drop-shadow(2px 4px 6px rgba(0, 0, 0, 0.5));
-} */
+}
 
 .card-rotated-west {
     transform: rotate(90deg);
@@ -25,6 +25,13 @@
 .card-rotated-east {
     transform: rotate(-90deg);
 }
+
+.hand:disabled * {
+    opacity: 1.0;
+    filter: none;
+}
+
+
 
 .sidebar-style {
     background-color: #f5f5f5;
@@ -53,8 +60,6 @@
     border-radius: 8px;
     padding: 5px 15px;
     margin: 2px 0;
-    /* Pour que les boutons ne mangent pas tout l'espace */
-    justify-content: space-between; 
 }
 
 .bid-button {
@@ -159,7 +164,6 @@
     margin: 2px 0;
     padding: 5px;
     border-radius: 4px;
-    justify-content: center; /* Centrer le label dans la box */
 }
 
 .history-pass { background-color: #23451e; color: white; }

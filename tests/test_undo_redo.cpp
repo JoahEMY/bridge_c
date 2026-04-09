@@ -53,20 +53,20 @@ static game_t *make_play_game(void) {
 
 TEST(UndoRedoTest, UndoOnEmptyHistoryReturnsFalse) {
     game_t *g = game_new();
-    EXPECT_FALSE(game_undo(&g));
+    EXPECT_FALSE(game_undo(g));
     game_free(g);
 }
 
 TEST(UndoRedoTest, RedoOnEmptyFutureReturnsFalse) {
     game_t *g = game_new();
-    EXPECT_FALSE(game_redo(&g));
+    EXPECT_FALSE(game_redo(g));
     game_free(g);
 }
 
 TEST(UndoRedoTest, UndoSinglePlayCard) {
     game_t *g = make_play_game();
 
-    card_t card = card_create(CLUB, ACE); /* NORTH has spades, not clubs */
+    card_t card = card_create(CLUB, ACE);
     /* Give NORTH a club so it can play it */
     player_add_card(&g->player_list[NORTH], card);
 
@@ -81,7 +81,7 @@ TEST(UndoRedoTest, UndoSinglePlayCard) {
     EXPECT_NE(g->current_player, player_before);
 
     /* Undo */
-    ASSERT_TRUE(game_undo(&g));
+    ASSERT_TRUE(game_undo(g));
 
     /* State should be restored */
     EXPECT_EQ(g->current_player, player_before);
@@ -100,11 +100,11 @@ TEST(UndoRedoTest, RedoAfterUndo) {
     ASSERT_TRUE(game_play_card(g, NORTH, card));
     direction_t after_play = g->current_player;
 
-    ASSERT_TRUE(game_undo(&g));
+    ASSERT_TRUE(game_undo(g));
     /* current_player should be back to NORTH */
     EXPECT_EQ(g->current_player, NORTH);
 
-    ASSERT_TRUE(game_redo(&g));
+    ASSERT_TRUE(game_redo(g));
     /* State should match the post-play state */
     EXPECT_EQ(g->current_player, after_play);
     EXPECT_FALSE(player_has_card(&g->player_list[NORTH], card));
@@ -121,7 +121,7 @@ TEST(UndoRedoTest, NewMoveAfterUndoClearsFuture) {
     ASSERT_TRUE(game_play_card(g, NORTH, cardA));
 
     /* Undo */
-    ASSERT_TRUE(game_undo(&g));
+    ASSERT_TRUE(game_undo(g));
 
     /* Play a different card (B) instead */
     card_t cardB = card_create(CLUB, KING);
@@ -129,7 +129,7 @@ TEST(UndoRedoTest, NewMoveAfterUndoClearsFuture) {
     ASSERT_TRUE(game_play_card(g, NORTH, cardB));
 
     /* Redo should now be impossible (future cleared by new move) */
-    EXPECT_FALSE(game_redo(&g));
+    EXPECT_FALSE(game_redo(g));
 
     game_free(g);
 }
@@ -165,7 +165,7 @@ TEST(UndoRedoTest, UndoSkipsAIPlayers) {
     ASSERT_EQ(g->current_player, NORTH);
 
     /* Undo should skip all AI moves and return to NORTH's previous turn */
-    ASSERT_TRUE(game_undo(&g));
+    ASSERT_TRUE(game_undo(g));
     EXPECT_EQ(g->current_player, NORTH);
     /* NORTH should have the Ace of Clubs back in hand */
     EXPECT_TRUE(player_has_card(&g->player_list[NORTH], ncard));
@@ -195,11 +195,11 @@ TEST(UndoRedoTest, RedoSkipsAIPlayers) {
     int tricks_after = g->played_trick_count;
 
     /* Undo (skips AI) → back to NORTH before the trick */
-    ASSERT_TRUE(game_undo(&g));
+    ASSERT_TRUE(game_undo(g));
     EXPECT_EQ(g->current_player, NORTH);
 
     /* Redo (skips AI) → back to post-trick state */
-    ASSERT_TRUE(game_redo(&g));
+    ASSERT_TRUE(game_redo(g));
     EXPECT_EQ(g->current_player, NORTH);
     EXPECT_EQ(g->played_trick_count, tricks_after);
 
@@ -218,15 +218,15 @@ TEST(UndoRedoTest, MultipleUndoRedo) {
     EXPECT_EQ(g->current_player, SOUTH);
 
     /* Undo twice */
-    ASSERT_TRUE(game_undo(&g));
+    ASSERT_TRUE(game_undo(g));
     EXPECT_EQ(g->current_player, EAST);
-    ASSERT_TRUE(game_undo(&g));
+    ASSERT_TRUE(game_undo(g));
     EXPECT_EQ(g->current_player, NORTH);
 
     /* Redo twice */
-    ASSERT_TRUE(game_redo(&g));
+    ASSERT_TRUE(game_redo(g));
     EXPECT_EQ(g->current_player, EAST);
-    ASSERT_TRUE(game_redo(&g));
+    ASSERT_TRUE(game_redo(g));
     EXPECT_EQ(g->current_player, SOUTH);
 
     game_free(g);
@@ -244,7 +244,7 @@ TEST(UndoRedoTest, GameFreeWithChains) {
     ASSERT_TRUE(game_play_card(g, EAST, c2));
 
     /* Undo once to create a future chain */
-    ASSERT_TRUE(game_undo(&g));
+    ASSERT_TRUE(game_undo(g));
 
     /* game_free should handle both history and future chains */
     game_free(g);

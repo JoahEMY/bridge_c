@@ -1,10 +1,12 @@
 #define _POSIX_C_SOURCE 200809L
 #include "ui/cli/command.h"
+#include "ai/ai.h"
 #include "core/game.h"
 #include "core/history.h"
 #include "core/save.h"
 #include "ui/cli/cli.h"
-#include "ui/utils/utils.h"
+#include "utils/i18n.h"
+#include "utils/utils.h"
 
 #include <readline/history.h>
 #include <readline/readline.h>
@@ -12,28 +14,30 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* N_() marks strings for extraction; _() translates at runtime (in cmd_help).
+ */
 command_t command_table[] = {
   { "new", cmd_new,
-    "new [ARGS]: Starts a new game. If arguments are added, it is "
-    "possible to play against an AI, choose your color, etc." },
+    N_ ("new [ARGS]: Starts a new game. If arguments are added, it is "
+        "possible to play against an AI, choose your color, etc.") },
   { "help", cmd_help,
-    "help [CMD]: Displays help for the shell or for 'CMD'." },
-  { "quit", cmd_quit, "quit: Quits the program." },
-  { "load", cmd_load, "load FILE: Loads a game from a file." },
-  { "save", cmd_save, "save FILE: Saves the current game." },
-  { "shuffle", cmd_shuffle, "shuffle: Shuffles the deck." },
-  { "hint", cmd_hint, "hint: Displays a tip for the move to play." },
-  { "undo", cmd_undo, "undo [N]: Undoes the last move (or the last N)." },
+    N_ ("help [CMD]: Displays help for the shell or for 'CMD'.") },
+  { "quit", cmd_quit, N_ ("quit: Quits the program.") },
+  { "load", cmd_load, N_ ("load FILE: Loads a game from a file.") },
+  { "save", cmd_save, N_ ("save FILE: Saves the current game.") },
+  { "shuffle", cmd_shuffle, N_ ("shuffle: Shuffles the deck.") },
+  { "hint", cmd_hint, N_ ("hint: Displays a tip for the move to play.") },
+  { "undo", cmd_undo, N_ ("undo [N]: Undoes the last move (or the last N).") },
   { "redo", cmd_redo,
-    "redo [N]: Redoes the last undone move (or the last N)." },
+    N_ ("redo [N]: Redoes the last undone move (or the last N).") },
   { "show", cmd_show,
-    "show hand: Displays the player's current hand.\n"
-    "show score: Displays the players' current score.\n"
-    "show history: Displays the history of moves played.\n"
-    "show configuration: Displays the configuration." },
+    N_ ("show hand: Displays the player's current hand.\n"
+        "show score: Displays the players' current score.\n"
+        "show history: Displays the history of moves played.\n"
+        "show configuration: Displays the configuration.") },
   { "set", cmd_set,
-    "set PARAM=VALUE: Changes the current configuration, for example: 'set "
-    "debug = true'." },
+    N_ ("set PARAM=VALUE: Changes the current configuration, for example: "
+        "'set debug = true'.") },
   { NULL, NULL, NULL } // End marker
 };
 
@@ -88,14 +92,28 @@ cmd_new (int argc, char **argv, game_t **game, config_info_t *config)
   if (config && config->settings.debug)
     fprintf (stdout, "[DEBUG] Executing cmd_new\n");
 
+  /* Carry scores within a session; reset when a session just ended */
+  int prev_ns = 0, prev_ew = 0;
+  bool session_ended = (config && config->max_games > 0
+                        && config->games_played >= config->max_games);
   if (*game != NULL)
     {
+      if (!session_ended)
+        {
+          prev_ns = (*game)->ns_score;
+          prev_ew = (*game)->ew_score;
+        }
       if (config && config->verbose)
         fprintf (stdout, "[INFO] Freeing previous game session.\n");
       game_free (*game);
     }
 
+  if (session_ended)
+    config->games_played = 0;
+
   *game = game_new ();
+  (*game)->ns_score = prev_ns;
+  (*game)->ew_score = prev_ew;
   apply_config_to_game (*game, config);
   game_deal (*game);
 
@@ -115,7 +133,8 @@ cmd_help (int argc, char **argv, game_t **game, config_info_t *config)
 
   for (int i = 0; command_table[i].description != NULL; i++)
     {
-      fprintf (stdout, "%s\n", command_table[i].description);
+      /* Translate at print time — N_() was used in the static initializer. */
+      fprintf (stdout, "%s\n", _ (command_table[i].description));
     }
 
   return 0;
@@ -131,7 +150,7 @@ cmd_quit (int argc, char **argv, game_t **game, config_info_t *config)
     fprintf (stdout, "[DEBUG] Executing cmd_quit\n");
 
   char input[32];
-  fprintf (stdout, "Save the game before quitting ? [y/N] ");
+  fprintf (stdout, _ ("Save the game before quitting ? [y/N] "));
   fflush (stdout);
 
   if (fgets (input, sizeof (input), stdin) != NULL)
@@ -144,7 +163,7 @@ cmd_quit (int argc, char **argv, game_t **game, config_info_t *config)
 
           while (!success)
             {
-              printf ("Enter save file path: ");
+              printf (_ ("Enter save file path: "));
               fflush (stdout);
               if (fgets (filepath, sizeof (filepath), stdin) == NULL)
                 {
@@ -157,8 +176,9 @@ cmd_quit (int argc, char **argv, game_t **game, config_info_t *config)
                 }
               else
                 {
-                  fprintf (stderr, "ERROR: could not save to %s\n", filepath);
-                  fprintf (stdout, "Do you want to try again ? [y/N] ");
+                  fprintf (stderr, _ ("ERROR: could not save to %s\n"),
+                           filepath);
+                  fprintf (stdout, _ ("Do you want to try again ? [y/N] "));
 
                   if (fgets (input, sizeof (input), stdin) != NULL)
                     {
@@ -189,7 +209,7 @@ cmd_load (int argc, char **argv, game_t **game, config_info_t *config)
 {
   if (argc != 2)
     {
-      fprintf (stderr, "ERROR : %d argument given (2 expected)\n", argc);
+      fprintf (stderr, _ ("ERROR : %d argument given (2 expected)\n"), argc);
       return 0;
     }
 
@@ -202,7 +222,7 @@ cmd_load (int argc, char **argv, game_t **game, config_info_t *config)
   game_t *temp_game = game_new ();
   if (temp_game == NULL)
     {
-      fprintf (stderr, "ERROR: Memory allocation failed\n");
+      fprintf (stderr, _ ("ERROR: Memory allocation failed\n"));
       return 0;
     }
 
@@ -212,13 +232,13 @@ cmd_load (int argc, char **argv, game_t **game, config_info_t *config)
       if (*game != NULL)
         game_free (*game);
       *game = temp_game;
-      fprintf (stdout, "Game loaded successfully!\n");
+      fprintf (stdout, _ ("Game loaded successfully!\n"));
     }
   else
     {
       /* FAILURE : Cleanup temporary game, keep current game */
       game_free (temp_game);
-      fprintf (stderr, "ERROR: Failed to load game from '%s'\n", argv[1]);
+      fprintf (stderr, _ ("ERROR: Failed to load game from '%s'\n"), argv[1]);
     }
 
   return 0;
@@ -229,7 +249,7 @@ cmd_save (int argc, char **argv, game_t **game, config_info_t *config)
 {
   if (argc != 2)
     {
-      fprintf (stderr, "ERROR : %d argument given (2 expected)\n", argc);
+      fprintf (stderr, _ ("ERROR : %d argument given (2 expected)\n"), argc);
       return 0;
     }
 
@@ -265,10 +285,65 @@ cmd_hint (int argc, char **argv, game_t **game, config_info_t *config)
 {
   (void)argc;
   (void)argv;
-  (void)game;
 
   if (config && config->settings.debug)
     fprintf (stdout, "[DEBUG] Executing cmd_hint\n");
+
+  if (game == NULL || *game == NULL)
+    {
+      fprintf (stdout, _ ("No game in progress.\n"));
+      return 1;
+    }
+
+  game_t *g = *game;
+
+  if (g->phase == PHASE_FINISHED)
+    {
+      fprintf (stdout, _ ("The game is already finished.\n"));
+      return 1;
+    }
+
+  direction_t player = g->current_player;
+
+  /* Temporarily mark current player as AI so the AI functions accept the call
+   */
+  bool saved_is_ai = g->player_list[player].is_ai;
+  g->player_list[player].is_ai = true;
+
+  if (g->phase == PHASE_BIDDING)
+    {
+      bid_t hint = ai_select_bid (g);
+
+      g->player_list[player].is_ai = saved_is_ai;
+
+      if (hint.type == BID_PASS)
+        fprintf (stdout, _ ("[Hint] %s: PASS\n"),
+                 direction_to_string (player));
+      else if (hint.type == BID_DOUBLE)
+        fprintf (stdout, _ ("[Hint] %s: DOUBLE\n"),
+                 direction_to_string (player));
+      else if (hint.type == BID_REDOUBLE)
+        fprintf (stdout, _ ("[Hint] %s: REDOUBLE\n"),
+                 direction_to_string (player));
+      else
+        fprintf (stdout, _ ("[Hint] %s: %d%s\n"), direction_to_string (player),
+                 hint.level, color_to_string (hint.strain));
+    }
+  else /* PHASE_PLAY */
+    {
+      card_t hint = ai_select_card (g);
+
+      g->player_list[player].is_ai = saved_is_ai;
+
+      if (hint.id == -1)
+        fprintf (stdout, _ ("[Hint] No valid card found.\n"));
+      else
+        {
+          fprintf (stdout, _ ("[Hint] %s: "), direction_to_string (player));
+          print_card (hint);
+          fprintf (stdout, "\n");
+        }
+    }
 
   return 0;
 }
@@ -280,7 +355,7 @@ cmd_undo (int argc, char **argv, game_t **game, config_info_t *config)
 
   if (*game == NULL)
     {
-      fprintf (stderr, "ERROR: no game in progress\n");
+      fprintf (stderr, _ ("ERROR: no game in progress\n"));
       return 0;
     }
 
@@ -288,13 +363,13 @@ cmd_undo (int argc, char **argv, game_t **game, config_info_t *config)
   direction_t cur = game_get_current_player (*game);
   if ((*game)->player_list[cur].is_ai)
     {
-      fprintf (stderr, "ERROR: only human players can undo\n");
+      fprintf (stderr, _ ("ERROR: only human players can undo\n"));
       return 0;
     }
 
   if (undo_num <= 0)
     {
-      fprintf (stderr, "ERROR: invalid number of undo\n");
+      fprintf (stderr, _ ("ERROR: invalid number of undo\n"));
       return 0;
     }
 
@@ -305,9 +380,9 @@ cmd_undo (int argc, char **argv, game_t **game, config_info_t *config)
     }
   for (int i = 0; i < undo_num; i++)
     {
-      if (!game_undo (game))
+      if (!game_undo (*game))
         {
-          fprintf (stderr, "ERROR: cannot undo further\n");
+          fprintf (stderr, _ ("ERROR: cannot undo further\n"));
           break;
         }
     }
@@ -324,7 +399,7 @@ cmd_redo (int argc, char **argv, game_t **game, config_info_t *config)
 
   if (*game == NULL)
     {
-      fprintf (stderr, "ERROR: no game in progress\n");
+      fprintf (stderr, _ ("ERROR: no game in progress\n"));
       return 0;
     }
 
@@ -332,13 +407,13 @@ cmd_redo (int argc, char **argv, game_t **game, config_info_t *config)
   direction_t cur = game_get_current_player (*game);
   if ((*game)->player_list[cur].is_ai)
     {
-      fprintf (stderr, "ERROR: only human players can redo\n");
+      fprintf (stderr, _ ("ERROR: only human players can redo\n"));
       return 0;
     }
 
   if (redo_num <= 0)
     {
-      fprintf (stderr, "ERROR: invalid number of redo\n");
+      fprintf (stderr, _ ("ERROR: invalid number of redo\n"));
       return 0;
     }
 
@@ -349,9 +424,9 @@ cmd_redo (int argc, char **argv, game_t **game, config_info_t *config)
     }
   for (int i = 0; i < redo_num; i++)
     {
-      if (!game_redo (game))
+      if (!game_redo (*game))
         {
-          fprintf (stderr, "ERROR: cannot redo further\n");
+          fprintf (stderr, _ ("ERROR: cannot redo further\n"));
           break;
         }
     }
@@ -378,24 +453,32 @@ show_hand (int argc, char **argv, game_t **game, config_info_t *config)
 
   if (config && config->open_game && config->settings.debug)
     {
-      fprintf (stdout, "--- OPEN GAME: Showing all hands ---\n");
+      fprintf (stdout, _ ("--- OPEN GAME: Showing all hands ---\n"));
       for (int i = 0; i < 4; i++)
         {
           direction_t d = (direction_t)i;
-          fprintf (stdout, "%s's hand:\n", direction_to_string (d));
+          fprintf (stdout, _ ("%s's hand:\n"), direction_to_string (d));
           print_hand (*game_get_hand (*game, d));
           fprintf (stdout, "\n");
         }
       if ((*game)->phase != PHASE_BIDDING)
-        printf ("trump is %s\n", color_to_string ((*game)->trump));
+        printf (_ ("trump is %s\n"), color_to_string ((*game)->trump));
     }
   else
     {
-      fprintf (stdout, "current player hand (%s):\n",
-               direction_to_string (game_get_current_player (*game)));
-      print_hand (*game_get_hand (*game, game_get_current_player (*game)));
+      direction_t player;
+      if (config->server_addr != NULL)
+        {
+          player = SOUTH;
+        }
+      else
+        {
+          player = game_get_current_player (*game);
+        }
+      fprintf (stdout, "your hand (%s):\n", direction_to_string (player));
+      print_hand (*game_get_hand (*game, player));
       if ((*game)->phase != PHASE_BIDDING)
-        printf ("trump is %s\n", color_to_string ((*game)->trump));
+        printf (_ ("trump is %s\n"), color_to_string ((*game)->trump));
     }
   return 0;
 }
@@ -413,7 +496,7 @@ show_score (int argc, char **argv, game_t **game, config_info_t *config)
            + game_get_tricks_won (*game, SOUTH);
   int ew
       = game_get_tricks_won (*game, EAST) + game_get_tricks_won (*game, WEST);
-  fprintf (stdout, "Tricks — NS: %d  EW: %d\n", ns, ew);
+  fprintf (stdout, _ ("Tricks \xe2\x80\x94 NS: %d  EW: %d\n"), ns, ew);
 
   if ((*game)->phase == PHASE_FINISHED)
     {
@@ -421,16 +504,16 @@ show_score (int argc, char **argv, game_t **game, config_info_t *config)
       const char *declarer_side
           = ((*game)->declarer == NORTH || (*game)->declarer == SOUTH) ? "NS"
                                                                        : "EW";
-      fprintf (stdout, "Contract: %d%s by %s\n", (*game)->contract_level,
+      fprintf (stdout, _ ("Contract: %d%s by %s\n"), (*game)->contract_level,
                color_to_string ((*game)->trump),
                direction_to_string ((*game)->declarer));
-      fprintf (stdout, "Tricks made: %d / needed: %d\n", s.tricks_made,
+      fprintf (stdout, _ ("Tricks made: %d / needed: %d\n"), s.tricks_made,
                s.tricks_needed);
       if (s.overtricks >= 0)
-        fprintf (stdout, "Overtricks: +%d\n", s.overtricks);
+        fprintf (stdout, _ ("Overtricks: +%d\n"), s.overtricks);
       else
-        fprintf (stdout, "Undertricks: %d\n", s.overtricks);
-      fprintf (stdout, "Score %s: %d\n", declarer_side, s.declarer_total);
+        fprintf (stdout, _ ("Undertricks: %d\n"), s.overtricks);
+      fprintf (stdout, _ ("Score %s: %d\n"), declarer_side, s.declarer_total);
     }
   return 0;
 }
@@ -446,7 +529,7 @@ show_history (int argc, char **argv, game_t **game, config_info_t *config)
 
   if (*game == NULL)
     {
-      fprintf (stderr, "ERROR: no game in progress\n");
+      fprintf (stderr, _ ("ERROR: no game in progress\n"));
       return 0;
     }
 
@@ -464,7 +547,7 @@ show_config (int argc, char **argv, game_t **game, config_info_t *config)
   if (config && config->settings.debug)
     fprintf (stdout, "[DEBUG] Executing show_config\n");
 
-  fprintf (stdout, "=== Session ===\n");
+  fprintf (stdout, _ ("=== Session ===\n"));
   fprintf (stdout, "verbose       = %s\n", config->verbose ? "true" : "false");
   fprintf (stdout, "debug         = %s\n",
            config->settings.debug ? "true" : "false");
@@ -476,7 +559,7 @@ show_config (int argc, char **argv, game_t **game, config_info_t *config)
 
   if (*game == NULL)
     {
-      fprintf (stdout, "(no active game)\n");
+      fprintf (stdout, _ ("(no active game)\n"));
       return 0;
     }
 
@@ -487,7 +570,7 @@ show_config (int argc, char **argv, game_t **game, config_info_t *config)
   else if (s->ai_mode == AI_PIMC)
     mode_str = "pimc";
 
-  fprintf (stdout, "\n=== Game settings ===\n");
+  fprintf (stdout, _ ("\n=== Game settings ===\n"));
   fprintf (stdout, "seed              = %u\n", s->random_seed);
   fprintf (stdout, "shuffle           = %s\n",
            s->shuffle_algo[0] ? s->shuffle_algo : "fisher-yates");
@@ -498,10 +581,9 @@ show_config (int argc, char **argv, game_t **game, config_info_t *config)
   fprintf (stdout, "ai-expecti-scoring= %s\n",
            s->ai_expecti_scoring[0] ? s->ai_expecti_scoring : "(default)");
 
-  fprintf (stdout, "\n=== AI players ===\n");
-  const char *dirs[4] = { "North", "East", "South", "West" };
+  fprintf (stdout, _ ("\n=== AI players ===\n"));
   for (int i = 0; i < 4; i++)
-    fprintf (stdout, "%-5s = %s\n", dirs[i],
+    fprintf (stdout, "%-5s = %s\n", direction_to_string ((direction_t)i),
              (*game)->player_list[i].is_ai ? "AI" : "human");
 
   return 0;
@@ -515,7 +597,7 @@ cmd_show (int argc, char **argv, game_t **game, config_info_t *config)
 
   if (argc != 2)
     {
-      fprintf (stderr, "Usage: show [hand|score|history|configuration]\n");
+      fprintf (stderr, _ ("Usage: show [hand|score|history|configuration]\n"));
       return 0;
     }
 
@@ -528,7 +610,7 @@ cmd_show (int argc, char **argv, game_t **game, config_info_t *config)
         }
     }
 
-  fprintf (stderr, "Error: '%s' is not a valid show option.\n", argv[1]);
+  fprintf (stderr, _ ("Error: '%s' is not a valid show option.\n"), argv[1]);
   return 0;
 }
 
@@ -537,14 +619,14 @@ cmd_set (int argc, char **argv, game_t **game, config_info_t *config)
 {
   if (argc != 2)
     {
-      fprintf (stderr, "Usage: set PARAM=VALUE\n");
+      fprintf (stderr, _ ("Usage: set PARAM=VALUE\n"));
       return 0;
     }
 
   char *tokens[2];
   if (tokenize (argv[1], tokens, "=", config) != 2)
     {
-      fprintf (stderr, "ERROR: set requires PARAM=VALUE format\n");
+      fprintf (stderr, _ ("ERROR: set requires PARAM=VALUE format\n"));
       return 0;
     }
 
@@ -658,7 +740,7 @@ cmd_set (int argc, char **argv, game_t **game, config_info_t *config)
       if (config->settings.debug)
         fprintf (stdout, "[DEBUG] Set command failed for input: %s\n",
                  argv[1]);
-      fprintf (stderr, "ERROR: Unknown parameter '%s'\n", key);
+      fprintf (stderr, _ ("ERROR: Unknown parameter '%s'\n"), key);
       return 0;
     }
 

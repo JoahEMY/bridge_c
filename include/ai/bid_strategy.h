@@ -86,14 +86,12 @@ bid_t bid_strategy_lowest_legal (const game_t *state);
  *
  * @param state   Game state (PHASE_BIDDING).
  * @param eval    Pre-computed hand evaluation for current player.
- * @param scores  Cumulative Chicago scores [0..3] (for sacrifice logic).
  * @return        Bid to submit.
  *
  * @see bid_eval_hand()
  * @see bid_strategy_find()
  */
-bid_t bid_strategy_opportunist (const game_t *state, const hand_eval_t *eval,
-                                const int scores[4]);
+bid_t bid_strategy_opportunist (const game_t *state, const hand_eval_t *eval);
 
 /* ------------------------------------------------------------------ */
 /*  Defensive strategy                                                  */
@@ -112,15 +110,12 @@ bid_t bid_strategy_opportunist (const game_t *state, const hand_eval_t *eval,
  *
  * @param state   Game state (PHASE_BIDDING).
  * @param eval    Pre-computed hand evaluation for current player.
- * @param scores  Cumulative Chicago scores [0..3] (unused, present for
- *                uniform interface).
  * @return        Bid to submit.
  *
  * @see bid_eval_hand()
  * @see bid_strategy_find()
  */
-bid_t bid_strategy_defensive (const game_t *state, const hand_eval_t *eval,
-                              const int scores[4]);
+bid_t bid_strategy_defensive (const game_t *state, const hand_eval_t *eval);
 
 /* ------------------------------------------------------------------ */
 /*  Strategist strategy                                                 */
@@ -141,15 +136,12 @@ bid_t bid_strategy_defensive (const game_t *state, const hand_eval_t *eval,
  *
  * @param state   Game state (PHASE_BIDDING).
  * @param eval    Pre-computed hand evaluation for current player.
- * @param scores  Cumulative Chicago scores [0..3] (used for sacrifice
- *                profitability calculation).
  * @return        Bid to submit.
  *
  * @see bid_eval_hand()
  * @see bid_eval_expected_score()
  * @see bid_strategy_find()
  */
-bid_t bid_strategy_strategist (const game_t *state, const hand_eval_t *eval,
-                               const int scores[4]);
+bid_t bid_strategy_strategist (const game_t *state, const hand_eval_t *eval);
 
 #endif /* BRIDGE_AI_BID_STRATEGY_H */

@@ -7,6 +7,7 @@
  * reads game_t directly.
  */
 
+#define _POSIX_C_SOURCE 200809L
 #include "ai/ai.h"
 #include "ai/ai_view.h"
 #include "ai/auction.h"
@@ -18,7 +19,7 @@
 #include "ai/search_config.h"
 #include "core/game.h"
 #include "core/type.h"
-#include "ui/utils/utils.h"
+#include "utils/utils.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
@@ -32,7 +33,7 @@
 /* ------------------------------------------------------------------ */
 
 static search_config_t
-build_config (const ai_view_t *view, const game_t *state, const int scores[4])
+build_config (const ai_view_t *view, const game_t *state)
 {
   search_config_t cfg;
 
@@ -40,7 +41,7 @@ build_config (const ai_view_t *view, const game_t *state, const int scores[4])
       = heuristic_from_string (state->settings.ai_expecti_scoring);
 
   if (type == AI_AUTO)
-    type = select_heuristic (view, scores);
+    type = select_heuristic (view);
 
   cfg.ai = &ai_table[type];
   cfg.max_depth = (state->settings.ai_expecti_depth > 0)
@@ -49,7 +50,7 @@ build_config (const ai_view_t *view, const game_t *state, const int scores[4])
   cfg.time_limit = (state->settings.ai_time > 0)
                        ? (double)state->settings.ai_time
                        : AI_DEFAULT_TIME;
-  cfg.start_time = clock ();
+  clock_gettime (CLOCK_MONOTONIC, &cfg.start_time);
   cfg.time_exceeded = false;
   cfg.debug = state->settings.debug;
 
@@ -66,7 +67,7 @@ build_config (const ai_view_t *view, const game_t *state, const int scores[4])
 /* ------------------------------------------------------------------ */
 
 card_t
-ai_select_card (const game_t *state, const int scores[4])
+ai_select_card (const game_t *state)
 {
   /* AI_RANDOM: no view needed */
   if (state->settings.ai_mode == AI_RANDOM)
@@ -116,7 +117,7 @@ ai_select_card (const game_t *state, const int scores[4])
                view.dummy_visible);
     }
 
-  search_config_t cfg = build_config (&view, state, scores);
+  search_config_t cfg = build_config (&view, state);
 
   switch (state->settings.ai_mode)
     {
@@ -141,7 +142,7 @@ ai_select_card (const game_t *state, const int scores[4])
 /* ------------------------------------------------------------------ */
 
 bid_t
-ai_select_bid (const game_t *state, const int scores[4])
+ai_select_bid (const game_t *state)
 {
-  return auction_select_bid (state, scores);
+  return auction_select_bid (state);
 }

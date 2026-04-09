@@ -8,7 +8,7 @@
 #include "ai/determinization.h"
 #include "ai/expectiminimax.h"
 #include "ai/search_config.h"
-#include "ui/utils/utils.h"
+#include "utils/utils.h"
 #include <float.h>
 #include <stdio.h>
 #include <string.h>
@@ -90,6 +90,11 @@ best_play_iterative (const ai_view_t *view, search_config_t *cfg)
         "[DEBUG]   %d legal moves found, starting iterative deepening...\n",
         n);
 
+  /* Determine if the root player is MAX (declarer/dummy) or MIN (defender) */
+  direction_t dummy_dir = get_partner (view->declarer);
+  bool is_max = (view->current_player == view->declarer
+                 || view->current_player == dummy_dir);
+
   card_t best_card = legal[0];
 
   for (int depth = 1; depth <= cfg->max_depth; depth++)
@@ -157,8 +162,12 @@ best_play_iterative (const ai_view_t *view, search_config_t *cfg)
         {
           int best = 0;
           for (int i = 1; i < n; i++)
-            if (totals[i] > totals[best])
-              best = i;
+            {
+              bool better = is_max ? (totals[i] > totals[best])
+                                   : (totals[i] < totals[best]);
+              if (better)
+                best = i;
+            }
           best_card = legal[best];
           printf ("[iterative] depth %d — best: %c%d\n", depth,
                   "CDHS"[best_card.color], best_card.value);

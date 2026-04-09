@@ -40,7 +40,8 @@ typedef enum direction
   NORTH,
   EAST,
   SOUTH,
-  WEST
+  WEST,
+  UNKNOWN_DIRECTION = -1
 } direction_t;
 
 /** @brief Card suits and contract trump colors. */
@@ -50,7 +51,8 @@ typedef enum color
   DIAMOND,
   HEART,
   SPADE,
-  NO_TRUMP /** Only used for bidding and trump, not for individual cards. */
+  NO_TRUMP, /** Only used for bidding and trump, not for individual cards. */
+  UNKNOWN_SUIT = -1
 } color_t;
 
 /**

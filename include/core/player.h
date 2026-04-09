@@ -19,6 +19,7 @@ typedef struct player
   direction_t placement; /** Position at the table (NORTH, etc.). */
   bool is_ai; /** True if the player is controlled by the computer (F10). */
   int tricks_won; /** Number of tricks won in current game. */
+  int client_fd;
 } player_t;
 
 // ============================================================================
