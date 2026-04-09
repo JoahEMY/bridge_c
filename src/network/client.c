@@ -72,7 +72,7 @@ handle_single_message (char *line, game_t *game, net_events_t *events,
   if (sscanf (line, "%31s", cmd) < 1)
     return;
 
-  if (config->debug)
+  if (config->settings.debug)
     {
       printf ("[DEBUG-CLI] Processing: %s\n", line);
     }
@@ -93,7 +93,7 @@ handle_single_message (char *line, game_t *game, net_events_t *events,
     {
       int player_idx, val, color;
       sscanf (line, "%*s %d %d %d", &player_idx, &val, &color);
-      if (config->debug)
+      if (config->settings.debug)
         {
           printf ("[DEBUG] Sending '%s' to server\n", line);
         }
@@ -278,7 +278,7 @@ handle_network_action (char *arg, game_t *game, config_info_t *config)
 int
 net_ping (int socket, config_info_t *config)
 {
-  if (config->debug)
+  if (config->settings.debug)
     printf ("[DEBUG] Sending PING to server (FD: %d)\n", socket);
 
   if (send (socket, "CLIENT: PING", 12, 0) == -1)
@@ -303,7 +303,7 @@ net_quit (int socket, config_info_t *config)
   if (n > 0)
     {
       buffer[n] = '\0';
-      if (config->debug)
+      if (config->settings.debug)
         printf ("[DEBUG] Server said: %s\n", buffer);
     }
 

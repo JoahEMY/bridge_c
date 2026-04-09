@@ -6,9 +6,10 @@
 #include "core/card.h"
 #include <string.h>
 
-// ============================================================================
-// Creation and conversion
-// ============================================================================
+/* ============================================================================
+ * Creation and conversion
+ * ============================================================================
+ */
 
 card_t
 card_create (color_t color, value_t value)
@@ -16,13 +17,14 @@ card_create (color_t color, value_t value)
   card_t card;
   card.color = color;
   card.value = value;
-  card.id = color * 13 + (value - 2); // Unique ID: 0-51
+  card.id = color * 13 + (value - 2); /* Unique ID: 0-51 */
   return card;
 }
 
-// ============================================================================
-// Comparison functions
-// ============================================================================
+/* ============================================================================
+ * Comparison functions
+ * ============================================================================
+ */
 
 bool
 card_is_equal (card_t card1, card_t card2)
@@ -39,29 +41,30 @@ card_value_superior (card_t card1, card_t card2)
 bool
 card_best (card_t card1, card_t card2, color_t trump)
 {
-  // Determine which card wins according to Bridge rules
-  // trump is the trump suit for this game
-  // Note: This function assumes card1 was played first
+  /* Determine which card wins according to Bridge rules.
+   * trump is the trump suit for this game.
+   * Note: This function assumes card1 was played first. */
 
-  // If card2 is trump and card1 is not → card2 wins
+  /* If card2 is trump and card1 is not → card2 wins */
   if (card2.color == trump && card1.color != trump)
-    return false; // card2 wins
+    return false; /* card2 wins */
 
-  // If card1 is trump and card2 is not → card1 wins
+  /* If card1 is trump and card2 is not → card1 wins */
   if (card1.color == trump && card2.color != trump)
-    return true; // card1 wins
+    return true; /* card1 wins */
 
-  // Both trump or both same color → higher value wins
+  /* Both trump or both same color → higher value wins */
   if (card1.color == card2.color)
     return card_value_superior (card1, card2);
 
-  // Different colors, neither trump → first card wins (card1)
+  /* Different colors, neither trump → first card wins (card1) */
   return true;
 }
 
-// ============================================================================
-// Bitboard functions
-// ============================================================================
+/* ============================================================================
+ * Bitboard functions
+ * ============================================================================
+ */
 
 suit_bitboard_t
 card_to_bit (value_t value)
@@ -111,4 +114,10 @@ hand_count (const hand_t *hand)
       total += __builtin_popcount (hand->suits[i]);
     }
   return total;
+}
+
+int
+hand_count_suit (const hand_t *hand, color_t suit)
+{
+  return __builtin_popcount (hand->suits[suit]);
 }

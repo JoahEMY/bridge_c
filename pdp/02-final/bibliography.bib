@@ -1,80 +1,188 @@
-@book{francis1994,
+%==============================================================================
+% BIBLIOGRAPHIE - Moteur de Bridge en C
+% Organisation : par thématique puis par ordre chronologique
+%==============================================================================
+
+@article{matsumoto1998,
+  author  = {Matsumoto, Makoto and Nishimura, Takuji},
+  title   = {Mersenne Twister: A 623-Dimensionally Equidistributed Uniform Pseudo-Random Number Generator},
+  journal = {ACM Transactions on Modeling and Computer Simulation},
+  volume  = {8},
+  number  = {1},
+  pages   = {3--30},
+  year    = {1998}
+}
+
+%------------------------------------------------------------------------------
+% 1. HISTOIRE ET RÈGLES DU BRIDGE
+%------------------------------------------------------------------------------
+
+@book{vanderbilt1928,
+  title     = {Contract Bridge: Bidding and the Club Convention},
+  author    = {Vanderbilt, Harold Stirling},
+  year      = {1928},
+  publisher = {Charles Scribner's Sons}
+}
+
+@book{francis2011,
   title     = {The Official Encyclopedia of Bridge},
-  author    = {Francis, Henry G. and Truscott, Alan F.},
-  year      = 1994,
-  edition   = {5th},
+  author    = {Manley, Brent and Horton, Mark and Greenberg-Yarbro, Tracey and Rigal, Barry},
+  year      = {2011},
   publisher = {American Contract Bridge League},
-  isbn      = {0-943855-48-9}
+  edition   = {7th}
 }
 
-@article{ginsberg1999,
-  title     = {GIB: Steps Toward an Expert-Level Bridge-Playing Program},
-  author    = {Ginsberg, Matthew L.},
-  journal   = {Proceedings IJCAI},
-  year      = 1999,
-  pages     = {584--589}
+@book{sef2018,
+  title     = {Le Système d'Enseignement Français},
+  author    = {{Fédération Française de Bridge}},
+  year      = {2018},
+  publisher = {Le Bridgeur},
+  address   = {Paris}
 }
 
-@book{knuth1997,
-  title     = {The Art of Computer Programming, Vol. 2: Seminumerical Algorithms},
-  author    = {Knuth, Donald E.},
-  year      = 1997,
-  edition   = {3rd},
-  publisher = {Addison-Wesley},
-  isbn      = {0-201-89684-2}
-}
-
-@inproceedings{hauk2004,
-  author    = {Hauk, Thomas and Buro, Michael and Schaeffer, Jonathan},
-  title     = {Rediscovering Alpha-Beta Search for Bridge},
-  booktitle = {Computers and Games (CG 2004)},
-  series    = {LNCS},
-  volume    = {3846},
-  pages     = {35--50},
-  year      = {2004},
-  publisher = {Springer}
-}
-
-@article{frank1998,
-  author    = {Frank, Ian and Basin, David},
-  title     = {Search in games with incomplete information: Bridge card play},
-  journal   = {Artificial Intelligence},
-  volume    = {100},
-  number    = {1-2},
-  pages     = {87--123},
-  year      = {1998},
-  publisher = {Elsevier}
-}
-
-@article{cazenave2019,
-  author    = {Cazenave, Tristan and Ventos, Véronique},
-  title     = {The $\alpha\mu$ Search Algorithm for the Game of Bridge},
-  journal   = {CoRR},
-  volume    = {abs/1911.07960},
-  year      = {2019},
-  url       = {http://arxiv.org/abs/1911.07960},
-  note      = {Algorithme de recherche heuristique pour jeux à information incomplète}
+@misc{wbf_history,
+  title        = {History of the World Bridge Federation},
+  author       = {{World Bridge Federation}},
+  howpublished = {\url{http://www.worldbridge.org/about-us/history/}},
+  note         = {Consulté en 2026}
 }
 
 @misc{bbo,
   title        = {Bridge Base Online},
-  author       = {{Bridge Base Inc.}},
-  year         = 2024,
+  author       = {{BBO}},
   howpublished = {\url{https://www.bridgebase.com}},
-  note         = {Consulté le 22 janvier 2026}
+  note         = {Consulté en 2026}
 }
 
-@misc{pavlicek,
-  author       = {Pavlicek, Richard},
-  title        = {Bridge Writing Style Guide},
-  howpublished = {\url{http://www.rpbridge.net/}},
+%------------------------------------------------------------------------------
+% 2. ALGORITHMIQUE CLASSIQUE (Recherche arborescente)
+%------------------------------------------------------------------------------
+
+@article{shannon1950,
+  title     = {Programming a computer for playing chess},
+  author    = {Shannon, Claude E},
+  journal   = {Philosophical magazine},
+  volume    = {41},
+  number    = {314},
+  pages     = {256--275},
+  year      = {1950},
+  publisher = {Taylor \& Francis}
+}
+
+@article{knuth1975,
+  title     = {An analysis of alpha-beta pruning},
+  author    = {Knuth, Donald E. and Moore, Ronald W.},
+  journal   = {Artificial Intelligence},
+  volume    = {6},
+  number    = {4},
+  pages     = {293--326},
+  year      = {1975},
+  publisher = {Elsevier}
+}
+
+%------------------------------------------------------------------------------
+% 3. IA APPLIQUÉE AU BRIDGE (ordre chronologique)
+%------------------------------------------------------------------------------
+
+@book{frank1998,
+  title     = {Search and Planning Under Incomplete Information: A Study Using Bridge Card Play},
+  author    = {Frank, Ian},
+  year      = {1998},
+  publisher = {Springer Science \& Business Media}
+}
+
+@article{smith1998,
+  title   = {Computer bridge: A big deal},
+  author  = {Smith, Stephen J. J. and Nau, Dana S. and Throop, Thomas A.},
+  journal = {AI Magazine},
+  volume  = {19},
+  number  = {3},
+  pages   = {65--76},
+  year    = {1998}
+}
+
+@inproceedings{ginsberg1999,
+  title     = {GIB: Steps toward an expert-level bridge-playing program},
+  author    = {Ginsberg, Matthew L.},
+  booktitle = {Proceedings of the Sixteenth International Joint Conference on Artificial Intelligence (IJCAI-99)},
+  pages     = {584--589},
+  year      = {1999}
+}
+
+@inproceedings{costel2005,
+  title     = {Wbridge5: A computer bridge program},
+  author    = {Costel, Yves},
+  booktitle = {Proceedings of the Computer Olympiad},
+  year      = {2005}
+}
+
+@misc{haglund2014,
+  title        = {Double Dummy Solver (DDS) -- A Fast Solver for Bridge Hands},
+  author       = {Haglund, Bo},
+  howpublished = {\url{https://github.com/dds-bridge/dds}},
+  year         = {2014},
+  note         = {Consulté en 2026}
+}
+
+@inproceedings{ventos2017,
+  title     = {A Boosting Approach to PIMC in Bridge},
+  author    = {Ventos, Vincent and Costel, Yves and Teytaud, Olivier and Ventos, S{\'e}bastien},
+  booktitle = {Computer Games Workshop at IJCAI},
+  year      = {2017}
+}
+
+@inproceedings{nukkai2022,
+  title     = {Nook: An AI System for Winning Contract Bridge},
+  author    = {Parmentier, Antoine and Ventos, V{\'e}ronique and Costel, Yves},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  volume    = {36},
+  pages     = {11872--11879},
+  year      = {2022}
+}
+
+%------------------------------------------------------------------------------
+% 4. IA GÉNÉRALE (MCTS, Apprentissage par renforcement)
+%------------------------------------------------------------------------------
+
+@article{cowling2012,
+  title     = {Information Set Monte Carlo Tree Search},
+  author    = {Cowling, Peter I. and Powley, Edward J. and Whitehouse, Daniel},
+  journal   = {IEEE Transactions on Computational Intelligence and AI in Games},
+  volume    = {4},
+  number    = {2},
+  pages     = {120--143},
+  year      = {2012},
+  publisher = {IEEE}
+}
+
+@article{silver2017,
+  title     = {Mastering the game of Go without human knowledge},
+  author    = {Silver, David and Schrittwieser, Julian and Simonyan, Karen and others},
+  journal   = {Nature},
+  volume    = {550},
+  number    = {7676},
+  pages     = {354--359},
+  year      = {2017},
+  publisher = {Nature Publishing Group}
+}
+
+@inproceedings{tian2020,
+  title     = {Joint Policy Search for Multi-agent Collaboration with Imperfect Information},
+  author    = {Tian, Yuandong and Gong, Qucheng and Jiang, Wenling and others},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {33},
+  pages     = {19931--19942},
+  year      = {2020}
+}
+
+%------------------------------------------------------------------------------
+% 5. OUTILS ET FRAMEWORKS
+%------------------------------------------------------------------------------
+
+@misc{googletest,
+  title        = {GoogleTest -- Google Testing and Mocking Framework},
+  author       = {{Google LLC}},
+  howpublished = {\url{https://github.com/google/googletest}},
   year         = {2024},
-  note         = {Ressource de référence pour la notation et le style du Bridge}
-}
-
-@misc{bridgespecs,
-  title  = {Cahier des Charges -- Projet Bridge},
-  author = {{Université de Bordeaux}},
-  year   = 2026,
-  note   = {Document de spécifications du projet PdP}
+  note         = {Consulté en 2026}
 }

@@ -29,7 +29,7 @@ shutdown_clients (client_t *clients, int size, config_info_t *config)
     {
       if (clients[i].ID != -1)
         {
-          if (config->debug)
+          if (config->settings.debug)
             printf ("[DEBUG] Closing connection for client ID %d (FD %d)\n",
                     clients[i].ID, clients[i].FD);
           shutdown (clients[i].FD, SHUT_RDWR);
@@ -103,7 +103,7 @@ setup_udp_broadcast (config_info_t *config)
 
   setsockopt (udp_s, SOL_SOCKET, SO_BROADCAST, &bcast, sizeof (bcast));
 
-  if (config->debug)
+  if (config->settings.debug)
     printf ("[DEBUG] UDP Broadcast socket initialized.\n");
 
   return udp_s;
@@ -113,7 +113,7 @@ setup_udp_broadcast (config_info_t *config)
 void
 table_broadcast (bridge_table_t *table, const char *msg, config_info_t *config)
 {
-  if (config && config->debug)
+  if (config && config->settings.debug)
     printf ("[DEBUG-SRV] Broadcasting: %s", msg);
 
   for (int i = 0; i < 4; i++)
@@ -210,7 +210,7 @@ net_send_hand (int client_fd, hand_t hand, config_info_t *config)
 
   strcat (buffer, "\n"); // Fin du message
   send (client_fd, buffer, strlen (buffer), 0);
-  if (config->debug)
+  if (config->settings.debug)
     {
       printf ("[DEBUG] Sending at player fd %d their hand : %s\n", client_fd,
               buffer);
@@ -246,7 +246,7 @@ process_bidding (bridge_table_t *table, int player_idx, char *cmd, int level,
   // 2. Broadcast de l'action légale AVANT le changement de phase
   table_broadcast (table, broadcast_msg, config);
 
-  if (config->debug)
+  if (config->settings.debug)
     {
       printf ("[DEBUG] Bid '%s'(%d) by %d\n", cmd, bid.type, player_idx);
     }
@@ -271,7 +271,7 @@ process_play (bridge_table_t *table, int player_idx, int value, int suit,
   // 2. Broadcast de la carte jouée
   table_broadcast (table, broadcast_msg, config);
 
-  if (config->debug)
+  if (config->settings.debug)
     {
       printf ("[DEBUG] Played %d of %d by %d\n", value, suit, player_idx);
     }
@@ -338,7 +338,7 @@ table_start_game (bridge_table_t *table, config_info_t *config)
 
   for (int i = 0; i < 4; i++)
     {
-      if (config->debug)
+      if (config->settings.debug)
         printf ("[SERVER] Hand sent to player %d (FD %d)\n", i,
                 table->player_fds[i]);
 
@@ -426,7 +426,7 @@ table_start_game (bridge_table_t *table, config_info_t *config)
 //   sendto (udp_s, udp_msg, strlen (udp_msg) + 1, 0,
 //           (struct sockaddr *)&broadcast_addr, sizeof (broadcast_addr));
 //
-//   if (config->debug)
+//   if (config->settings.debug)
 //     printf ("[DEBUG] UDP Discovery broadcast sent: %s\n", udp_msg);
 // }
 
@@ -539,7 +539,7 @@ net_server_start (config_info_t *config, char *server_name, game_t *game)
                           send (new_socket, welcome, strlen (welcome), 0);
                           table.game->player_list[i].client_fd = new_socket;
                           table.players_connected++;
-                          if (config->debug)
+                          if (config->settings.debug)
                             printf ("[DEBUG-SRV] Player seated at pos %d (FD: "
                                     "%d)\n",
                                     i, new_socket);
@@ -593,12 +593,12 @@ net_server_status (client_t *client, int FD, char port[6], int size,
   int nb_client = 0;
   for (int i = 0; i < size; i++)
     {
-      if (client[0].ID != -1)
+      if (client[i].ID != -1)
         nb_client++;
     }
-  sprintf (tempbuff, " nombre de client:%d ", nb_client);
+  sprintf (tempbuff, " client count:%d ", nb_client);
   strcat (buffer, tempbuff);
-  sprintf (tempbuff, "nombre de partie en cours: %d", nb_game);
+  sprintf (tempbuff, "games in progress: %d", nb_game);
   strcat (buffer, tempbuff);
   int ret;
   ret = send (FD, buffer, sizeof (buffer) + 1, 0);
