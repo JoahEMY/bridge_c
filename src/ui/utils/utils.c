@@ -1,5 +1,6 @@
 #include "ui/utils/utils.h"
 #include "ui/cli/command.h"
+#include "ui/utils/i18n.h"
 
 // ============================================================================
 // CLI
@@ -54,16 +55,16 @@ direction_to_string (direction_t direction)
   switch (direction)
     {
     case NORTH:
-      return "NORTH";
+      return _ ("NORTH");
 
     case EAST:
-      return "EAST";
+      return _ ("EAST");
 
     case SOUTH:
-      return "SOUTH";
+      return _ ("SOUTH");
 
     case WEST:
-      return "WEST";
+      return _ ("WEST");
 
     default:
       return "NAN";

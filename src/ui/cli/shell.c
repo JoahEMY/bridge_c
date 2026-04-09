@@ -4,6 +4,7 @@
 #include "core/save.h"
 #include "ui/cli/cli.h"
 #include "ui/cli/command.h"
+#include "ui/utils/i18n.h"
 #include "ui/utils/utils.h"
 
 #include <readline/history.h>
@@ -45,16 +46,16 @@ handle_ai_turns (game_t *g, config_info_t *config)
 
           /* Always show AI bids */
           if (bid.type == BID_PASS)
-            fprintf (stdout, "[AI] %s bids: PASS\n",
+            fprintf (stdout, _ ("[AI] %s bids: PASS\n"),
                      direction_to_string (ai_player));
           else if (bid.type == BID_DOUBLE)
-            fprintf (stdout, "[AI] %s bids: DOUBLE\n",
+            fprintf (stdout, _ ("[AI] %s bids: DOUBLE\n"),
                      direction_to_string (ai_player));
           else if (bid.type == BID_REDOUBLE)
-            fprintf (stdout, "[AI] %s bids: REDOUBLE\n",
+            fprintf (stdout, _ ("[AI] %s bids: REDOUBLE\n"),
                      direction_to_string (ai_player));
           else
-            fprintf (stdout, "[AI] %s bids: %d%s\n",
+            fprintf (stdout, _ ("[AI] %s bids: %d%s\n"),
                      direction_to_string (ai_player), bid.level,
                      color_to_string (bid.strain));
 
@@ -146,7 +147,7 @@ handle_ai_turns (game_t *g, config_info_t *config)
           else
             {
               /* Always show AI plays */
-              fprintf (stdout, "[AI] %s plays: %s%s\n",
+              fprintf (stdout, _ ("[AI] %s plays: %s%s\n"),
                        direction_to_string (ai_player),
                        value_to_string (card.value),
                        color_to_string (card.color));
@@ -182,7 +183,7 @@ handle_game_action (game_t *g, char *arg, config_info_t *config)
         {
           bid_t b = { game_get_current_player (g), BID_DOUBLE, 0, 0 };
           if (!game_add_bid (g, b))
-            return fprintf (stderr, "ERROR: invalid double\n"), 0;
+            return fprintf (stderr, _ ("ERROR: invalid double\n")), 0;
           return 1;
         }
 
@@ -190,7 +191,7 @@ handle_game_action (game_t *g, char *arg, config_info_t *config)
         {
           bid_t b = { game_get_current_player (g), BID_REDOUBLE, 0, 0 };
           if (!game_add_bid (g, b))
-            return fprintf (stderr, "ERROR: invalid redouble\n"), 0;
+            return fprintf (stderr, _ ("ERROR: invalid redouble\n")), 0;
           return 1;
         }
 
@@ -200,7 +201,7 @@ handle_game_action (game_t *g, char *arg, config_info_t *config)
 
           if (!game_add_bid (g, b))
             {
-              return fprintf (stderr, "ERROR: invalid bid command\n"), 0;
+              return fprintf (stderr, _ ("ERROR: invalid bid command\n")), 0;
             }
 
           if (lvl > g->contract_level
@@ -221,7 +222,7 @@ handle_game_action (game_t *g, char *arg, config_info_t *config)
             {
               return 1;
             }
-          fprintf (stderr, "ERROR: Invalid move\n");
+          fprintf (stderr, _ ("ERROR: Invalid move\n"));
         }
     }
   return -1; // No match found
@@ -285,8 +286,8 @@ execute_command (char *line, game_t **game, config_info_t *config)
 
   /* 3. If neither a command nor a valid card format was found */
   fprintf (stderr,
-           "ERROR: Unknown command '%s'. Type 'help' to see all supported "
-           "commands.\n",
+           _ ("ERROR: Unknown command '%s'. Type 'help' to see all supported "
+              "commands.\n"),
            argv[0]);
 
   return 0;
@@ -385,8 +386,8 @@ print_turn_context (const game_t *g, bool open_game)
     return;
 
   direction_t cur = game_get_current_player (g);
-  printf ("\n=== %s's turn [%s] ===\n", direction_to_string (cur),
-          g->phase == PHASE_BIDDING ? "Bidding" : "Play");
+  printf (_ ("\n=== %s's turn [%s] ===\n"), direction_to_string (cur),
+          g->phase == PHASE_BIDDING ? _ ("Bidding") : _ ("Play"));
 
   if (g->phase == PHASE_BIDDING)
     {
@@ -395,7 +396,7 @@ print_turn_context (const game_t *g, bool open_game)
       if (count > 0)
         {
           int start = (count > 8) ? count - 8 : 0;
-          printf ("Bids:");
+          printf (_ ("Bids:"));
           for (int i = start; i < count; i++)
             {
               bid_t b = bids[i];
@@ -414,11 +415,11 @@ print_turn_context (const game_t *g, bool open_game)
     }
   else
     {
-      printf ("Contract: %d%s by %s\n", g->contract_level,
+      printf (_ ("Contract: %d%s by %s\n"), g->contract_level,
               color_to_string (g->trump), direction_to_string (g->declarer));
       int ns = game_get_tricks_won (g, NORTH) + game_get_tricks_won (g, SOUTH);
       int ew = game_get_tricks_won (g, EAST) + game_get_tricks_won (g, WEST);
-      printf ("Tricks — NS: %d  EW: %d\n", ns, ew);
+      printf (_ ("Tricks \xe2\x80\x94 NS: %d  EW: %d\n"), ns, ew);
 
       const trick_t *t = game_get_current_trick (g);
 
@@ -430,7 +431,7 @@ print_turn_context (const game_t *g, bool open_game)
 
       if (cards_played > 0)
         {
-          printf ("Table:");
+          printf (_ ("Table:"));
           direction_t d = t->leader;
           for (int i = 0; i < 4; i++)
             {
@@ -458,7 +459,7 @@ print_turn_context (const game_t *g, bool open_game)
     }
   else
     {
-      printf ("Hand:\n");
+      printf (_ ("Hand:\n"));
       print_hand (*game_get_hand (g, cur));
     }
 }
@@ -469,8 +470,8 @@ launch_cli (config_info_t *config, game_t *game)
   if (config && config->verbose)
     fprintf (stdout, "[INFO] Entering CLI mode...\n");
 
-  printf ("--- Bridge CLI Mode ---\n");
-  printf ("Type 'help' for commands or 'exit' to quit.\n");
+  printf (_ ("--- Bridge CLI Mode ---\n"));
+  printf (_ ("Type 'help' for commands or 'exit' to quit.\n"));
 
   char *line;
   int stop = 0;
@@ -487,7 +488,8 @@ launch_cli (config_info_t *config, game_t *game)
       game = game_new ();
       if (game != NULL && !load_from_file (game, config->game_name))
         {
-          fprintf (stderr, "ERROR: Failed to load '%s'. Starting new game.\n",
+          fprintf (stderr,
+                   _ ("ERROR: Failed to load '%s'. Starting new game.\n"),
                    config->game_name);
           game_init (game);
           game_deal (game);
@@ -509,7 +511,7 @@ launch_cli (config_info_t *config, game_t *game)
             {
               was_finished = true;
               config->games_played++;
-              printf ("\n[INFO] Game is finished!\n");
+              printf (_ ("\n[INFO] Game is finished!\n"));
               score_result_t s = game_calculate_score (game);
               int ns = game_get_tricks_won (game, NORTH)
                        + game_get_tricks_won (game, SOUTH);
@@ -522,30 +524,32 @@ launch_cli (config_info_t *config, game_t *game)
                 game->ns_score += s.declarer_total;
               else
                 game->ew_score += s.declarer_total;
-              printf ("Contract: %d%s by %s — Tricks NS: %d  EW: %d\n",
+              printf (_ ("Contract: %d%s by %s \xe2\x80\x94 Tricks NS: %d  "
+                         "EW: %d\n"),
                       game->contract_level, color_to_string (game->trump),
                       direction_to_string (game->declarer), ns, ew);
-              printf ("Score %s: %d (total NS: %d  EW: %d)\n", declarer_side,
-                      s.declarer_total, game->ns_score, game->ew_score);
+              printf (_ ("Score %s: %d (total NS: %d  EW: %d)\n"),
+                      declarer_side, s.declarer_total, game->ns_score,
+                      game->ew_score);
 
               if (config->max_games > 0
                   && config->games_played >= config->max_games)
                 {
-                  printf ("\n=== Session over (%d games) ===\n",
+                  printf (_ ("\n=== Session over (%d games) ===\n"),
                           config->max_games);
                   if (game->ns_score > game->ew_score)
-                    printf ("Winner: NS  (%d vs %d)\n", game->ns_score,
+                    printf (_ ("Winner: NS  (%d vs %d)\n"), game->ns_score,
                             game->ew_score);
                   else if (game->ew_score > game->ns_score)
-                    printf ("Winner: EW  (%d vs %d)\n", game->ew_score,
+                    printf (_ ("Winner: EW  (%d vs %d)\n"), game->ew_score,
                             game->ns_score);
                   else
-                    printf ("Tie: NS %d  EW %d\n", game->ns_score,
+                    printf (_ ("Tie: NS %d  EW %d\n"), game->ns_score,
                             game->ew_score);
-                  printf ("Type 'new' to start a new session.\n");
+                  printf (_ ("Type 'new' to start a new session.\n"));
                 }
               else
-                printf ("Type 'new' to start another.\n");
+                printf (_ ("Type 'new' to start another.\n"));
             }
         }
       else
@@ -572,11 +576,12 @@ launch_cli (config_info_t *config, game_t *game)
 
               if (found)
                 {
-                  fprintf (stdout, "found in history: %s\n", found);
+                  fprintf (stdout, _ ("found in history: %s\n"), found);
                 }
               else
                 {
-                  fprintf (stdout, "no command in history starting with %s\n",
+                  fprintf (stdout,
+                           _ ("no command in history starting with %s\n"),
                            search);
                 }
             }

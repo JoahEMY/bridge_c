@@ -14,6 +14,7 @@ add_library(bridge_core STATIC
 add_library(bridge_ui_utils STATIC
     ui/utils/utils.c
     ui/utils/config.c
+    ui/utils/i18n.c
 )
 
 add_library(bridge_ui_cli STATIC
@@ -76,6 +77,7 @@ add_executable(bridge
     ui/cli/command.c
     ui/utils/config.c
     ui/utils/utils.c
+    ui/utils/i18n.c
     network/server.c
     network/client.c
 )
@@ -92,6 +94,46 @@ target_link_libraries(bridge PRIVATE
 )
 
 target_compile_definitions(bridge PRIVATE HAVE_READLINE)
+
+# --- F3: Internationalisation (i18n) ---
+# On Linux with glibc, gettext is part of libc — no extra linking needed.
+# find_package(Intl) handles other platforms (macOS, etc.) automatically.
+find_package(Intl)
+if(Intl_FOUND)
+    target_link_libraries(bridge PRIVATE Intl::Intl)
+    target_link_libraries(bridge_ui_utils PRIVATE Intl::Intl)
+endif()
+
+# Path where compiled .mo files will be placed at build time
+set(LOCALEDIR "${CMAKE_BINARY_DIR}/locale")
+target_compile_definitions(bridge PRIVATE LOCALEDIR="${LOCALEDIR}")
+
+# Compile .po → .mo for each supported language
+find_program(MSGFMT_EXECUTABLE msgfmt)
+if(MSGFMT_EXECUTABLE)
+    set(SUPPORTED_LOCALES fr)
+    foreach(LOCALE ${SUPPORTED_LOCALES})
+        set(PO_FILE  "${CMAKE_SOURCE_DIR}/locale/${LOCALE}/LC_MESSAGES/bridge.po")
+        set(MO_DIR   "${LOCALEDIR}/${LOCALE}/LC_MESSAGES")
+        set(MO_FILE  "${MO_DIR}/bridge.mo")
+
+        file(MAKE_DIRECTORY "${MO_DIR}")
+        add_custom_command(
+            OUTPUT  "${MO_FILE}"
+            COMMAND ${MSGFMT_EXECUTABLE} -o "${MO_FILE}" "${PO_FILE}"
+            DEPENDS "${PO_FILE}"
+            COMMENT "Compiling translation: ${LOCALE}"
+            VERBATIM
+        )
+        list(APPEND MO_FILES "${MO_FILE}")
+    endforeach()
+
+    add_custom_target(translations ALL DEPENDS ${MO_FILES})
+    add_dependencies(bridge translations)
+else()
+    message(WARNING "msgfmt not found — translations will not be compiled. "
+                    "Install gettext to enable i18n support.")
+endif()
 
 if(TENSORFLOW_LIB)
     target_link_libraries(bridge ${TENSORFLOW_LIB})
