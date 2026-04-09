@@ -129,6 +129,7 @@ parse_suit_str (const char *str, color_t *c)
       *c = NO_TRUMP;
       return true;
     }
+  fprintf (stderr, "[ERROR] unknown type parsed\n");
   return false;
 }
 
@@ -367,6 +368,7 @@ parse_suit_line (const char *line, color_t expected_color, int line_num,
 
   return true;
 }
+
 /**
  * @brief Write the 4 suit lines of a hand snapshot (hand_t) to a file.
  *
@@ -1529,16 +1531,19 @@ parse_internal_bid (const char *token, bid_t *b)
   if (strcmp (token, "P") == 0)
     {
       b->type = BID_PASS;
+      b->strain = UNKNOWN_SUIT;
       return true;
     }
   if (strcmp (token, "X") == 0)
     {
       b->type = BID_DOUBLE;
+      b->strain = UNKNOWN_SUIT;
       return true;
     }
   if (strcmp (token, "XX") == 0)
     {
       b->type = BID_REDOUBLE;
+      b->strain = UNKNOWN_SUIT;
       return true;
     }
 
@@ -1604,10 +1609,12 @@ save_play_history (game_t *state, const char *history_str)
         {
           /* Bid token */
           bid_t b;
+          b.bidder = state->current_player;
           if (parse_internal_bid (token, &b))
             {
               if (!game_add_bid (state, b))
                 {
+                  fprintf (stderr, "[ERROR] failed to bid from history\n");
                   ok = false;
                   break;
                 }

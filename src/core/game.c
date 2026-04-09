@@ -285,7 +285,7 @@ game_is_legal_move (const game_t *state, direction_t player, card_t card)
   // 1. Must be player's turn
   if (player != state->current_player)
     {
-      fprintf (stderr, "[ERROR] : not your turn\n");
+      fprintf (stderr, "[ERROR] : not your playing turn\n");
       return false;
     }
 
@@ -762,7 +762,9 @@ game_add_bid (game_t *state, bid_t bid)
 
   if (bid.bidder != state->current_player)
     {
-      fprintf (stderr, "[ERROR] : not your turn\n");
+      fprintf (stderr, "[ERROR] : not %s bidding turn, it is %s turn\n",
+               direction_to_string (bid.bidder),
+               direction_to_string (state->current_player));
       return false;
     }
   if (!bidding_is_valid (state->bids, state->bid_count, bid))
