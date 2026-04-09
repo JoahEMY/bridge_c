@@ -14,7 +14,7 @@ typedef struct card_data
 void
 update_game_display (GtkWidget *grid, game_t *game, config_info_t *config)
 {
-  if (config && config->debug)
+  if (config && config->settings.debug)
     g_print ("[DEBUG] update_game_display: Clearing and redrawing grid.\n");
 
   clear_container (grid);
@@ -62,7 +62,7 @@ on_card_pressed (GtkGestureClick *gesture, int n_press, double x, double y,
         }
       else
         {
-          if (data->config && data->config->debug)
+          if (data->config && data->config->settings.debug)
             g_print ("[DEBUG] Card played successfully. Emitting signal...\n");
 
           update_game_display (data->grid, data->game, data->config);
@@ -155,7 +155,7 @@ add_hand_to_grid (GtkWidget *grid, game_t *game, direction_t pos, int col,
   card_t *card_list = get_card_list_from_hand (*hand, config);
   int count = hand_count (hand);
 
-  if (config && config->debug)
+  if (config && config->settings.debug)
     g_print ("[DEBUG] Drawing hand for %s (%d cards)\n",
              direction_to_string (pos), count);
 

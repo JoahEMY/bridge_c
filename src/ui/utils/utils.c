@@ -1,5 +1,6 @@
 #include "ui/utils/utils.h"
 #include "ui/cli/command.h"
+#include "ui/utils/i18n.h"
 
 // ============================================================================
 // CLI
@@ -54,16 +55,16 @@ direction_to_string (direction_t direction)
   switch (direction)
     {
     case NORTH:
-      return "NORTH";
+      return _ ("NORTH");
 
     case EAST:
-      return "EAST";
+      return _ ("EAST");
 
     case SOUTH:
-      return "SOUTH";
+      return _ ("SOUTH");
 
     case WEST:
-      return "WEST";
+      return _ ("WEST");
 
     default:
       return "NAN";
@@ -169,7 +170,7 @@ parse_card (char *play, card_t *played_card, config_info_t *config)
   size_t len = strlen (play);
   if (len < 2 || len > 3)
     {
-      if (config && config->debug)
+      if (config && config->settings.debug)
         fprintf (stdout, "[DEBUG] parse_card: '%s' invalid length\n", play);
       return 0;
     }
@@ -215,7 +216,7 @@ parse_card (char *play, card_t *played_card, config_info_t *config)
   // Validation of the value (cards start at 2)
   if (val < 2 || val > 14)
     {
-      if (config && config->debug)
+      if (config && config->settings.debug)
         fprintf (stdout, "[DEBUG] parse_card: '%s' invalid value\n", play);
       return 0;
     }
@@ -251,7 +252,7 @@ parse_card (char *play, card_t *played_card, config_info_t *config)
     }
 
   /* 3. Debug Output */
-  if (config && config->debug)
+  if (config && config->settings.debug)
     {
       if (success)
         fprintf (stdout, "[DEBUG] parse_card: '%s' OK (V:%d, C:%d)\n", play,
@@ -272,7 +273,7 @@ parse_bid (char *str, int *level, color_t *strain, config_info_t *config)
 
   if (strlen (str) < 2)
     {
-      if (config && config->debug)
+      if (config && config->settings.debug)
         fprintf (stdout, "[DEBUG] parse_bid: '%s' too short\n", str);
       return 0;
     }
@@ -281,7 +282,7 @@ parse_bid (char *str, int *level, color_t *strain, config_info_t *config)
   int l = str[0] - '0';
   if (l < 1 || l > 7)
     {
-      if (config && config->debug)
+      if (config && config->settings.debug)
         fprintf (stdout, "[DEBUG] parse_bid: invalid level '%c'\n", str[0]);
       return 0;
     }
@@ -306,7 +307,7 @@ parse_bid (char *str, int *level, color_t *strain, config_info_t *config)
       success = 0;
     }
 
-  if (config && config->debug)
+  if (config && config->settings.debug)
     {
       if (success)
         fprintf (stdout, "[DEBUG] parse_bid: '%s' OK (Level %d, Strain %d)\n",
@@ -334,7 +335,7 @@ tokenize (char *line, char **argv, const char *separators,
     }
 
   // DEBUG: Show exactly what was received before strtok modifies it
-  if (config->debug)
+  if (config->settings.debug)
     {
       fprintf (stdout, "[DEBUG] Tokenize: Raw input '%s'\n", line);
     }
@@ -350,7 +351,7 @@ tokenize (char *line, char **argv, const char *separators,
   argv[argc] = NULL;
 
   // DEBUG: Show the resulting tokens
-  if (config->debug)
+  if (config->settings.debug)
     {
       fprintf (stdout, "[DEBUG] Tokenize: Found %d tokens:", argc);
       for (int i = 0; i < argc; i++)
@@ -371,11 +372,11 @@ card_t *
 get_card_list_from_hand (hand_t hand, config_info_t *config)
 {
   int num_card = hand_count (&hand);
-  if (config && config->debug)
+  if (config && config->settings.debug)
     printf ("[DEBUG] Extracting %d cards from hand to list\n", num_card);
 
   card_t *card_list = malloc (num_card * sizeof (card_t));
-  if (!card_list && config->debug)
+  if (!card_list && config->settings.debug)
     fprintf (stderr, "[ERROR] Malloc failed in get_card_list_from_hand\n");
   int index = 0;
 
@@ -432,7 +433,7 @@ create_card_from_png (const char *suit, const char *value,
   snprintf (path, sizeof (path), "../data/assets/img/card/%s/%s.png", suit,
             value);
 
-  if (config && config->debug)
+  if (config && config->settings.debug)
     printf ("[DEBUG] Full path: %s\n", path);
 
   GtkWidget *picture = gtk_picture_new_for_filename (path);
@@ -502,7 +503,7 @@ parse_join_address (const char *input, config_info_t *config)
       config->server_port = atoi (colon + 1);
     }
 
-  if (config->debug)
+  if (config->settings.debug)
     {
       printf ("[DEBUG] Parsing Join: Addr='%s', Port=%d\n",
               config->server_addr, config->server_port);

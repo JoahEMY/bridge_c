@@ -7,6 +7,9 @@ lib/
 *.a
 *.so
 *.out
+
+# --- Internationalisation (i18n) ---
+*.mo
 # /!\ mettre l'executable ici /!\
 
 # --- LaTeX ---

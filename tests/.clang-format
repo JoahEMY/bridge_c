@@ -1,0 +1,4 @@
+Language: Cpp
+BasedOnStyle: Google
+Standard: c++11
+IndentWidth: 4

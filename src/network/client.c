@@ -92,7 +92,7 @@ net_join_server (char *host_ip, uint16_t port, config_info_t *config)
             }
           buffer[n] = '\0';
 
-          if (config->debug)
+          if (config->settings.debug)
             printf ("[DEBUG] Raw received: %s\n", buffer);
 
           if (strstr (buffer, "SERVER: PONG"))
@@ -207,7 +207,7 @@ net_list_local_servers (config_info_t *config)
 int
 net_ping (int socket, config_info_t *config)
 {
-  if (config->debug)
+  if (config->settings.debug)
     printf ("[DEBUG] Sending PING to server (FD: %d)\n", socket);
 
   if (send (socket, "CLIENT: PING", 12, 0) == -1)
@@ -232,7 +232,7 @@ net_quit (int socket, config_info_t *config)
   if (n > 0)
     {
       buffer[n] = '\0';
-      if (config->debug)
+      if (config->settings.debug)
         printf ("[DEBUG] Server said: %s\n", buffer);
     }
 
