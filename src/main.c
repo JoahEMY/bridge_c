@@ -127,6 +127,7 @@ main (int argc, char *argv[])
             }
           free (config.ai_player);
           config.ai_player = g_strdup (optarg);
+          config.local_ai_mode = true;
           if (!config.ai_player)
             {
               fprintf (stderr, _ ("Error: Memory allocation failed\n"));

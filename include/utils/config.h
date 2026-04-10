@@ -21,6 +21,7 @@ typedef struct config_info
   int max_games;
   int games_played; /**< Games completed in the current session. */
   char *ai_player;
+  bool local_ai_mode; /**< if the client is launched as an AI */
   int turns_limit;
   bool gui;
   int server_port;
