@@ -6,27 +6,27 @@ on_network_message (GIOChannel *source, GIOCondition condition,
 {
   activate_data_t *data = (activate_data_t *)user_data;
 
-  // Si le serveur a planté ou coupé la connexion
+  // If the server crashed or closed the connection
   if (condition & (G_IO_HUP | G_IO_ERR))
     {
-      printf ("[NETWORK] Le serveur a fermé la connexion.\n");
-      return G_SOURCE_REMOVE; // Arrête d'écouter
+      printf ("[NETWORK] The server closed the connection.\n");
+      return G_SOURCE_REMOVE; // Stop listening
     }
 
   char buffer[1024];
   gsize bytes_read;
   GError *error = NULL;
 
-  // On lit le message
+  // Read the message
   GIOStatus status = g_io_channel_read_chars (
       source, buffer, sizeof (buffer) - 1, &bytes_read, &error);
 
   if (status == G_IO_STATUS_NORMAL)
     {
-      buffer[bytes_read] = '\0'; // On termine bien la chaîne
-      printf ("[NETWORK REÇU] : %s\n", buffer);
+      buffer[bytes_read] = '\0'; // Properly terminate the string
+      printf ("[NETWORK RECEIVED]: %s\n", buffer);
 
-      // --- LE PARSEUR ---
+      // --- THE PARSER ---
       char command[32];
       sscanf (buffer, "%s", command);
 
@@ -36,27 +36,27 @@ on_network_message (GIOChannel *source, GIOCondition condition,
           sscanf (buffer, "PLAY %d %d", &val, &color);
           card_t card = { .value = val, .color = color };
 
-          // On met à jour le jeu local (sans se soucier de vérifier si c'est
-          // légal, le serveur a déjà vérifié !) Note: il faudra récupérer la
-          // direction du joueur qui a joué depuis le buffer aussi
+          // Update the local game (no need to check if it's
+          // legal, the server already verified it!) Note: we'll need to get
+          // the direction of the player who played from the buffer as well
           game_play_card (data->game, data->game->current_player, card);
 
-          // ON DÉCLENCHE L'AFFICHAGE !
+          // TRIGGER THE DISPLAY UPDATE!
           g_signal_emit_by_name (data->app, SIGNAL_CARD_PLAYED);
         }
       else if (strcmp (command, "BID") == 0)
         {
-          // Même logique pour les enchères
+          // Same logic for bids
           // ...
           g_signal_emit_by_name (data->app, "bid-made");
         }
     }
   else if (status == G_IO_STATUS_EOF)
     {
-      printf ("[NETWORK] Déconnecté par le serveur.\n");
+      printf ("[NETWORK] Disconnected by the server.\n");
       return G_SOURCE_REMOVE;
     }
 
-  // On retourne CONTINUE pour que GTK continue d'écouter ce canal
+  // Return CONTINUE so GTK keeps listening to this channel
   return G_SOURCE_CONTINUE;
 }

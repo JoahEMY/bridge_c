@@ -11,16 +11,16 @@ typedef struct bid_data
 void
 update_bidding_table (GtkWidget *box, game_t *game, config_info_t *config)
 {
-  // Le 'box' passé ici est le 'normal_bid_box'.
-  // Le conteneur complet (avec le label "Bidding Table") est son parent.
+  // The 'box' passed here is the 'normal_bid_box'.
+  // The full container (with the "Bidding Table" label) is its parent.
   GtkWidget *bidding_table_root = gtk_widget_get_parent (box);
 
   if (game->phase == PHASE_BIDDING)
     {
-      // 1. On s'assure que la table est visible
+      // 1. Make sure the table is visible
       gtk_widget_set_visible (bidding_table_root, TRUE);
 
-      // 2. On rafraîchit le contenu
+      // 2. Refresh the content
       clear_container (box);
       set_bidding_box (game, box, config);
       create_special_bids_row (game, box, config);
@@ -30,7 +30,7 @@ update_bidding_table (GtkWidget *box, game_t *game, config_info_t *config)
     }
   else
     {
-      // 3. On cache simplement la table au lieu de la détruire
+      // 3. Simply hide the table instead of destroying it
       gtk_widget_set_visible (bidding_table_root, FALSE);
       g_signal_emit_by_name (g_application_get_default (), SIGNAL_CARD_PLAYED);
       if (config && config->verbose)
@@ -45,9 +45,9 @@ on_bid_made_signal (gpointer user_data)
 
   if (data->config && data->config->verbose)
     g_print (
-        "[INFO] Signal 'bid-made' reçu. Refresh de la table d'enchères.\n");
+        "[INFO] 'bid-made' signal received. Refreshing the bidding table.\n");
 
-  // On appelle ta fonction existante
+  // Call the existing function
   update_bidding_table (data->box, data->game, data->config);
 }
 
@@ -139,13 +139,13 @@ create_bidding_row (game_t *game, int row, GtkWidget *box,
 void
 create_special_bids_row (game_t *game, GtkWidget *box, config_info_t *config)
 {
-  // Une boîte horizontale avec un bel espacement
+  // A horizontal box with nice spacing
   GtkWidget *row_box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 15);
   gtk_widget_set_halign (row_box, GTK_ALIGN_CENTER);
   gtk_widget_add_css_class (row_box, "special-bids-row");
   gtk_widget_set_margin_top (row_box, 10);
 
-  // Liste des boutons spéciaux
+  // List of special buttons
   const char *labels[] = { "PASS", "DOUBLE", "REDOUBLE" };
   bid_type_t types[] = { BID_PASS, BID_DOUBLE, BID_REDOUBLE };
   const char *classes[]
@@ -154,11 +154,11 @@ create_special_bids_row (game_t *game, GtkWidget *box, config_info_t *config)
   for (int i = 0; i < 3; i++)
     {
       GtkWidget *btn = gtk_button_new_with_label (labels[i]);
-      gtk_widget_add_css_class (btn, "bid-button"); // Base glossy
+      gtk_widget_add_css_class (btn, "bid-button"); // Glossy base
       gtk_box_append (GTK_BOX (row_box), btn);
 
-      // Ici, il faudra ajouter une logique pour désactiver Double/Redouble
-      // si les conditions de jeu ne sont pas remplies.
+      // Here, logic should be added to disable Double/Redouble
+      // if the game conditions are not met.
 
       bid_data_t *bid_data = g_new0 (bid_data_t, 1);
       bid_data->game = game;
@@ -166,7 +166,7 @@ create_special_bids_row (game_t *game, GtkWidget *box, config_info_t *config)
       bid_t bid = { game->current_player, types[i], 0, 0 };
       bid_data->bid = bid;
       bid_data->config = config;
-      // level et suit ne servent pas pour un PASS
+      // level and suit are not used for a PASS
       if (!bidding_is_valid (game->bids, game->bid_count, bid))
         {
           if (config && config->settings.debug)
@@ -178,7 +178,7 @@ create_special_bids_row (game_t *game, GtkWidget *box, config_info_t *config)
       else
         {
           gtk_widget_add_css_class (btn, "valid-bid-button");
-          gtk_widget_add_css_class (btn, classes[i]); // Couleur spécifique
+          gtk_widget_add_css_class (btn, classes[i]); // Specific color
         }
 
       GtkGesture *gesture = gtk_gesture_click_new ();
@@ -220,17 +220,17 @@ create_bidding_table (game_t *game, config_info_t *config)
   GtkWidget *normal_bid_box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_box_append (GTK_BOX (bidding_table), normal_bid_box);
 
-  // Préparation pour le signal
+  // Preparation for the signal
   bid_data_t *signal_data = g_new0 (bid_data_t, 1);
   signal_data->game = game;
   signal_data->config = config;
   signal_data->box = normal_bid_box;
 
-  // On attache les données au widget pour qu'elles soient libérées avec lui
+  // Attach data to the widget so it gets freed with it
   g_object_set_data_full (G_OBJECT (normal_bid_box), "signal-bid-data",
                           signal_data, g_free);
 
-  // On connecte le signal global de l'application
+  // Connect the global application signal
   g_signal_connect_swapped (g_application_get_default (), "bid-made",
                             G_CALLBACK (on_bid_made_signal), signal_data);
 
