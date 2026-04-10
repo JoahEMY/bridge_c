@@ -7,6 +7,7 @@
 #include "ui/cli/cli.h"
 #include "utils/i18n.h"
 #include "utils/utils.h"
+#include <sys/socket.h>
 
 #include <readline/history.h>
 #include <readline/readline.h>
@@ -38,6 +39,7 @@ command_t command_table[] = {
   { "set", cmd_set,
     N_ ("set PARAM=VALUE: Changes the current configuration, for example: "
         "'set debug = true'.") },
+  { "ping", cmd_ping, N_ ("ping: Check connexion with the server.") },
   { NULL, NULL, NULL } // End marker
 };
 
@@ -746,5 +748,28 @@ cmd_set (int argc, char **argv, game_t **game, config_info_t *config)
 
   if (config->verbose)
     fprintf (stdout, "[INFO] %s = %s\n", key, val);
+  return 0;
+}
+
+int
+cmd_ping (int argc, char **argv, game_t **game, config_info_t *config)
+{
+  (void)argc;
+  (void)argv;
+  (void)game;
+  if (config->server_fd == -1)
+    {
+      printf ("Erreur : Vous n'êtes pas connecté à un serveur.\n");
+      return 0;
+    }
+
+  if (send (config->server_fd, "PING\n", 5, 0) < 0)
+    {
+      perror ("[ERROR] Échec de l'envoi du PING");
+    }
+  else
+    {
+      printf ("[CLI] PING envoyé au serveur...\n");
+    }
   return 0;
 }

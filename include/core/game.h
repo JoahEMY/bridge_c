@@ -6,10 +6,10 @@
 
 #ifndef GAME_H
 #define GAME_H
-
 #include "card.h"
 #include "player.h"
 #include "type.h"
+#include <sys/time.h>
 
 /* Forward declaration for the recursive history pointer */
 typedef struct game game_t;
@@ -87,6 +87,7 @@ struct game
   void *phase_change_data;       /**< Data for the phase callback function */
   vulnerability_t vulnerability; /**< Vulnerability state (F24). */
   settings_t settings;           /**< Global engine settings (F23). */
+  struct timeval last_ping_time;
 
   /* --- Auction (Bidding) --- */
   bid_t bids[BRIDGE_MAX_BIDS]; /**< All bids made during auction (F37). */

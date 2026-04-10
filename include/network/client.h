@@ -52,7 +52,7 @@ int net_quit (int socket, config_info_t *config);
  * @param socket socket to send a message
  * @return a control integer for error,
  */
-int net_ping (int socket, config_info_t *config);
+int net_ping (int socket, game_t *game, config_info_t *config);
 
 // F39
 /**

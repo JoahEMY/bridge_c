@@ -23,7 +23,7 @@ void
 shutdown_clients (client_t *clients, int size, config_info_t *config)
 {
   if (config->verbose)
-    printf ("[INFO] Shutting down all connected clients...\n");
+    printf ("[INFO-SRV] Shutting down all connected clients...\n");
 
   for (int i = 0; i < size; i++)
     {
@@ -52,7 +52,7 @@ register_new_client (client_t *clients, struct sockaddr_in *addr, int fd,
           clients[i].FD = fd;
           clients[i].status = 0;
           if (config->verbose)
-            printf ("[INFO] New client registered in slot %d (FD %d)\n", i,
+            printf ("[INFO-SRV] New client registered in slot %d (FD %d)\n", i,
                     fd);
           break;
         }
@@ -88,7 +88,8 @@ setup_tcp_server (config_info_t *config)
     return -1;
 
   if (config->verbose)
-    printf ("[INFO] TCP Server listening on port %d\n", config->server_port);
+    printf ("[INFO-SRV] TCP Server listening on port %d\n",
+            config->server_port);
 
   return tcp_s;
 }
@@ -567,14 +568,33 @@ net_server_start (config_info_t *config, char *server_name, game_t *game)
           if (sd > 0 && FD_ISSET (sd, &readfds))
             {
               char buffer[1024] = { 0 };
-              int n = recv (sd, buffer, sizeof (buffer) - 1, 0);
-              if (n <= 0)
+              int ret = recv (sd, buffer, sizeof (buffer) - 1, 0);
+              if (ret <= 0)
                 {
                   table_handle_disconnect (&table, i, config);
                 }
               else
                 {
-                  server_handle_player_action (&table, i, buffer, config);
+                  buffer[ret] = '\0';
+                  if (strcmp (buffer, "CLIENT: PING") == 0)
+                    {
+                      printf ("%s \n", buffer);
+                      send (game->player_list[i].client_fd, "SERVEUR: PONG ",
+                            14, 0);
+                      printf ("SERVEUR: PONG \n");
+                    }
+                  if (strcmp (buffer, "CLIENT: QUIT") == 0)
+                    {
+                      buffer[ret] = '\0';
+                      printf ("%s \n", buffer);
+                      send (game->player_list[i].client_fd, "SERVEUR: BYE", 12,
+                            0);
+                      printf ("SERVER: BYE \n");
+                    }
+                  else
+                    {
+                      server_handle_player_action (&table, i, buffer, config);
+                    }
                 }
             }
         }
