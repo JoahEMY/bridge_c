@@ -9,7 +9,7 @@ on_network_message (GIOChannel *source, GIOCondition condition,
   // If the server crashed or closed the connection
   if (condition & (G_IO_HUP | G_IO_ERR))
     {
-      printf ("[NETWORK] Le serveur a fermé la connexion.\n");
+      printf ("[NETWORK] Server closed the connection.\n");
       return G_SOURCE_REMOVE; // Stop listening
     }
 
@@ -53,7 +53,7 @@ on_network_message (GIOChannel *source, GIOCondition condition,
     }
   else if (status == G_IO_STATUS_EOF)
     {
-      printf ("[NETWORK] Déconnecté par le serveur.\n");
+      printf ("[NETWORK] Disconnected by server.\n");
       return G_SOURCE_REMOVE;
     }
 

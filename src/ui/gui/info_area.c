@@ -173,8 +173,8 @@ set_info_panel (GtkWidget *layout, game_t *game, config_info_t *config)
   gtk_widget_add_css_class (sidebar, "sidebar-style");
   gtk_box_append (GTK_BOX (layout), sidebar);
 
-  // Exemple : Ajouter un titre dans la sidebar
-  GtkWidget *label = gtk_label_new ("Enchères / Scores");
+  // Add a title to the sidebar
+  GtkWidget *label = gtk_label_new ("Bids / Scores");
   gtk_widget_set_margin_top (label, 20);
   gtk_box_append (GTK_BOX (sidebar), label);
 

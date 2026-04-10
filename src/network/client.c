@@ -61,8 +61,8 @@ net_join_server (char *host_ip, uint16_t port, net_events_t *events,
 }
 
 /**
- * @brief Traite un message unique reçu du serveur.
- * Cette fonction aide à garder net_process_incoming propre.
+ * @brief Processes a single message received from the server.
+ * This function helps keep net_process_incoming clean.
  */
 static void
 handle_single_message (char *line, game_t *game, net_events_t *events,

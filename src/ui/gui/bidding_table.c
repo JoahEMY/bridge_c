@@ -45,7 +45,7 @@ on_bid_made_signal (gpointer user_data)
 
   if (data->config && data->config->verbose)
     g_print (
-        "[INFO] Signal 'bid-made' reçu. Refresh de la table d'enchères.\n");
+        "[INFO] Signal 'bid-made' received. Refreshing the bidding table.\n");
 
   // On appelle ta fonction existante
   update_bidding_table (data->box, data->game, data->config);
