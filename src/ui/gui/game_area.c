@@ -31,7 +31,8 @@ on_card_played_signal (gpointer user_data)
   card_data_t *data = (card_data_t *)user_data;
 
   if (data->config && data->config->verbose)
-    g_print ("[INFO] Signal 'card-played' reçu. Refresh du plateau de jeu.\n");
+    g_print (
+        "[INFO] Signal 'card-played' received. Refreshing the game board.\n");
 
   update_game_display (data->grid, data->game, data->config);
 }

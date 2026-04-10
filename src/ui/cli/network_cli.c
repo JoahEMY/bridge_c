@@ -10,8 +10,8 @@
 void
 cli_on_connected (int fd)
 {
-  printf ("\n[CLI] Connecté avec succès au serveur ! (Socket: %d)\n", fd);
-  printf ("[CLI] En attente que la table soit complète...\n");
+  printf ("\n[CLI] Successfully connected to server! (Socket: %d)\n", fd);
+  printf ("[CLI] Waiting for the table to be full...\n");
 }
 
 void
