@@ -37,7 +37,7 @@ net_join_server (char *host_ip, uint16_t port, net_events_t *events,
   struct sockaddr_in server_addr;
 
   if (config->verbose)
-    printf ("[INFO] Connecting to server at %s:%d...\n", host_ip, port);
+    printf ("[INFO-CLIENT] Connecting to server at %s:%d...\n", host_ip, port);
 
   fd = socket (AF_INET, SOCK_STREAM, 0);
   if (fd == -1)
@@ -143,7 +143,7 @@ handle_single_message (char *line, game_t *game, net_events_t *events,
 
       char *ptr = line;
       for (int i = 0; i < 2; i++)
-        ptr = strchr (ptr, ' ') + 1; // Saute "UPDATE_DUMMY" et l'index
+        ptr = strchr (ptr, ' ') + 1;
 
       if (config->settings.debug)
         {
@@ -174,6 +174,26 @@ handle_single_message (char *line, game_t *game, net_events_t *events,
       game->player_list[game->me_absolute].hand = h;
       if (events->on_hand_received)
         events->on_hand_received (h, game);
+    }
+  else if (strcmp (cmd, "SERVEUR:") == 0)
+    {
+      if (strstr (line, "PONG") != NULL)
+        {
+          long time_ping;
+          struct timeval end;
+          char buffer[128];
+
+          gettimeofday (&end, NULL);
+
+          time_ping = (end.tv_sec - game->last_ping_time.tv_sec) * 1000000L
+                      + (end.tv_usec - game->last_ping_time.tv_usec);
+
+          snprintf (buffer, sizeof (buffer), "[PING] Latence : %ld us",
+                    time_ping);
+
+          if (events->on_message)
+            events->on_message (buffer);
+        }
     }
 }
 
@@ -206,7 +226,8 @@ net_list_local_servers (config_info_t *config)
   char buffer[1024];
 
   if (config->verbose)
-    printf ("[INFO] Listening for local server broadcasts on port 12346...\n");
+    printf ("[INFO-CLIENT] Listening for local server broadcasts on port "
+            "12346...\n");
 
   udp_fd = socket (AF_INET, SOCK_DGRAM, 0);
   int reuse = 1;
@@ -330,6 +351,16 @@ handle_network_action (char *arg, game_t *game, config_info_t *config)
   color_t suit;
   card_t card;
 
+  if (!strcmp (arg, "exit"))
+    {
+      return net_quit (game->player_list[game->me_absolute].client_fd, config);
+    }
+  else if (!strcmp (arg, "ping"))
+    {
+      return net_ping (game->player_list[game->me_absolute].client_fd, game,
+                       config);
+    }
+
   if (game->phase == PHASE_BIDDING)
     {
 
@@ -361,12 +392,15 @@ handle_network_action (char *arg, game_t *game, config_info_t *config)
 }
 
 int
-net_ping (int socket, config_info_t *config)
+net_ping (int socket, game_t *game, config_info_t *config)
 {
   if (config->settings.debug)
     printf ("[DEBUG] Sending PING to server (FD: %d)\n", socket);
 
-  if (send (socket, "CLIENT: PING", 12, 0) == -1)
+  // ON ENREGISTRE L'HEURE ICI
+  gettimeofday (&game->last_ping_time, NULL);
+
+  if (send (socket, "CLIENT: PING\n", 13, 0) == -1) // Ajout du \n par sécurité
     return -1;
   return 0;
 }
@@ -375,9 +409,9 @@ int
 net_quit (int socket, config_info_t *config)
 {
   if (config->verbose)
-    printf ("[INFO] Sending QUIT to server...\n");
+    printf ("[INFO-CLIENT] Sending QUIT to server...\n");
 
-  send (socket, "CLIENT: QUIT", 12, 0);
+  send (socket, "QUIT", 12, 0);
 
   // Graceful wait for "BYE" or timeout
   struct timeval tv = { 2, 0 };
@@ -403,7 +437,7 @@ net_ask_new_game_with (int IDs[4], int socket, config_info_t *config)
   sprintf (msg, "new %d %d %d %d", IDs[0], IDs[1], IDs[2], IDs[3]);
 
   if (config->verbose)
-    printf ("[INFO] Requesting new game: %s\n", msg);
+    printf ("[INFO-CLIENT] Requesting new game: %s\n", msg);
 
   if (send (socket, msg, strlen (msg), 0) == -1)
     return -1;
@@ -417,7 +451,7 @@ net_play_card (int socket_fd, card_t card, config_info_t *config)
   snprintf (buffer, sizeof (buffer), "PLAY %d %d\n", card.value, card.color);
 
   if (config->verbose)
-    printf ("[INFO] Playing card: %d of %s\n", card.value,
+    printf ("[INFO-CLIENT] Playing card: %d of %s\n", card.value,
             color_to_string (card.color));
 
   if (send (socket_fd, buffer, strlen (buffer), 0) < 0)
@@ -447,7 +481,7 @@ net_send_bid (int socket_fd, bid_t bid, config_info_t *config)
     snprintf (buffer, sizeof (buffer), "BID_REDOUBLE\n");
 
   if (config->verbose)
-    printf ("[INFO] Sending bid: %s", buffer);
+    printf ("[INFO-CLIENT] Sending bid: %s", buffer);
 
   if (send (socket_fd, buffer, strlen (buffer), 0) < 0)
     {

@@ -108,4 +108,5 @@ int cmd_play (int argc, char *argv[], game_t **game, config_info_t *config);
 int cmd_hand (int argc, char *argv[], game_t **game, config_info_t *config);
 int cmd_bid (int argc, char *argv[], game_t **game, config_info_t *config);
 
+int cmd_ping (int argc, char **argv, game_t **game, config_info_t *config);
 #endif // CLI_COMMAND_H
