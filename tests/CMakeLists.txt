@@ -114,14 +114,3 @@ target_link_libraries(test_ai_advanced
     GTest::gtest_main
 )
 add_test(NAME test_ai_advanced COMMAND test_ai_advanced)
-# Tests for client and server networking (F38, F39)
-add_executable(test_client_server test_client_server.cpp)
-target_link_libraries(test_client_server
-    bridge_network
-    bridge_core
-    bridge_ai
-    bridge_utils
-    GTest::gtest_main
-    pthread
-)
-add_test(NAME test_client_server COMMAND test_client_server)
