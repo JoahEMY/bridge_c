@@ -144,5 +144,16 @@ sample_world (const ai_view_t *view)
         }
     }
 
+  /* Safety net: if cards_left was inconsistent with n_pool, some cards
+   * may remain unassigned in the pool. Distribute them to the last hidden
+   * player to guarantee every card lands in a hand and sim_is_finished()
+   * can eventually return true. Without this, the search loops forever on
+   * a card that belongs to no one. */
+  if (n_hidden > 0)
+    {
+      while (pool_idx < n_pool)
+        hand_add_card (&node.hands[hidden[n_hidden - 1]], pool[pool_idx++]);
+    }
+
   return node;
 }

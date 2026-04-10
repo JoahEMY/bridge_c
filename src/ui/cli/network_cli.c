@@ -21,7 +21,7 @@ cli_on_hand_received (hand_t hand, game_t *game)
   printf ("         YOUR HAND\n");
   printf ("==============================\n");
   // Direct use of the utility function!
-  game->player_list[SOUTH].hand = hand;
+  game->player_list[game->me_absolute].hand = hand;
   print_hand (hand);
 
   printf ("==============================\n\n");
@@ -45,7 +45,7 @@ cli_on_card_played (direction_t player, card_t card, game_t *game)
 {
   direction_t relative_player
       = get_relative_position (player, game->me_absolute);
-  if (relative_player != SOUTH && player != game->dummy)
+  if (player != game->me_absolute && player != game->dummy)
     {
       player_add_card (&game->player_list[player], card);
     }

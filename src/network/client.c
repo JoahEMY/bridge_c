@@ -145,6 +145,13 @@ handle_single_message (char *line, game_t *game, net_events_t *events,
       for (int i = 0; i < 2; i++)
         ptr = strchr (ptr, ' ') + 1; // Saute "UPDATE_DUMMY" et l'index
 
+      if (config->settings.debug)
+        {
+          printf ("[DEBUG] sent dummy hand at absolure pos %s (relative %s)\n",
+                  direction_to_string (game->dummy),
+                  direction_to_string (
+                      get_relative_position (game->dummy, game->me_absolute)));
+        }
       int v, c, n;
       while (sscanf (ptr, "%d %d%n", &v, &c, &n) == 2)
         {
@@ -329,6 +336,16 @@ handle_network_action (char *arg, game_t *game, config_info_t *config)
       if (!strcmp (arg, "P") || !strcmp (arg, "PASS"))
         return net_send_bid (config->server_fd,
                              (bid_t){ 0, BID_PASS, 0, UNKNOWN_SUIT }, config);
+
+      if (!strcmp (arg, "X") || !strcmp (arg, "DOUBLE"))
+        return net_send_bid (config->server_fd,
+                             (bid_t){ 0, BID_DOUBLE, 0, UNKNOWN_SUIT },
+                             config);
+
+      if (!strcmp (arg, "XX") || !strcmp (arg, "REDOUBLE"))
+        return net_send_bid (config->server_fd,
+                             (bid_t){ 0, BID_REDOUBLE, 0, UNKNOWN_SUIT },
+                             config);
 
       if (parse_bid (arg, &lvl, &suit, config))
         return net_send_bid (config->server_fd,
