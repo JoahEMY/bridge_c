@@ -156,3 +156,39 @@ target_link_libraries(test_ai_advanced
     GTest::gtest_main
 )
 add_test(NAME test_ai_advanced COMMAND test_ai_advanced)
+
+add_executable(test_gui test_gui.cpp)
+target_link_libraries(test_gui
+    bridge_ui_gui # Remplace par le nom exact de ta cible GUI si tu l'as nommée autrement
+    bridge_core
+    bridge_utils
+    GTest::gtest_main
+    ${GTK4_LIBRARIES} # Indispensable pour compiler les fonctions GTK
+    pthread
+)
+add_test(NAME test_gui COMMAND test_gui)
+
+add_executable(test_gui_main test_gui_main.cpp)
+target_link_libraries(test_gui_main
+    bridge_ui_gui # Remplace par le nom exact de ta cible GUI si tu l'as nommée autrement
+    bridge_core
+    bridge_utils
+    GTest::gtest_main
+    ${GTK4_LIBRARIES} # Indispensable pour compiler les fonctions GTK
+    pthread
+)
+add_test(NAME test_gui_main COMMAND test_gui_main)
+
+add_executable(test_network_cli test_network_cli.cpp)
+target_link_libraries(test_network_cli
+    bridge_ui_cli
+    bridge_network
+    bridge_ai
+    bridge_core
+    bridge_utils
+    GTest::gtest_main
+    readline
+    PkgConfig::GTK4
+    pthread
+)
+add_test(NAME test_network_cli COMMAND test_network_cli)

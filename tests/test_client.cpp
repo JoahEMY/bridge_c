@@ -274,14 +274,18 @@ TEST_F(ClientTest, PlayCardVerbose) {
 // --- net_ping test ---
 
 TEST_F(ClientTest, PingSendsPing) {
-    net_ping(10, &config);
-    EXPECT_EQ(last_sent_data, "CLIENT: PING");
+    game_t *game = game_new();
+    net_ping(10, game, &config);
+    EXPECT_EQ(last_sent_data, "CLIENT: PING\n");
+    game_free(game);
 }
 
 TEST_F(ClientTest, PingDebugMode) {
+    game_t *game = game_new();
     config.settings.debug = 1;
-    net_ping(10, &config);
-    EXPECT_EQ(last_sent_data, "CLIENT: PING");
+    net_ping(10, game, &config);
+    EXPECT_EQ(last_sent_data, "CLIENT: PING\n");
+    game_free(game);
 }
 
 // --- net_ask_new_game_with test ---

@@ -1,6 +1,4 @@
 #include "ui/gui/gui.h"
-#include "network/client.h"
-#include "network/network_event.h"
 #include "ui/gui/window.h"
 
 void

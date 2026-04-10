@@ -411,7 +411,7 @@ net_quit (int socket, config_info_t *config)
   if (config->verbose)
     printf ("[INFO-CLIENT] Sending QUIT to server...\n");
 
-  send (socket, "QUIT", 12, 0);
+  send (socket, "CLIENT: QUIT\n", 12, 0);
 
   // Graceful wait for "BYE" or timeout
   struct timeval tv = { 2, 0 };

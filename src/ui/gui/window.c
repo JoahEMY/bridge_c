@@ -37,9 +37,6 @@ set_game_grid (GtkWindow *window, game_t *game, config_info_t *config)
   set_info_panel (main_layout, game, config);
 }
 
-gboolean on_network_message (GIOChannel *source, GIOCondition condition,
-                             gpointer data);
-
 void
 activate (GtkApplication *game_app, gpointer activate_data)
 {
@@ -48,29 +45,6 @@ activate (GtkApplication *game_app, gpointer activate_data)
   gtk_window_maximize (GTK_WINDOW (window));
   activate_data_t *data = (activate_data_t *)activate_data;
   set_game_grid (GTK_WINDOW (window), data->game, data->config);
-
-  // --- NEW: ASYNCHRONOUS NETWORK LISTENING ---
-  if (data->config->server_fd >= 0)
-    {
-      // 1. Wrap the FD in a GLib-readable channel
-      GIOChannel *channel = g_io_channel_unix_new (data->config->server_fd);
-
-      // 2. Configure the channel to be non-blocking
-      g_io_channel_set_flags (channel, G_IO_FLAG_NONBLOCK, NULL);
-      g_io_channel_set_encoding (channel, NULL, NULL); // Read raw bytes
-
-      // 3. Store game_app in data if needed to emit signals
-      // (add GtkApplication *app; to activate_data_t)
-      data->app = game_app;
-
-      // 4. Tell GTK: "If data arrives (G_IO_IN), call on_network_message"
-      g_io_add_watch (channel, G_IO_IN | G_IO_HUP | G_IO_ERR,
-                      on_network_message, data);
-
-      // Release the local reference (GTK retains it via the watch)
-      g_io_channel_unref (channel);
-    }
-  // ------------------------------------------
 
   set_shortcuts (window, data->game, data->config);
   gtk_window_present (GTK_WINDOW (window));

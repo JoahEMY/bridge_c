@@ -267,3 +267,148 @@ TEST(SystemTest, InitSymbolsCoverage) {
     init_symbols(&config_v);
     init_symbols(&config_s);
 }
+
+// ============================================================================
+// bid_to_string Tests
+// ============================================================================
+
+TEST(ToStringTest, BidMapping) {
+    bid_t bid_pass = {SOUTH, BID_PASS, 0, NO_TRUMP};
+    EXPECT_STREQ(bid_to_string(bid_pass), "PASS");
+
+    bid_t bid_dbl = {SOUTH, BID_DOUBLE, 0, NO_TRUMP};
+    EXPECT_STREQ(bid_to_string(bid_dbl), "DOUBLE");
+
+    bid_t bid_rdbl = {SOUTH, BID_REDOUBLE, 0, NO_TRUMP};
+    EXPECT_STREQ(bid_to_string(bid_rdbl), "REDOUBLE");
+}
+
+// ============================================================================
+// get_suit_full_name Tests
+// ============================================================================
+
+TEST(ToStringTest, SuitFullNameMapping) {
+    EXPECT_STREQ(get_suit_full_name(CLUB), "club");
+    EXPECT_STREQ(get_suit_full_name(DIAMOND), "diamond");
+    EXPECT_STREQ(get_suit_full_name(HEART), "heart");
+    EXPECT_STREQ(get_suit_full_name(SPADE), "spade");
+    EXPECT_STREQ(get_suit_full_name((color_t)99),
+                 "NAN");  // Invalid boundary test
+}
+
+// ============================================================================
+// parse_join_address Tests
+// ============================================================================
+
+TEST(NetworkUtilsTest, ParseJoinAddress_WithPort) {
+    config_info_t config = {};
+    parse_join_address("192.168.1.10:8080", &config);
+
+    EXPECT_STREQ(config.server_addr, "192.168.1.10");
+    EXPECT_EQ(config.server_port, 8080);
+
+    // Clean up memory allocated by g_strdup
+    g_free(config.server_addr);
+}
+
+TEST(NetworkUtilsTest, ParseJoinAddress_WithoutPort) {
+    config_info_t config = {};
+    parse_join_address("localhost", &config);
+
+    EXPECT_STREQ(config.server_addr, "localhost");
+    EXPECT_EQ(config.server_port, 12345);  // Default fallback port
+
+    // Clean up memory allocated by g_strdup
+    g_free(config.server_addr);
+}
+
+// ============================================================================
+// get_relative_position Tests
+// ============================================================================
+
+TEST(RelativePositionTest, CalculateRelativePosition) {
+    // Scenario 1: I am SOUTH (Absolute 2)
+    EXPECT_EQ(get_relative_position(SOUTH, SOUTH), SOUTH);  // Me (Relative 2)
+    EXPECT_EQ(get_relative_position(NORTH, SOUTH),
+              NORTH);  // Partner (Relative 0)
+    EXPECT_EQ(get_relative_position(WEST, SOUTH), WEST);  // Left (Relative 3)
+    EXPECT_EQ(get_relative_position(EAST, SOUTH), EAST);  // Right (Relative 1)
+
+    // Scenario 2: I am EAST (Absolute 1)
+    // The relative view forces my seat to behave as SOUTH(2)
+    EXPECT_EQ(get_relative_position(EAST, EAST), SOUTH);
+    EXPECT_EQ(get_relative_position(WEST, EAST), NORTH);
+    EXPECT_EQ(get_relative_position(NORTH, EAST), EAST);
+    EXPECT_EQ(get_relative_position(SOUTH, EAST), WEST);
+}
+
+// ============================================================================
+// relative_direction_to_string Tests
+// ============================================================================
+
+TEST(ToStringTest, RelativeDirectionString) {
+    EXPECT_STREQ(relative_direction_to_string(NORTH), "NORD (Partenaire)");
+    EXPECT_STREQ(relative_direction_to_string(EAST), "EST (Droite)");
+    EXPECT_STREQ(relative_direction_to_string(SOUTH), "SOUTH (Moi)");
+    EXPECT_STREQ(relative_direction_to_string(WEST), "OUEST (Gauche)");
+    EXPECT_STREQ(relative_direction_to_string((direction_t)99), "Inconnu");
+}
+
+// ============================================================================
+// get_card_list_from_hand Tests
+// ============================================================================
+
+TEST(GUIUtilsTest, GetCardListFromHand) {
+    hand_t hand = {{0}};
+    config_info_t config = {};
+
+    // Insert 2 of Clubs and Ace of Spades directly into the bitboards
+    hand.suits[CLUB] |= (1 << (TWO - 2));
+    hand.suits[SPADE] |= (1 << (ACE - 2));
+
+    card_t *card_list = get_card_list_from_hand(hand, &config);
+    ASSERT_NE(card_list, nullptr);
+
+    // The function iterates from CLUB to SPADE, and TWO to ACE
+    EXPECT_EQ(card_list[0].color, CLUB);
+    EXPECT_EQ(card_list[0].value, TWO);
+
+    EXPECT_EQ(card_list[1].color, SPADE);
+    EXPECT_EQ(card_list[1].value, ACE);
+
+    // Clean up memory allocated by malloc
+    free(card_list);
+}
+
+// ============================================================================
+// GUI GTK Tests (Requires gtk_init() in the test runner)
+// ============================================================================
+
+// Note: To run this specific test, your test runner must initialize GTK using
+// gtk_init() before calling RUN_ALL_TESTS(), otherwise GTK functions will
+// segfault.
+TEST(GUIUtilsTest, ClearContainer_DoesNotCrash) {
+    // Only run if GTK is initialized
+    if (!gtk_is_initialized()) {
+        GTEST_SKIP() << "GTK is not initialized. Skipping GUI tests.";
+    }
+
+    GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+    GtkWidget *label1 = gtk_label_new("Test 1");
+    GtkWidget *label2 = gtk_label_new("Test 2");
+
+    gtk_box_append(GTK_BOX(box), label1);
+    gtk_box_append(GTK_BOX(box), label2);
+
+    // Verify children exist before clearing
+    EXPECT_NE(gtk_widget_get_first_child(box), nullptr);
+
+    clear_container(box);
+
+    // Verify container is empty
+    EXPECT_EQ(gtk_widget_get_first_child(box), nullptr);
+
+    // We only unref the parent container, it handles its children (if any were
+    // left)
+    g_object_unref(box);
+}

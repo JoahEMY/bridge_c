@@ -65,7 +65,7 @@ game_reset (game_t *game, config_info_t *config)
  * @brief Callback for file dialog responses (Load/Save).
  * Handles file path retrieval and triggers UI refreshes on success.
  */
-static void
+void
 on_file_dialog_response (GObject *source_object, GAsyncResult *res,
                          gpointer user_data)
 {
@@ -118,7 +118,7 @@ on_file_dialog_response (GObject *source_object, GAsyncResult *res,
 /**
  * @brief Instantiates a modern GTK4 file dialog for IO operations.
  */
-static void
+void
 launch_file_dialog (GtkWidget *parent, ShortcutData *sd, file_action_t action)
 {
   GtkFileDialog *dialog = gtk_file_dialog_new ();
@@ -147,7 +147,7 @@ launch_file_dialog (GtkWidget *parent, ShortcutData *sd, file_action_t action)
 /**
  * @brief Handles the user's choice from the exit confirmation alert.
  */
-static void
+void
 on_quit_dialog_response (GObject *source_object, GAsyncResult *res,
                          gpointer user_data)
 {
@@ -180,7 +180,7 @@ on_quit_dialog_response (GObject *source_object, GAsyncResult *res,
  * @brief Centralized callback for all keyboard shortcuts.
  * Dispatches logic based on the action ID string.
  */
-static gboolean
+gboolean
 on_shortcut_activated (GtkWidget *widget, GVariant *args, gpointer data)
 {
   ShortcutData *sd = (ShortcutData *)data;
