@@ -95,6 +95,48 @@ add_executable(test_undo_redo test_undo_redo.cpp)
 target_link_libraries(test_undo_redo PRIVATE bridge_core GTest::gtest_main)
 add_test(NAME test_undo_redo COMMAND test_undo_redo)
 
+# Tests for network client
+add_executable(test_client test_client.cpp)
+target_link_libraries(test_client
+    bridge_network
+    bridge_core
+    bridge_ui_cli
+    bridge_utils
+    bridge_ai
+    GTest::gtest_main
+    readline
+)
+add_test(NAME test_client COMMAND test_client)
+
+# Tests for network server
+add_executable(test_server test_server.cpp)
+target_link_libraries(test_server
+    bridge_network
+    bridge_core
+    bridge_ui_cli
+    bridge_ui_gui
+    bridge_utils
+    bridge_ai
+    GTest::gtest_main
+    ${GTK4_LIBRARIES}
+)
+add_test(NAME test_server COMMAND test_server)
+
+# Integration tests for network (real sockets, localhost)
+add_executable(test_network_integration test_network_integration.cpp)
+target_link_libraries(test_network_integration
+    bridge_network
+    bridge_core
+    bridge_ui_cli
+    bridge_ui_gui
+    bridge_utils
+    bridge_ai
+    GTest::gtest_main
+    ${GTK4_LIBRARIES}
+    pthread
+)
+add_test(NAME test_network_integration COMMAND test_network_integration)
+
 # Tests for AI module (F29-F37)
 add_executable(test_ai test_ai.cpp)
 target_link_libraries(test_ai
@@ -114,7 +156,39 @@ target_link_libraries(test_ai_advanced
     GTest::gtest_main
 )
 add_test(NAME test_ai_advanced COMMAND test_ai_advanced)
-<<<<<<< HEAD
 
-=======
->>>>>>> 0c26403db182fe1e284f17204cda6aa29735cad2
+add_executable(test_gui test_gui.cpp)
+target_link_libraries(test_gui
+    bridge_ui_gui # Remplace par le nom exact de ta cible GUI si tu l'as nommée autrement
+    bridge_core
+    bridge_utils
+    GTest::gtest_main
+    ${GTK4_LIBRARIES} # Indispensable pour compiler les fonctions GTK
+    pthread
+)
+add_test(NAME test_gui COMMAND test_gui)
+
+add_executable(test_gui_main test_gui_main.cpp)
+target_link_libraries(test_gui_main
+    bridge_ui_gui # Remplace par le nom exact de ta cible GUI si tu l'as nommée autrement
+    bridge_core
+    bridge_utils
+    GTest::gtest_main
+    ${GTK4_LIBRARIES} # Indispensable pour compiler les fonctions GTK
+    pthread
+)
+add_test(NAME test_gui_main COMMAND test_gui_main)
+
+add_executable(test_network_cli test_network_cli.cpp)
+target_link_libraries(test_network_cli
+    bridge_ui_cli
+    bridge_network
+    bridge_ai
+    bridge_core
+    bridge_utils
+    GTest::gtest_main
+    readline
+    PkgConfig::GTK4
+    pthread
+)
+add_test(NAME test_network_cli COMMAND test_network_cli)

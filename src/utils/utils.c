@@ -480,18 +480,18 @@ void
 clear_container (GtkWidget *container)
 {
   GtkWidget *child;
-  // On récupère le premier enfant, et tant qu'il y en a un, on le supprime
+  // Get the first child, and while there is one, remove it
   if (container)
     {
 
       while ((child = gtk_widget_get_first_child (container)) != NULL)
         {
-          // Si c'est une Box
+          // If it's a Box
           if (GTK_IS_BOX (container))
             {
               gtk_box_remove (GTK_BOX (container), child);
             }
-          // Si c'est une Grid
+          // If it's a Grid
           else if (GTK_IS_GRID (container))
             {
               gtk_grid_remove (GTK_GRID (container), child);
@@ -507,26 +507,25 @@ clear_container (GtkWidget *container)
 void
 parse_join_address (const char *input, config_info_t *config)
 {
-  // On cherche le caractère ':'
+  // Search for the ':' character
   char *colon = strchr (input, ':');
 
   if (colon == NULL)
     {
-      // Pas de ':', on prend l'adresse telle quelle et on met un port par
-      // défaut
+      // No ':', use the address as-is and set a default port
       config->server_addr = g_strdup (input);
-      config->server_port = 12345; // Ton port par défaut
+      config->server_port = 12345; // Default port
       if (config->verbose)
         printf ("[INFO] No port specified, using default port : %d\n",
                 config->server_port);
     }
   else
     {
-      // On calcule la longueur de l'adresse (tout ce qui est avant le ':')
+      // Compute the address length (everything before ':')
       size_t addr_len = colon - input;
       config->server_addr = g_strndup (input, addr_len);
 
-      // Le port est juste après le ':'
+      // The port is just after ':'
       config->server_port = atoi (colon + 1);
     }
 
@@ -540,8 +539,8 @@ parse_join_address (const char *input, config_info_t *config)
 direction_t
 get_relative_position (direction_t target_abs, direction_t me_abs)
 {
-  // On calcule l'écart et on le décale pour que "me_abs" tombe sur SOUTH (1)
-  // Formule : (PositionCible - MaPosition + PositionSouhaitée) % 4
+  // Calculate the offset to map "me_abs" to SOUTH (1)
+  // Formula: (TargetPosition - MyPosition + DesiredPosition) % 4
   return (target_abs - me_abs + 2 + 4) % 4;
 }
 

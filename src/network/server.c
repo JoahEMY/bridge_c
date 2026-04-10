@@ -23,7 +23,7 @@ void
 shutdown_clients (client_t *clients, int size, config_info_t *config)
 {
   if (config->verbose)
-    printf ("[INFO] Shutting down all connected clients...\n");
+    printf ("[INFO-SRV] Shutting down all connected clients...\n");
 
   for (int i = 0; i < size; i++)
     {
@@ -52,7 +52,7 @@ register_new_client (client_t *clients, struct sockaddr_in *addr, int fd,
           clients[i].FD = fd;
           clients[i].status = 0;
           if (config->verbose)
-            printf ("[INFO] New client registered in slot %d (FD %d)\n", i,
+            printf ("[INFO-SRV] New client registered in slot %d (FD %d)\n", i,
                     fd);
           break;
         }
@@ -88,7 +88,8 @@ setup_tcp_server (config_info_t *config)
     return -1;
 
   if (config->verbose)
-    printf ("[INFO] TCP Server listening on port %d\n", config->server_port);
+    printf ("[INFO-SRV] TCP Server listening on port %d\n",
+            config->server_port);
 
   return tcp_s;
 }
@@ -126,13 +127,13 @@ table_broadcast (bridge_table_t *table, const char *msg, config_info_t *config)
 void
 broadcast_final_contract (bridge_table_t *table)
 {
-  // On récupère les infos dans table->game
+  // Retrieve the info from table->game
   int level = table->game->contract_level;
   int strain = table->game->trump;
   int declarer = table->game->declarer;
 
   char msg[128];
-  // Format : "FINAL_CONTRACT <joueur_idx> <niveau> <couleur>"
+  // Format: "FINAL_CONTRACT <player_idx> <level> <suit>"
   snprintf (msg, sizeof (msg), "FINAL_CONTRACT %d %d %d\n", declarer, level,
             strain);
 
@@ -144,7 +145,7 @@ broadcast_dummy_hand (bridge_table_t *table)
 {
   hand_t dummy_hand = table->game->player_list[table->game->dummy].hand;
 
-  // On réutilise ta logique de net_send_hand mais pour un broadcast
+  // Reuse the net_send_hand logic but for a broadcast
   char buffer[512];
   int offset = snprintf (buffer, sizeof (buffer), "UPDATE_DUMMY %d",
                          table->game->dummy);
@@ -169,14 +170,14 @@ on_phase_changed_broadcast (game_phase_t old, game_phase_t new, void *data)
 {
   bridge_table_t *table = (bridge_table_t *)data;
 
-  // Transition précise : de BIDDING vers PLAY
+  // Exact transition: from BIDDING to PLAY
   if (old == PHASE_BIDDING && new == PHASE_PLAY)
     {
-      // C'est le moment idéal pour :
-      // 1. Envoyer le contrat final à tout le monde
+      // This is the ideal moment to:
+      // 1. Send the final contract to everyone
       broadcast_final_contract (table);
 
-      // 2. Révéler la main du mort
+      // 2. Reveal the dummy's hand
       broadcast_dummy_hand (table);
     }
   if (new == PHASE_FINISHED)
@@ -194,10 +195,10 @@ net_send_hand (int client_fd, hand_t hand, config_info_t *config)
 
   offset += snprintf (buffer + offset, sizeof (buffer) - offset, "HAND_DATA");
 
-  // On parcourt les 4 couleurs (0 à 3)
+  // Iterate over the 4 suits (0 to 3)
   for (int c = 0; c < 4; c++)
     {
-      // On parcourt les 13 valeurs possibles (de 2 au As qui vaut 14)
+      // Iterate over the 13 possible values (from 2 to Ace which is 14)
       for (int v = 2; v <= 14; v++)
         {
           if (hand.suits[c] & card_to_bit (v))
@@ -208,7 +209,7 @@ net_send_hand (int client_fd, hand_t hand, config_info_t *config)
         }
     }
 
-  strcat (buffer, "\n"); // Fin du message
+  strcat (buffer, "\n"); // End of message
   send (client_fd, buffer, strlen (buffer), 0);
   if (config->settings.debug)
     {
@@ -239,11 +240,11 @@ process_bidding (bridge_table_t *table, int player_idx, char *cmd, int level,
       return false;
     }
 
-  // 1. Validation AVANT mutation (empêche les tricheurs/erreurs)
+  // 1. Validate BEFORE mutation (prevents cheating/errors)
   if (!bidding_is_valid (game->bids, game->bid_count, bid))
     return false;
 
-  // 2. Broadcast de l'action légale AVANT le changement de phase
+  // 2. Broadcast the legal action BEFORE the phase change
   table_broadcast (table, broadcast_msg, config);
 
   if (config->settings.debug)
@@ -251,8 +252,7 @@ process_bidding (bridge_table_t *table, int player_idx, char *cmd, int level,
       printf ("[DEBUG] Bid '%s'(%d) by %d\n", cmd, bid.type, player_idx);
     }
 
-  // 3. Application de l'enchère (C'est ici que FINAL_CONTRACT partira si c'est
-  // le 3ème Pass)
+  // 3. Apply the bid (FINAL_CONTRACT will be sent here on the 3rd Pass)
   return game_add_bid (game, bid);
 }
 
@@ -264,11 +264,11 @@ process_play (bridge_table_t *table, int player_idx, int value, int suit,
   game_t *game = table->game;
   card_t card = card_create (suit, value);
 
-  // 1. Validation AVANT mutation
+  // 1. Validate BEFORE mutation
   if (!game_is_legal_move (game, player_idx, card))
     return false;
 
-  // 2. Broadcast de la carte jouée
+  // 2. Broadcast the played card
   table_broadcast (table, broadcast_msg, config);
 
   if (config->settings.debug)
@@ -276,8 +276,7 @@ process_play (bridge_table_t *table, int player_idx, int value, int suit,
       printf ("[DEBUG] Played %d of %d by %d\n", value, suit, player_idx);
     }
 
-  // 3. Application de la carte (C'est ici que la logique de fin de pli
-  // s'active)
+  // 3. Apply the card (this is where the trick-end logic triggers)
   return game_play_card (game, player_idx, card);
 }
 
@@ -299,7 +298,7 @@ server_handle_player_action (bridge_table_t *table, int player_idx, char *msg,
   int v1 = 0, v2 = 0;
   sscanf (msg, "%31s %d %d", cmd, &v1, &v2);
 
-  // On prépare le message
+  // Prepare the message
   char broadcast_msg[256];
   snprintf (broadcast_msg, sizeof (broadcast_msg), "UPDATE_%s %d %d %d\n", cmd,
             player_idx, v1, v2);
@@ -307,7 +306,7 @@ server_handle_player_action (bridge_table_t *table, int player_idx, char *msg,
   bool success = false;
   if (game->phase == PHASE_BIDDING && strncmp (cmd, "BID_", 4) == 0)
     {
-      // On passe la table et le message au sous-handler
+      // Pass the table and message to the sub-handler
       success = process_bidding (table, player_idx, cmd, v1, v2, config,
                                  broadcast_msg);
     }
@@ -567,14 +566,33 @@ net_server_start (config_info_t *config, char *server_name, game_t *game)
           if (sd > 0 && FD_ISSET (sd, &readfds))
             {
               char buffer[1024] = { 0 };
-              int n = recv (sd, buffer, sizeof (buffer) - 1, 0);
-              if (n <= 0)
+              int ret = recv (sd, buffer, sizeof (buffer) - 1, 0);
+              if (ret <= 0)
                 {
                   table_handle_disconnect (&table, i, config);
                 }
               else
                 {
-                  server_handle_player_action (&table, i, buffer, config);
+                  buffer[ret] = '\0';
+                  if (strcmp (buffer, "CLIENT: PING") == 0)
+                    {
+                      printf ("%s \n", buffer);
+                      send (game->player_list[i].client_fd, "SERVEUR: PONG ",
+                            14, 0);
+                      printf ("SERVEUR: PONG \n");
+                    }
+                  if (strcmp (buffer, "CLIENT: QUIT") == 0)
+                    {
+                      buffer[ret] = '\0';
+                      printf ("%s \n", buffer);
+                      send (game->player_list[i].client_fd, "SERVEUR: BYE", 12,
+                            0);
+                      printf ("SERVER: BYE \n");
+                    }
+                  else
+                    {
+                      server_handle_player_action (&table, i, buffer, config);
+                    }
                 }
             }
         }

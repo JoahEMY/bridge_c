@@ -293,7 +293,7 @@ game_is_legal_move (const game_t *state, direction_t player, card_t card)
   /* 2. Must have the card */
   if (!player_has_card (&state->player_list[player], card))
     {
-      fprintf (stderr, "[ERROR] : %s do not have %s of %s",
+      fprintf (stderr, "[ERROR] : %s do not have %s of %s\n",
                direction_to_string (
                    get_relative_position (player, state->me_absolute)),
                value_to_string (card.value), color_to_string (card.color));
@@ -322,7 +322,14 @@ game_is_legal_move (const game_t *state, direction_t player, card_t card)
   if (card.color != lead_card.color)
     {
       /* Can only play different color if don't have lead color */
-      return !player_has_color (&state->player_list[player], lead_card.color);
+      bool ret
+          = !player_has_color (&state->player_list[player], lead_card.color);
+      fprintf (
+          stderr,
+          "[ERROR] Player can play the current color (tried %s  , had %s  )\n",
+          color_to_string (card.color), color_to_string (lead_card.color));
+      print_hand (state->player_list[player].hand);
+      return ret;
     }
 
   return true;

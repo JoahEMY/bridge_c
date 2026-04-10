@@ -4,6 +4,7 @@
  */
 
 #include "network/client.h"
+#include "ai/ai.h"
 #include "network/network_event.h"
 #include "utils/utils.h"
 
@@ -36,7 +37,7 @@ net_join_server (char *host_ip, uint16_t port, net_events_t *events,
   struct sockaddr_in server_addr;
 
   if (config->verbose)
-    printf ("[INFO] Connecting to server at %s:%d...\n", host_ip, port);
+    printf ("[INFO-CLIENT] Connecting to server at %s:%d...\n", host_ip, port);
 
   fd = socket (AF_INET, SOCK_STREAM, 0);
   if (fd == -1)
@@ -61,8 +62,8 @@ net_join_server (char *host_ip, uint16_t port, net_events_t *events,
 }
 
 /**
- * @brief Traite un message unique reçu du serveur.
- * Cette fonction aide à garder net_process_incoming propre.
+ * @brief Processes a single message received from the server.
+ * This function helps keep net_process_incoming clean.
  */
 static void
 handle_single_message (char *line, game_t *game, net_events_t *events,
@@ -81,11 +82,13 @@ handle_single_message (char *line, game_t *game, net_events_t *events,
       int me;
       sscanf (line, "WELCOME %d", &me);
       game->me_absolute = (direction_t)me;
+      game->phase = PHASE_FINISHED;
       printf ("Je suis le joueur : %s\n",
               direction_to_string (game->me_absolute));
     }
   else if (strcmp (cmd, "GAME_START") == 0)
     {
+      game->phase = PHASE_BIDDING;
       if (events->on_message)
         events->on_message ("Le jeu commence !");
     }
@@ -140,8 +143,15 @@ handle_single_message (char *line, game_t *game, net_events_t *events,
 
       char *ptr = line;
       for (int i = 0; i < 2; i++)
-        ptr = strchr (ptr, ' ') + 1; // Saute "UPDATE_DUMMY" et l'index
+        ptr = strchr (ptr, ' ') + 1;
 
+      if (config->settings.debug)
+        {
+          printf ("[DEBUG] sent dummy hand at absolure pos %s (relative %s)\n",
+                  direction_to_string (game->dummy),
+                  direction_to_string (
+                      get_relative_position (game->dummy, game->me_absolute)));
+        }
       int v, c, n;
       while (sscanf (ptr, "%d %d%n", &v, &c, &n) == 2)
         {
@@ -165,6 +175,26 @@ handle_single_message (char *line, game_t *game, net_events_t *events,
       if (events->on_hand_received)
         events->on_hand_received (h, game);
     }
+  else if (strcmp (cmd, "SERVEUR:") == 0)
+    {
+      if (strstr (line, "PONG") != NULL)
+        {
+          long time_ping;
+          struct timeval end;
+          char buffer[128];
+
+          gettimeofday (&end, NULL);
+
+          time_ping = (end.tv_sec - game->last_ping_time.tv_sec) * 1000000L
+                      + (end.tv_usec - game->last_ping_time.tv_usec);
+
+          snprintf (buffer, sizeof (buffer), "[PING] Latence : %ld us",
+                    time_ping);
+
+          if (events->on_message)
+            events->on_message (buffer);
+        }
+    }
 }
 
 int
@@ -184,6 +214,7 @@ net_process_incoming (int fd, game_t *game, net_events_t *events,
       handle_single_message (line, game, events, config);
       line = strtok (NULL, "\n");
     }
+  network_trigger_ai (game, fd, config);
   return 1;
 }
 
@@ -195,7 +226,8 @@ net_list_local_servers (config_info_t *config)
   char buffer[1024];
 
   if (config->verbose)
-    printf ("[INFO] Listening for local server broadcasts on port 12346...\n");
+    printf ("[INFO-CLIENT] Listening for local server broadcasts on port "
+            "12346...\n");
 
   udp_fd = socket (AF_INET, SOCK_DGRAM, 0);
   int reuse = 1;
@@ -248,6 +280,70 @@ net_list_local_servers (config_info_t *config)
 
 /* --- API Functions --- */
 
+void
+network_trigger_ai (game_t *game, int socket_fd, config_info_t *config)
+{
+  /* Basic safety checks */
+  if (!game || game->phase == PHASE_FINISHED)
+    return;
+
+  /* Only proceed if this client was launched in AI mode (-a) */
+  if (!config->local_ai_mode)
+    return;
+
+  /* 1. Authority Check: Is it our turn to think? */
+  bool is_my_turn = false;
+  direction_t current = game->current_player;
+
+  /* Case A: It is our actual seat's turn */
+  if (current == game->me_absolute)
+    {
+      is_my_turn = true;
+    }
+  /* Case B: We are the declarer and it's the dummy's turn to play */
+  else if (game->phase == PHASE_PLAY && current == game->dummy
+           && game->declarer == game->me_absolute)
+    {
+      if (config->verbose)
+        printf ("[DEBUG] Local AI acting as declarer for dummy player\n");
+      is_my_turn = true;
+    }
+
+  if (!is_my_turn)
+    return;
+
+  if (config->verbose)
+    printf ("[INFO] AI is thinking for player %s...\n",
+            direction_to_string (current));
+
+  /* 3. Action Selection & Network Transmission */
+  if (game->phase == PHASE_BIDDING)
+    {
+      /* Ensure the AI core knows it's authorized to process this hand */
+      game->player_list[current].is_ai = true;
+
+      bid_t bid = ai_select_bid (game);
+
+      if (config->verbose)
+        printf ("[DEBUG] Local AI selected bid: %s\n", bid_to_string (bid));
+
+      net_send_bid (socket_fd, bid, config);
+    }
+  else if (game->phase == PHASE_PLAY)
+    {
+      /* Ensure the AI core knows it's authorized to process this hand */
+      game->player_list[current].is_ai = true;
+
+      card_t card = ai_select_card (game);
+
+      if (config->verbose)
+        printf ("[DEBUG] Local AI selected card: %d of %s\n", card.value,
+                color_to_string (card.color));
+
+      net_play_card (socket_fd, card, config);
+    }
+}
+
 int
 handle_network_action (char *arg, game_t *game, config_info_t *config)
 {
@@ -255,12 +351,32 @@ handle_network_action (char *arg, game_t *game, config_info_t *config)
   color_t suit;
   card_t card;
 
+  if (!strcmp (arg, "exit"))
+    {
+      return net_quit (game->player_list[game->me_absolute].client_fd, config);
+    }
+  else if (!strcmp (arg, "ping"))
+    {
+      return net_ping (game->player_list[game->me_absolute].client_fd, game,
+                       config);
+    }
+
   if (game->phase == PHASE_BIDDING)
     {
 
       if (!strcmp (arg, "P") || !strcmp (arg, "PASS"))
         return net_send_bid (config->server_fd,
                              (bid_t){ 0, BID_PASS, 0, UNKNOWN_SUIT }, config);
+
+      if (!strcmp (arg, "X") || !strcmp (arg, "DOUBLE"))
+        return net_send_bid (config->server_fd,
+                             (bid_t){ 0, BID_DOUBLE, 0, UNKNOWN_SUIT },
+                             config);
+
+      if (!strcmp (arg, "XX") || !strcmp (arg, "REDOUBLE"))
+        return net_send_bid (config->server_fd,
+                             (bid_t){ 0, BID_REDOUBLE, 0, UNKNOWN_SUIT },
+                             config);
 
       if (parse_bid (arg, &lvl, &suit, config))
         return net_send_bid (config->server_fd,
@@ -276,12 +392,15 @@ handle_network_action (char *arg, game_t *game, config_info_t *config)
 }
 
 int
-net_ping (int socket, config_info_t *config)
+net_ping (int socket, game_t *game, config_info_t *config)
 {
   if (config->settings.debug)
     printf ("[DEBUG] Sending PING to server (FD: %d)\n", socket);
 
-  if (send (socket, "CLIENT: PING", 12, 0) == -1)
+  // ON ENREGISTRE L'HEURE ICI
+  gettimeofday (&game->last_ping_time, NULL);
+
+  if (send (socket, "CLIENT: PING\n", 13, 0) == -1) // Ajout du \n par sécurité
     return -1;
   return 0;
 }
@@ -290,9 +409,9 @@ int
 net_quit (int socket, config_info_t *config)
 {
   if (config->verbose)
-    printf ("[INFO] Sending QUIT to server...\n");
+    printf ("[INFO-CLIENT] Sending QUIT to server...\n");
 
-  send (socket, "CLIENT: QUIT", 12, 0);
+  send (socket, "CLIENT: QUIT\n", 12, 0);
 
   // Graceful wait for "BYE" or timeout
   struct timeval tv = { 2, 0 };
@@ -318,7 +437,7 @@ net_ask_new_game_with (int IDs[4], int socket, config_info_t *config)
   sprintf (msg, "new %d %d %d %d", IDs[0], IDs[1], IDs[2], IDs[3]);
 
   if (config->verbose)
-    printf ("[INFO] Requesting new game: %s\n", msg);
+    printf ("[INFO-CLIENT] Requesting new game: %s\n", msg);
 
   if (send (socket, msg, strlen (msg), 0) == -1)
     return -1;
@@ -332,7 +451,7 @@ net_play_card (int socket_fd, card_t card, config_info_t *config)
   snprintf (buffer, sizeof (buffer), "PLAY %d %d\n", card.value, card.color);
 
   if (config->verbose)
-    printf ("[INFO] Playing card: %d of %s\n", card.value,
+    printf ("[INFO-CLIENT] Playing card: %d of %s\n", card.value,
             color_to_string (card.color));
 
   if (send (socket_fd, buffer, strlen (buffer), 0) < 0)
@@ -362,7 +481,7 @@ net_send_bid (int socket_fd, bid_t bid, config_info_t *config)
     snprintf (buffer, sizeof (buffer), "BID_REDOUBLE\n");
 
   if (config->verbose)
-    printf ("[INFO] Sending bid: %s", buffer);
+    printf ("[INFO-CLIENT] Sending bid: %s", buffer);
 
   if (send (socket_fd, buffer, strlen (buffer), 0) < 0)
     {

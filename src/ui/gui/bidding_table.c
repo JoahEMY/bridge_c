@@ -17,7 +17,7 @@ update_bidding_table (GtkWidget *box, game_t *game, config_info_t *config)
 
   if (game->phase == PHASE_BIDDING)
     {
-      // 1. Make sure the table is visible
+      // 1. Ensure the table is visible
       gtk_widget_set_visible (bidding_table_root, TRUE);
 
       // 2. Refresh the content
@@ -45,7 +45,7 @@ on_bid_made_signal (gpointer user_data)
 
   if (data->config && data->config->verbose)
     g_print (
-        "[INFO] 'bid-made' signal received. Refreshing the bidding table.\n");
+        "[INFO] Signal 'bid-made' received. Refreshing the bidding table.\n");
 
   // Call the existing function
   update_bidding_table (data->box, data->game, data->config);
@@ -157,7 +157,7 @@ create_special_bids_row (game_t *game, GtkWidget *box, config_info_t *config)
       gtk_widget_add_css_class (btn, "bid-button"); // Glossy base
       gtk_box_append (GTK_BOX (row_box), btn);
 
-      // Here, logic should be added to disable Double/Redouble
+      // Here, logic will need to be added to disable Double/Redouble
       // if the game conditions are not met.
 
       bid_data_t *bid_data = g_new0 (bid_data_t, 1);
@@ -178,7 +178,7 @@ create_special_bids_row (game_t *game, GtkWidget *box, config_info_t *config)
       else
         {
           gtk_widget_add_css_class (btn, "valid-bid-button");
-          gtk_widget_add_css_class (btn, classes[i]); // Specific color
+          gtk_widget_add_css_class (btn, classes[i]); // Specific color class
         }
 
       GtkGesture *gesture = gtk_gesture_click_new ();
@@ -220,13 +220,13 @@ create_bidding_table (game_t *game, config_info_t *config)
   GtkWidget *normal_bid_box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_box_append (GTK_BOX (bidding_table), normal_bid_box);
 
-  // Preparation for the signal
+  // Prepare for the signal
   bid_data_t *signal_data = g_new0 (bid_data_t, 1);
   signal_data->game = game;
   signal_data->config = config;
   signal_data->box = normal_bid_box;
 
-  // Attach data to the widget so it gets freed with it
+  // Attach the data to the widget so it is freed with it
   g_object_set_data_full (G_OBJECT (normal_bid_box), "signal-bid-data",
                           signal_data, g_free);
 

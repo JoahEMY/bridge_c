@@ -67,7 +67,7 @@ if ("${CMAKE_BUILD_TYPE}" STREQUAL "Coverage")
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   add_custom_target(coverage
     COMMAND ${CMAKE_COMMAND} -E make_directory coverage
-    COMMAND ${Python3_EXECUTABLE} -m gcovr -r ${CMAKE_SOURCE_DIR} --html --html-nested -o coverage/index.html
+    COMMAND ${Python3_EXECUTABLE} -m gcovr -r ${CMAKE_SOURCE_DIR} --gcov-ignore-errors=source_not_found --gcov-ignore-errors=no_working_dir_found --gcov-ignore-errors=output_error --merge-mode-functions=separate --exclude=.*/ui/utils/.* --exclude-directories=.*/CMakeFiles/bridge\\.dir --html --html-nested -o coverage/index.html
     WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
     COMMENT "Generating HTML coverage report..."
   )

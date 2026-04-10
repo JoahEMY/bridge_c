@@ -149,3 +149,31 @@ TEST(ShellInternalTest, CompletionCallback) {
     for (int i = 0; matches[i] != nullptr; i++) free(matches[i]);
     free(matches);
 }
+
+TEST(ShellBranchTest, HistorySearch_FailureBranches) {
+    add_history("help");
+
+    // Branch: Found
+    EXPECT_STREQ(search_in_history((char *)"he"), "help");
+
+    // Branch: Not found
+    EXPECT_EQ(search_in_history((char *)"zzz"), nullptr);
+
+    // Branch: Null input
+    EXPECT_EQ(search_in_history(nullptr), nullptr);
+}
+
+TEST(ShellBranchTest, ExecuteCommand_BidVsCommand) {
+    game_t *game = game_new();
+    config_info_t config = {};
+
+    // Branch: Unknown command (triggers potential bid parsing)
+    char cmd_bid[] = "1S";
+    EXPECT_EQ(execute_command(cmd_bid, &game, &config), 0);
+
+    // Branch: Empty input (internal check)
+    char cmd_empty[] = "";
+    EXPECT_EQ(execute_command(cmd_empty, &game, &config), 0);
+
+    game_free(game);
+}

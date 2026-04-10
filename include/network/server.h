@@ -146,20 +146,14 @@ void net_update_player_history (struct sockaddr_in client_ip, char *arg,
                                 int value, bool incremente);
 
 void broadcast_move (game_t *game, char *type, int arg1, int arg2);
-/*TODO in main and others :
-    For F38:
-        convert ip and port in string to dedicated structure
-        interpret command
-    For F39
-        give players an ID
-        stock Client address
-        catch Client request in string, call the function, who read address and
-   send to client some messages do a multiplayer version of the game (in game)
-   with host and client version manage client status For F40 manage more client
-   status
 
+void shutdown_clients (client_t *clients, int size, config_info_t *config);
 
+void register_new_client (client_t *clients, struct sockaddr_in *addr, int fd,
+                          int size, config_info_t *config);
 
-*/
+bool process_bidding (bridge_table_t *table, int player_idx, char *cmd,
+                      int level, int suit, config_info_t *config,
+                      const char *broadcast_msg);
 
 #endif /* SERVER_H */

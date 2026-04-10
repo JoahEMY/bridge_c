@@ -1,5 +1,4 @@
 #include "ui/gui/game_area.h"
-#include "network/client.h"
 #include "ui/gui/bidding_table.h"
 
 typedef struct card_data
@@ -32,7 +31,7 @@ on_card_played_signal (gpointer user_data)
 
   if (data->config && data->config->verbose)
     g_print (
-        "[INFO] 'card-played' signal received. Refreshing the game board.\n");
+        "[INFO] Signal 'card-played' received. Refreshing the game board.\n");
 
   update_game_display (data->grid, data->game, data->config);
 }
@@ -53,31 +52,19 @@ on_card_pressed (GtkGestureClick *gesture, int n_press, double x, double y,
                value_to_string (data->card_played.value),
                get_suit_full_name (data->card_played.color));
     }
-  if (data->config->server_fd < 0)
+
+  if (!game_play_card (data->game, data->game->current_player,
+                       data->card_played))
     {
-
-      if (!game_play_card (data->game, data->game->current_player,
-                           data->card_played))
-        {
-          fprintf (stderr, "[ERROR] : failed to play card\n");
-        }
-      else
-        {
-          if (data->config && data->config->settings.debug)
-            g_print ("[DEBUG] Card played successfully. Emitting signal...\n");
-
-          update_game_display (data->grid, data->game, data->config);
-          g_signal_emit_by_name (g_application_get_default (),
-                                 SIGNAL_CARD_PLAYED);
-        }
+      fprintf (stderr, "[ERROR] : failed to play card\n");
     }
   else
     {
-      if (!net_play_card (data->client_socket, data->card_played,
-                          data->config))
-        {
-          fprintf (stderr, "[ERROR] : failed to play card\n");
-        }
+      if (data->config && data->config->settings.debug)
+        g_print ("[DEBUG] Card played successfully. Emitting signal...\n");
+
+      update_game_display (data->grid, data->game, data->config);
+      g_signal_emit_by_name (g_application_get_default (), SIGNAL_CARD_PLAYED);
     }
 }
 
@@ -145,4 +132,134 @@ add_hand_to_grid (GtkWidget *grid, game_t *game, direction_t pos, int col,
   gtk_widget_set_sensitive (hand_fixed, can_play);
 
   // Base dimensions (adjust according to your PNG files)
-  int y_offset = pos == SOUTH ? CARD_HEIGHT * 0.
+  int y_offset = pos == SOUTH ? CARD_HEIGHT * 0.15 : 0;
+  int w_offset
+      = pos == EAST || pos == WEST ? CARD_HEIGHT * 0.15 : CARD_WIDTH * 0.15;
+
+  // For East or West, swap Width and Height due to rotation
+
+  hand_t *hand = &game->player_list[pos].hand;
+  card_t *card_list = get_card_list_from_hand (*hand, config);
+  int count = hand_count (hand);
+
+  if (config && config->settings.debug)
+    g_print ("[DEBUG] Drawing hand for %s (%d cards)\n",
+             direction_to_string (pos), count);
+
+  for (int i = 0; i < count; i++)
+    {
+      card_data_t *card_data = g_new0 (card_data_t, 1);
+      if (pos == SOUTH)
+        {
+          card_data->game = game;
+          card_data->card_played = card_list[i];
+          card_data->grid = grid;
+          card_data->config = config;
+        }
+      GtkWidget *card_img = create_hand_card_widget (
+          card_list[i], is_reversed, pos, CARD_WIDTH, CARD_HEIGHT, card_data,
+          config);
+
+      // Calculate the position within GtkFixed
+      int x = is_vertical ? 0 : i * CARD_OVERLAP;
+      int y = is_vertical ? i * CARD_OVERLAP : 0;
+
+      gtk_fixed_put (GTK_FIXED (hand_fixed), card_img, x + w_offset,
+                     y + y_offset);
+    }
+
+  // Set the overall container size so the Grid knows what to do
+  int total_w = is_vertical ? CARD_WIDTH : (count * CARD_OVERLAP) + CARD_WIDTH;
+  int total_h
+      = is_vertical ? (count * CARD_OVERLAP) + CARD_HEIGHT : CARD_HEIGHT;
+  gtk_widget_set_size_request (hand_fixed, total_w, total_h);
+  if (config && config->verbose)
+    printf ("[INFO] %s : TOTAL WIDTH = %d, TOTAL HEIGHT = %d\n",
+            direction_to_string (pos), total_w, total_h);
+
+  // Automatic alignment based on position
+  gtk_widget_set_halign (hand_fixed, GTK_ALIGN_CENTER);
+  gtk_widget_set_valign (hand_fixed, GTK_ALIGN_CENTER);
+
+  gtk_grid_attach (GTK_GRID (grid), hand_fixed, col, row, 1, 1);
+}
+
+void
+set_fold_area (GtkWidget *grid, game_t *game, config_info_t *config)
+{
+  (void)game;
+  GtkWidget *center_pile = gtk_grid_new ();
+  gtk_widget_add_css_class (center_pile, "highlight-widget");
+  gtk_widget_set_margin_start (center_pile, 60);
+  gtk_widget_set_margin_top (center_pile, 60);
+  gtk_widget_set_margin_end (center_pile, 60);
+  gtk_widget_set_margin_bottom (center_pile, 60);
+  gtk_grid_attach (GTK_GRID (grid), center_pile, 1, 1, 1, 1);
+
+  for (int i = NORTH; i <= WEST; i++)
+    {
+      GtkWidget *card_slot;
+      if (i == NORTH || i == SOUTH)
+        {
+          card_slot = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+        }
+      else
+        {
+          card_slot = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+        }
+      gtk_widget_set_halign (card_slot, GTK_ALIGN_CENTER);
+
+      int col[] = { 1, 2, 1, 0 };
+      int row[] = { 0, 1, 2, 1 };
+
+      color_t suit = game->current_trick.cards[i].color;
+      value_t value = game->current_trick.cards[i].value;
+      GtkWidget *card = create_card_from_png (get_suit_full_name (suit),
+                                              value_to_string (value), config);
+
+      gtk_box_append (GTK_BOX (card_slot), card);
+      gtk_widget_add_css_class (card_slot, "main-background");
+
+      gtk_grid_attach (GTK_GRID (center_pile), card_slot, col[i], row[i], 1,
+                       1);
+    }
+}
+
+void
+set_game_area (GtkWidget *layout, game_t *game, config_info_t *config)
+{
+  GtkWidget *overlay = gtk_overlay_new ();
+
+  GtkWidget *game_area = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  gtk_widget_add_css_class (game_area, "game-area"); // The green background
+  gtk_widget_set_hexpand (game_area,
+                          TRUE); // It takes all remaining space
+
+  gtk_overlay_set_child (GTK_OVERLAY (overlay), game_area);
+  gtk_box_append (GTK_BOX (layout), overlay);
+
+  // Place the grid at the center of the game area
+  GtkWidget *grid = gtk_grid_new ();
+  int grid_width = (12 * CARD_OVERLAP) + CARD_WIDTH + (2 * CARD_HEIGHT) + 100;
+  gtk_widget_set_size_request (grid, grid_width, -1);
+  gtk_widget_set_hexpand (grid, FALSE);
+  gtk_widget_set_vexpand (grid, FALSE);
+  gtk_widget_set_halign (grid, GTK_ALIGN_CENTER);
+  gtk_widget_set_valign (grid, GTK_ALIGN_CENTER);
+  gtk_box_append (GTK_BOX (game_area), grid);
+
+  card_data_t *disp_data = g_new0 (card_data_t, 1);
+  disp_data->grid = grid;
+  disp_data->game = game;
+  disp_data->config = config;
+
+  // Connect the signal to the grid refresh callback
+  g_signal_connect_swapped (g_application_get_default (), SIGNAL_CARD_PLAYED,
+                            G_CALLBACK (on_card_played_signal), disp_data);
+
+  // Attach data to the grid widget so g_free is called on destruction
+  g_object_set_data_full (G_OBJECT (grid), "display-data", disp_data, g_free);
+
+  update_game_display (grid, game, config);
+  set_bidding_table (overlay, game, config);
+}

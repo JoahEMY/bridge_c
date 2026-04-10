@@ -92,7 +92,7 @@ create_bid_history_item (bid_t bid, config_info_t *config)
 
   gtk_box_append (GTK_BOX (card), label);
 
-  // CSS classes according to the bid type
+  // CSS classes based on the bid type
   gtk_widget_add_css_class (card, "history-bid-card");
 
   return card;
@@ -111,11 +111,11 @@ set_bidding_history_columns (game_t *game, direction_t dir,
   gtk_widget_add_css_class (header, "history-header");
   gtk_box_append (GTK_BOX (col_vbox), header);
 
-  // 3. Iterate through the bidding history
-  // We only process bids belonging to 'dir'
+  // 3. Iterate over the bidding history
+  // Only process bids that belong to 'dir'
   for (int i = 0; i < game->bid_count; i++)
     {
-      // Calculate who owns bid i
+      // Calculate which player owns bid i
       // (dealer_dir + i) % 4 gives the current player's direction
       if ((game->dealer + i) % 4 == dir)
         {
@@ -146,7 +146,7 @@ create_bidding_history_area (GtkWidget *box, game_t *game,
   history_data->game = game;
   history_data->config = config;
 
-  // Attach the structure to the widget.
+  // Attach the struct to the widget.
   // g_free will be called automatically when history_hbox is destroyed.
   g_object_set_data_full (G_OBJECT (history_hbox), "my-history-ptr",
                           history_data, g_free);
@@ -155,8 +155,7 @@ create_bidding_history_area (GtkWidget *box, game_t *game,
       g_application_get_default (), SIGNAL_BID_MADE,
       G_CALLBACK (update_bidding_history), history_data);
 
-  // OPTIONAL: If you also want to cleanly disconnect the signal upon
-  // destruction
+  // OPTIONAL: To also properly disconnect the signal on destruction
   g_object_set_data (G_OBJECT (history_hbox), "signal-handler",
                      GUINT_TO_POINTER (handler_id));
 
@@ -174,7 +173,7 @@ set_info_panel (GtkWidget *layout, game_t *game, config_info_t *config)
   gtk_widget_add_css_class (sidebar, "sidebar-style");
   gtk_box_append (GTK_BOX (layout), sidebar);
 
-  // Example: Add a title to the sidebar
+  // Add a title to the sidebar
   GtkWidget *label = gtk_label_new ("Bids / Scores");
   gtk_widget_set_margin_top (label, 20);
   gtk_box_append (GTK_BOX (sidebar), label);

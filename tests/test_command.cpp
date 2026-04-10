@@ -209,3 +209,36 @@ TEST(CommandTest, QuitLogic) {
     // so we clean up ourselves for the test
     if (game) game_free(game);
 }
+
+TEST(CommandBranchTest, Hint_PhaseBranches) {
+    game_t *game = game_new();
+    config_info_t config = {};
+
+    // Branch: Phase Bidding
+    game->phase = PHASE_BIDDING;
+    EXPECT_EQ(cmd_hint(1, nullptr, &game, &config), 0);
+
+    // Branch: Phase Play
+    game->phase = PHASE_PLAY;
+    EXPECT_EQ(cmd_hint(1, nullptr, &game, &config), 0);
+
+    game_free(game);
+}
+
+TEST(CommandBranchTest, Quit_NoSaveBranch) {
+    game_t *game = game_new();
+    config_info_t config = {};
+
+    // Simulate 'n' for "Do you want to save?"
+    FILE *tmp = tmpfile();
+    fputs("n\n", tmp);
+    rewind(tmp);
+    FILE *old_stdin = stdin;
+    stdin = tmp;
+
+    EXPECT_EQ(cmd_quit(1, nullptr, &game, &config), -1);
+
+    stdin = old_stdin;
+    fclose(tmp);
+    game_free(game);
+}

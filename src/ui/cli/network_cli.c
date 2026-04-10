@@ -3,15 +3,15 @@
 #include <sys/select.h>
 #include <sys/time.h>
 #include <sys/types.h>
-#include <unistd.h> /* Pour close() et les constantes de descripteurs */
+#include <unistd.h> /* For close() and file descriptor constants */
 
-/* --- Implémentation des événements réseaux pour le CLI --- */
+/* --- Implementation of network events for the CLI --- */
 
 void
 cli_on_connected (int fd)
 {
-  printf ("\n[CLI] Connecté avec succès au serveur ! (Socket: %d)\n", fd);
-  printf ("[CLI] En attente que la table soit complète...\n");
+  printf ("\n[CLI] Successfully connected to server! (Socket: %d)\n", fd);
+  printf ("[CLI] Waiting for the table to be full...\n");
 }
 
 void
@@ -20,8 +20,8 @@ cli_on_hand_received (hand_t hand, game_t *game)
   printf ("\n==============================\n");
   printf ("         YOUR HAND\n");
   printf ("==============================\n");
-  // Utilisation directe de ton utilitaire !
-  game->player_list[SOUTH].hand = hand;
+  // Direct use of the utility function!
+  game->player_list[game->me_absolute].hand = hand;
   print_hand (hand);
 
   printf ("==============================\n\n");
@@ -30,7 +30,7 @@ cli_on_hand_received (hand_t hand, game_t *game)
 void
 cli_on_bid_received (direction_t player, bid_t bid, game_t *game)
 {
-  // On utilise ta fonction direction_to_string
+  // Use the direction_to_string function
   if (game_add_bid (game, bid))
     {
       printf ("[NET] %s bid %s\n",
@@ -45,7 +45,7 @@ cli_on_card_played (direction_t player, card_t card, game_t *game)
 {
   direction_t relative_player
       = get_relative_position (player, game->me_absolute);
-  if (relative_player != SOUTH && player != game->dummy)
+  if (player != game->me_absolute && player != game->dummy)
     {
       player_add_card (&game->player_list[player], card);
     }
@@ -60,7 +60,7 @@ cli_on_card_played (direction_t player, card_t card, game_t *game)
 void
 cli_on_message (const char *msg)
 {
-  printf ("\n[Serveur] %s\n>> ", msg);
+  printf ("\n[Serveur] %s\n ", msg);
   fflush (stdout); // Pour réafficher le prompt proprement
 }
 
@@ -69,15 +69,15 @@ cli_on_message (const char *msg)
 int
 start_cli_client (config_info_t *config, game_t *game)
 {
-  /* 1. On définit les réactions de la CLI (tes callbacks) */
+  /* 1. Define the CLI's reactions (callbacks) */
   net_events_t cli_events = { .on_connected = cli_on_connected,
                               .on_hand_received = cli_on_hand_received,
                               .on_bid_received = cli_on_bid_received,
                               .on_card_played = cli_on_card_played,
                               .on_message = cli_on_message };
 
-  /* 2. On se connecte via la nouvelle fonction simplifiée */
-  /* (Elle remplit config->server_fd) */
+  /* 2. Connect via the simplified function */
+  /* (It fills config->server_fd) */
   if (net_join_server (config->server_addr, config->server_port, &cli_events,
                        config)
       < 0)
@@ -95,13 +95,13 @@ start_cli_client (config_info_t *config, game_t *game)
   while (1)
     {
       FD_ZERO (&read_fds);
-      FD_SET (0, &read_fds);  /* Surveille le clavier */
-      FD_SET (fd, &read_fds); /* Surveille le serveur */
+      FD_SET (0, &read_fds);  /* Watch stdin */
+      FD_SET (fd, &read_fds); /* Watch the server */
 
       if (select (fd + 1, &read_fds, NULL, NULL, NULL) < 0)
         break;
 
-      /* CAS A : Entrée clavier */
+      /* CASE A: Keyboard input */
       if (FD_ISSET (0, &read_fds))
         {
           char line[256];
@@ -118,18 +118,24 @@ start_cli_client (config_info_t *config, game_t *game)
             }
         }
 
-      /* CAS B : Message du serveur */
+      /* CASE B: Server message */
       if (FD_ISSET (fd, &read_fds))
         {
-          /* C'EST ICI QUE LA MAGIE OPÈRE :
-             On appelle net_process_incoming en lui passant cli_events.
-             C'est elle qui va appeler cli_on_hand_received() etc. */
+          /* THIS IS WHERE THE MAGIC HAPPENS:
+             We call net_process_incoming passing cli_events.
+             It will call cli_on_hand_received() etc. */
           if (net_process_incoming (config->server_fd, game, &cli_events,
                                     config)
               < 0)
             {
               printf ("\n[Lost connection with server]\n");
               break;
+            }
+
+          if (!config->local_ai_mode)
+            {
+              printf (">> ");
+              fflush (stdout);
             }
         }
     }
