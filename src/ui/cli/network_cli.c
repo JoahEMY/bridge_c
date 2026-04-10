@@ -60,8 +60,8 @@ cli_on_card_played (direction_t player, card_t card, game_t *game)
 void
 cli_on_message (const char *msg)
 {
-  printf ("\n[Serveur] %s\n>> ", msg);
-  fflush (stdout); // To cleanly re-display the prompt
+  printf ("\n[Serveur] %s\n ", msg);
+  fflush (stdout); // Pour réafficher le prompt proprement
 }
 
 /* --- Initialisation --- */
@@ -130,6 +130,12 @@ start_cli_client (config_info_t *config, game_t *game)
             {
               printf ("\n[Lost connection with server]\n");
               break;
+            }
+
+          if (!config->local_ai_mode)
+            {
+              printf (">> ");
+              fflush (stdout);
             }
         }
     }

@@ -102,6 +102,7 @@ target_link_libraries(test_client
     bridge_core
     bridge_ui_cli
     bridge_utils
+    bridge_ai
     GTest::gtest_main
     readline
 )

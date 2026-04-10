@@ -4,6 +4,7 @@
  */
 
 #include "network/client.h"
+#include "ai/ai.h"
 #include "network/network_event.h"
 #include "utils/utils.h"
 
@@ -81,11 +82,13 @@ handle_single_message (char *line, game_t *game, net_events_t *events,
       int me;
       sscanf (line, "WELCOME %d", &me);
       game->me_absolute = (direction_t)me;
+      game->phase = PHASE_FINISHED;
       printf ("Je suis le joueur : %s\n",
               direction_to_string (game->me_absolute));
     }
   else if (strcmp (cmd, "GAME_START") == 0)
     {
+      game->phase = PHASE_BIDDING;
       if (events->on_message)
         events->on_message ("Le jeu commence !");
     }
@@ -184,6 +187,7 @@ net_process_incoming (int fd, game_t *game, net_events_t *events,
       handle_single_message (line, game, events, config);
       line = strtok (NULL, "\n");
     }
+  network_trigger_ai (game, fd, config);
   return 1;
 }
 
@@ -247,6 +251,70 @@ net_list_local_servers (config_info_t *config)
 }
 
 /* --- API Functions --- */
+
+void
+network_trigger_ai (game_t *game, int socket_fd, config_info_t *config)
+{
+  /* Basic safety checks */
+  if (!game || game->phase == PHASE_FINISHED)
+    return;
+
+  /* Only proceed if this client was launched in AI mode (-a) */
+  if (!config->local_ai_mode)
+    return;
+
+  /* 1. Authority Check: Is it our turn to think? */
+  bool is_my_turn = false;
+  direction_t current = game->current_player;
+
+  /* Case A: It is our actual seat's turn */
+  if (current == game->me_absolute)
+    {
+      is_my_turn = true;
+    }
+  /* Case B: We are the declarer and it's the dummy's turn to play */
+  else if (game->phase == PHASE_PLAY && current == game->dummy
+           && game->declarer == game->me_absolute)
+    {
+      if (config->verbose)
+        printf ("[DEBUG] Local AI acting as declarer for dummy player\n");
+      is_my_turn = true;
+    }
+
+  if (!is_my_turn)
+    return;
+
+  if (config->verbose)
+    printf ("[INFO] AI is thinking for player %s...\n",
+            direction_to_string (current));
+
+  /* 3. Action Selection & Network Transmission */
+  if (game->phase == PHASE_BIDDING)
+    {
+      /* Ensure the AI core knows it's authorized to process this hand */
+      game->player_list[current].is_ai = true;
+
+      bid_t bid = ai_select_bid (game);
+
+      if (config->verbose)
+        printf ("[DEBUG] Local AI selected bid: %s\n", bid_to_string (bid));
+
+      net_send_bid (socket_fd, bid, config);
+    }
+  else if (game->phase == PHASE_PLAY)
+    {
+      /* Ensure the AI core knows it's authorized to process this hand */
+      game->player_list[current].is_ai = true;
+
+      card_t card = ai_select_card (game);
+
+      if (config->verbose)
+        printf ("[DEBUG] Local AI selected card: %d of %s\n", card.value,
+                color_to_string (card.color));
+
+      net_play_card (socket_fd, card, config);
+    }
+}
 
 int
 handle_network_action (char *arg, game_t *game, config_info_t *config)

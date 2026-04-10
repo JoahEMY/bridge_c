@@ -35,6 +35,13 @@ int net_process_incoming (int fd, game_t *game, net_events_t *events,
 int handle_network_action (char *arg, game_t *game, config_info_t *config);
 
 /**
+ * @brief Logic for triggering the AI on the client side in network mode.
+ * Checks if the local player (or the dummy controlled by the local player)
+ * needs to move and sends the decision to the server.
+ */
+void network_trigger_ai (game_t *game, int socket_fd, config_info_t *config);
+
+/**
  * @brief display the server list
  * @return a control integer for error,
  */
