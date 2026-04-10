@@ -23,7 +23,7 @@ cache:
 
 # Common deps macro
 .install_deps: &install_deps
-  apt-get update -qq && apt-get install -y -qq gcc g++ cmake libreadline-dev gettext clang-format valgrind libgtk-4-dev
+  apt-get update -qq && apt-get install -y -qq git gcc g++ cmake curl ca-certificates pkg-config libreadline-dev gettext clang-format valgrind libgtk-4-dev
 
 # ── Lint (clang-format) ───────────────────────────────────────────────────────
 format-check:
