@@ -57,6 +57,7 @@ endif()
 # Separate logic (library) from executable to facilitate testing
 include(CTest)
 include(GoogleTest)
+set(MEMORYCHECK_COMMAND_OPTIONS "--error-exitcode=1 --leak-check=full --show-leak-kinds=definite")
 enable_testing()
 add_subdirectory(src)
 add_subdirectory(tests)

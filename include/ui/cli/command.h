@@ -3,11 +3,11 @@
  * @brief Shell command definitions and handlers for the CLI (F5 framework).
  */
 
-#ifndef COMMAND_H
-#define COMMAND_H
+#ifndef CLI_COMMAND_H
+#define CLI_COMMAND_H
 
 #include "core/game.h"
-#include "ui/utils/config.h"
+#include "utils/config.h"
 
 /** @brief Maximum number of arguments allowed for a single shell command. */
 #define MAX_ARGS 32
@@ -108,4 +108,4 @@ int cmd_play (int argc, char *argv[], game_t **game, config_info_t *config);
 int cmd_hand (int argc, char *argv[], game_t **game, config_info_t *config);
 int cmd_bid (int argc, char *argv[], game_t **game, config_info_t *config);
 
-#endif // COMMAND_H
+#endif // CLI_COMMAND_H

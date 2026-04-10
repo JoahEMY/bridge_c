@@ -67,6 +67,8 @@ const char *color_to_string (color_t color);
  */
 char *value_to_string (value_t value);
 
+char *bid_to_string (bid_t bid);
+
 /* --- Display Utilities --- */
 
 /**
@@ -114,6 +116,9 @@ int tokenize (char *line, char **argv, const char *separator,
 // GUI
 // ============================================================================
 
+#define SIGNAL_BID_MADE "bid-made"
+#define SIGNAL_CARD_PLAYED "card-played"
+
 card_t *get_card_list_from_hand (hand_t hand, config_info_t *config);
 
 char *get_suit_full_name (color_t color);
@@ -122,5 +127,15 @@ GtkWidget *create_card_from_png (const char *suit, const char *value,
                                  config_info_t *config);
 
 void clear_container (GtkWidget *container);
+
+// ============================================================================
+// NETWORK
+// ============================================================================
+
+void parse_join_address (const char *input, config_info_t *config);
+
+direction_t get_relative_position (direction_t target_abs, direction_t me_abs);
+
+const char *relative_direction_to_string (direction_t relative_pos);
 
 #endif // UTILS_H

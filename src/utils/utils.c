@@ -1,5 +1,6 @@
-#include "ui/utils/utils.h"
+#include "utils/utils.h"
 #include "ui/cli/command.h"
+#include "utils/i18n.h"
 
 // ============================================================================
 // CLI
@@ -54,16 +55,16 @@ direction_to_string (direction_t direction)
   switch (direction)
     {
     case NORTH:
-      return "NORTH";
+      return _ ("NORTH");
 
     case EAST:
-      return "EAST";
+      return _ ("EAST");
 
     case SOUTH:
-      return "SOUTH";
+      return _ ("SOUTH");
 
     case WEST:
-      return "WEST";
+      return _ ("WEST");
 
     default:
       return "NAN";
@@ -132,6 +133,33 @@ value_to_string (value_t value)
     }
 }
 
+char *
+bid_to_string (bid_t bid)
+{
+  switch (bid.type)
+    {
+    case BID_CALL:
+      char buf[64];
+      snprintf (buf, sizeof (buf), "%d %s", bid.level,
+                color_to_string (bid.strain));
+      char *msg = buf;
+      return msg;
+      break;
+    case BID_PASS:
+      return "PASS";
+      break;
+    case BID_DOUBLE:
+      return "DOUBLE";
+      break;
+    case BID_REDOUBLE:
+      return "REDOUBLE";
+      break;
+    default:
+      return "UNKNOWN BID";
+      break;
+    }
+}
+
 void
 print_hand (hand_t hand)
 {
@@ -169,7 +197,7 @@ parse_card (char *play, card_t *played_card, config_info_t *config)
   size_t len = strlen (play);
   if (len < 2 || len > 3)
     {
-      if (config && config->debug)
+      if (config && config->settings.debug)
         fprintf (stdout, "[DEBUG] parse_card: '%s' invalid length\n", play);
       return 0;
     }
@@ -215,7 +243,7 @@ parse_card (char *play, card_t *played_card, config_info_t *config)
   // Validation of the value (cards start at 2)
   if (val < 2 || val > 14)
     {
-      if (config && config->debug)
+      if (config && config->settings.debug)
         fprintf (stdout, "[DEBUG] parse_card: '%s' invalid value\n", play);
       return 0;
     }
@@ -251,7 +279,7 @@ parse_card (char *play, card_t *played_card, config_info_t *config)
     }
 
   /* 3. Debug Output */
-  if (config && config->debug)
+  if (config && config->settings.debug)
     {
       if (success)
         fprintf (stdout, "[DEBUG] parse_card: '%s' OK (V:%d, C:%d)\n", play,
@@ -272,7 +300,7 @@ parse_bid (char *str, int *level, color_t *strain, config_info_t *config)
 
   if (strlen (str) < 2)
     {
-      if (config && config->debug)
+      if (config && config->settings.debug)
         fprintf (stdout, "[DEBUG] parse_bid: '%s' too short\n", str);
       return 0;
     }
@@ -281,7 +309,7 @@ parse_bid (char *str, int *level, color_t *strain, config_info_t *config)
   int l = str[0] - '0';
   if (l < 1 || l > 7)
     {
-      if (config && config->debug)
+      if (config && config->settings.debug)
         fprintf (stdout, "[DEBUG] parse_bid: invalid level '%c'\n", str[0]);
       return 0;
     }
@@ -306,7 +334,7 @@ parse_bid (char *str, int *level, color_t *strain, config_info_t *config)
       success = 0;
     }
 
-  if (config && config->debug)
+  if (config && config->settings.debug)
     {
       if (success)
         fprintf (stdout, "[DEBUG] parse_bid: '%s' OK (Level %d, Strain %d)\n",
@@ -334,7 +362,7 @@ tokenize (char *line, char **argv, const char *separators,
     }
 
   // DEBUG: Show exactly what was received before strtok modifies it
-  if (config->debug)
+  if (config->settings.debug)
     {
       fprintf (stdout, "[DEBUG] Tokenize: Raw input '%s'\n", line);
     }
@@ -350,7 +378,7 @@ tokenize (char *line, char **argv, const char *separators,
   argv[argc] = NULL;
 
   // DEBUG: Show the resulting tokens
-  if (config->debug)
+  if (config->settings.debug)
     {
       fprintf (stdout, "[DEBUG] Tokenize: Found %d tokens:", argc);
       for (int i = 0; i < argc; i++)
@@ -371,11 +399,11 @@ card_t *
 get_card_list_from_hand (hand_t hand, config_info_t *config)
 {
   int num_card = hand_count (&hand);
-  if (config && config->debug)
+  if (config && config->settings.debug)
     printf ("[DEBUG] Extracting %d cards from hand to list\n", num_card);
 
   card_t *card_list = malloc (num_card * sizeof (card_t));
-  if (!card_list && config->debug)
+  if (!card_list && config->settings.debug)
     fprintf (stderr, "[ERROR] Malloc failed in get_card_list_from_hand\n");
   int index = 0;
 
@@ -414,7 +442,7 @@ get_suit_full_name (color_t color)
       break;
 
     default:
-      return "";
+      return "NAN";
       break;
     }
 }
@@ -432,7 +460,7 @@ create_card_from_png (const char *suit, const char *value,
   snprintf (path, sizeof (path), "../data/assets/img/card/%s/%s.png", suit,
             value);
 
-  if (config && config->debug)
+  if (config && config->settings.debug)
     printf ("[DEBUG] Full path: %s\n", path);
 
   GtkWidget *picture = gtk_picture_new_for_filename (path);
@@ -469,5 +497,68 @@ clear_container (GtkWidget *container)
               gtk_grid_remove (GTK_GRID (container), child);
             }
         }
+    }
+}
+
+// ============================================================================
+// NETWORK
+// ============================================================================
+
+void
+parse_join_address (const char *input, config_info_t *config)
+{
+  // On cherche le caractère ':'
+  char *colon = strchr (input, ':');
+
+  if (colon == NULL)
+    {
+      // Pas de ':', on prend l'adresse telle quelle et on met un port par
+      // défaut
+      config->server_addr = g_strdup (input);
+      config->server_port = 12345; // Ton port par défaut
+      if (config->verbose)
+        printf ("[INFO] No port specified, using default port : %d\n",
+                config->server_port);
+    }
+  else
+    {
+      // On calcule la longueur de l'adresse (tout ce qui est avant le ':')
+      size_t addr_len = colon - input;
+      config->server_addr = g_strndup (input, addr_len);
+
+      // Le port est juste après le ':'
+      config->server_port = atoi (colon + 1);
+    }
+
+  if (config->settings.debug)
+    {
+      printf ("[DEBUG] Parsing Join: Addr='%s', Port=%d\n",
+              config->server_addr, config->server_port);
+    }
+}
+
+direction_t
+get_relative_position (direction_t target_abs, direction_t me_abs)
+{
+  // On calcule l'écart et on le décale pour que "me_abs" tombe sur SOUTH (1)
+  // Formule : (PositionCible - MaPosition + PositionSouhaitée) % 4
+  return (target_abs - me_abs + 2 + 4) % 4;
+}
+
+const char *
+relative_direction_to_string (direction_t relative_pos)
+{
+  switch (relative_pos)
+    {
+    case NORTH:
+      return "NORD (Partenaire)";
+    case EAST:
+      return "EST (Droite)";
+    case SOUTH:
+      return "SOUTH (Moi)";
+    case WEST:
+      return "OUEST (Gauche)";
+    default:
+      return "Inconnu";
     }
 }

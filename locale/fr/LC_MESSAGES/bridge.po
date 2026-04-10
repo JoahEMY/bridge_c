@@ -1,0 +1,476 @@
+# Bridge in C — French translation
+# Copyright (C) 2025-2026 University of Bordeaux
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: bridge 1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-04-09 00:00+0000\n"
+"PO-Revision-Date: 2026-04-09 00:00+0000\n"
+"Last-Translator: Bridge Team <bridge@u-bordeaux.fr>\n"
+"Language-Team: French\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: src/main.c
+msgid "Usage: bridge [options]\n"
+msgstr "Utilisation : bridge [options]\n"
+
+#: src/main.c
+msgid "Options:\n"
+msgstr "Options :\n"
+
+#: src/main.c
+msgid "  -h, --help               Show this help message\n"
+msgstr "  -h, --help               Afficher ce message d'aide\n"
+
+#: src/main.c
+msgid "  -V, --version            Show version information\n"
+msgstr "  -V, --version            Afficher les informations de version\n"
+
+#: src/main.c
+msgid "  -v, --verbose            Enable verbose mode\n"
+msgstr "  -v, --verbose            Activer le mode verbeux\n"
+
+#: src/main.c
+msgid "  -d, --debug              Show debug messages\n"
+msgstr "  -d, --debug              Afficher les messages de débogage\n"
+
+#: src/main.c
+msgid "  -s, --seed N             Set the random seed (F6)\n"
+msgstr "  -s, --seed N             Définir la graine aléatoire (F6)\n"
+
+#: src/main.c
+msgid "  -o, --open-game          Start an open game (F8)\n"
+msgstr "  -o, --open-game          Démarrer en partie ouverte (F8)\n"
+
+#: src/main.c
+msgid "  -m, --max-games N        Maximum number of games (F9)\n"
+msgstr "  -m, --max-games N        Nombre maximum de parties (F9)\n"
+
+#: src/main.c
+msgid "  -a, --ai-player PLAYERS  Set AI players (e.g., NES for North, East, South; A for all)\n"
+msgstr "  -a, --ai-player JOUEURS  Définir les joueurs IA (ex. : NES pour Nord, Est, Sud ; A pour tous)\n"
+
+#: src/main.c
+msgid "      --ai-time SEC        Set AI bounded time (F29)\n"
+msgstr "      --ai-time SEC        Définir le temps maximum de l'IA (F29)\n"
+
+#: src/main.c
+msgid "      --ai-expecti-depth N Set ExpectiMinimax search depth (F32)\n"
+msgstr "      --ai-expecti-depth N Définir la profondeur de recherche ExpectiMinimax (F32)\n"
+
+#: src/main.c
+msgid "  -x, --shuffle ALGO       Set shuffle algorithm (F7)\n"
+msgstr "  -x, --shuffle ALGO       Choisir l'algorithme de mélange (F7)\n"
+
+#: src/main.c
+msgid "  -g, --gui                Launch Graphical User Interface (F5)\n"
+msgstr "  -g, --gui                Lancer l'interface graphique (F5)\n"
+
+#: src/main.c
+msgid "      --ai-mode MODE       Set AI generic mode (F34, F35, etc.)\n"
+msgstr "      --ai-mode MODE       Choisir le mode IA générique (F34, F35, etc.)\n"
+
+#: src/main.c
+msgid "      --ai-pimc-samples N  Set AI PIMC samples count\n"
+msgstr "      --ai-pimc-samples N  Définir le nombre d'échantillons PIMC\n"
+
+#: src/main.c
+msgid "      --ai-expecti-scoring SCORING Set AI expecti scoring mode\n"
+msgstr "      --ai-expecti-scoring SCORING Définir le mode de score ExpectiMinimax\n"
+
+#: src/main.c
+msgid "  -S, --server PORT        Start a server on given port (F38)\n"
+msgstr "  -S, --server PORT        Démarrer un serveur sur le port donné (F38)\n"
+
+#: src/main.c
+msgid "  -D, --daemon             Run server in daemon mode (F39)\n"
+msgstr "  -D, --daemon             Lancer le serveur en mode démon (F39)\n"
+
+#: src/main.c
+msgid "  -j, --join ADDRESS:PORT  Join the server at ADDRESS and PORT (F39)\n"
+msgstr "  -j, --join ADRESSE:PORT  Rejoindre le serveur à ADRESSE et PORT (F39)\n"
+
+#: src/main.c
+msgid "Verbose mode enabled\n"
+msgstr "Mode verbeux activé\n"
+
+#: src/main.c
+msgid "Showing debug messages\n"
+msgstr "Affichage des messages de débogage\n"
+
+#: src/main.c
+msgid "Showing all cards\n"
+msgstr "Affichage de toutes les cartes\n"
+
+#: src/main.c
+msgid "Error: Invalid AI player '%s'. Each character must be one of n, e, s, w, a (case insensitive).\n"
+msgstr "Erreur : Joueur IA '%s' invalide. Chaque caractère doit être l'un de n, e, s, w, a (insensible à la casse).\n"
+
+#: src/main.c
+msgid "Error: Memory allocation failed\n"
+msgstr "Erreur : Échec de l'allocation mémoire\n"
+
+#: src/main.c
+msgid "[ERROR] : Can't connect to server.\n"
+msgstr "[ERREUR] : Impossible de se connecter au serveur.\n"
+
+#: src/main.c
+msgid "Network/Server is not implemented yet.\n"
+msgstr "Réseau/Serveur pas encore implémenté.\n"
+
+#: src/main.c
+msgid "Welcome to Bridge. Use -h for help.\n"
+msgstr "Bienvenue dans Bridge. Utilisez -h pour l'aide.\n"
+
+#: src/ui/cli/shell.c
+msgid "--- Bridge CLI Mode ---\n"
+msgstr "--- Mode CLI de Bridge ---\n"
+
+#: src/ui/cli/shell.c
+msgid "Type 'help' for commands or 'exit' to quit.\n"
+msgstr "Tapez 'help' pour les commandes ou 'exit' pour quitter.\n"
+
+#: src/ui/cli/shell.c
+msgid "ERROR: Failed to load '%s'. Starting new game.\n"
+msgstr "ERREUR : Impossible de charger '%s'. Nouvelle partie lancée.\n"
+
+#: src/ui/cli/shell.c
+msgid "\n=== %s's turn [%s] ===\n"
+msgstr "\n=== Tour de %s [%s] ===\n"
+
+#: src/ui/cli/shell.c
+msgid "Bidding"
+msgstr "Enchères"
+
+#: src/ui/cli/shell.c
+msgid "Play"
+msgstr "Jeu"
+
+#: src/ui/cli/shell.c
+msgid "Bids:"
+msgstr "Enchères :"
+
+#: src/ui/cli/shell.c src/ui/cli/command.c
+msgid "Contract: %d%s by %s\n"
+msgstr "Contrat : %d%s par %s\n"
+
+#: src/ui/cli/shell.c src/ui/cli/command.c
+msgid "Tricks \xe2\x80\x94 NS: %d  EW: %d\n"
+msgstr "Levées \xe2\x80\x94 NS : %d  EW : %d\n"
+
+#: src/ui/cli/shell.c
+msgid "Table:"
+msgstr "Table :"
+
+#: src/ui/cli/shell.c
+msgid "Hand:\n"
+msgstr "Main :\n"
+
+#: src/ui/cli/shell.c
+msgid "\n[INFO] Game is finished!\n"
+msgstr "\n[INFO] La partie est terminée !\n"
+
+#: src/ui/cli/shell.c
+msgid "Contract: %d%s by %s \xe2\x80\x94 Tricks NS: %d  EW: %d\n"
+msgstr "Contrat : %d%s par %s \xe2\x80\x94 Levées NS : %d  EW : %d\n"
+
+#: src/ui/cli/shell.c
+msgid "Score %s: %d (total NS: %d  EW: %d)\n"
+msgstr "Score %s : %d (total NS : %d  EW : %d)\n"
+
+#: src/ui/cli/shell.c
+msgid "\n=== Session over (%d games) ===\n"
+msgstr "\n=== Session terminée (%d parties) ===\n"
+
+#: src/ui/cli/shell.c
+msgid "Winner: NS  (%d vs %d)\n"
+msgstr "Vainqueur : NS  (%d vs %d)\n"
+
+#: src/ui/cli/shell.c
+msgid "Winner: EW  (%d vs %d)\n"
+msgstr "Vainqueur : EW  (%d vs %d)\n"
+
+#: src/ui/cli/shell.c
+msgid "Tie: NS %d  EW %d\n"
+msgstr "Égalité : NS %d  EW %d\n"
+
+#: src/ui/cli/shell.c
+msgid "Type 'new' to start a new session.\n"
+msgstr "Tapez 'new' pour démarrer une nouvelle session.\n"
+
+#: src/ui/cli/shell.c
+msgid "Type 'new' to start another.\n"
+msgstr "Tapez 'new' pour en commencer une autre.\n"
+
+#: src/ui/cli/shell.c
+msgid "found in history: %s\n"
+msgstr "trouvé dans l'historique : %s\n"
+
+#: src/ui/cli/shell.c
+msgid "no command in history starting with %s\n"
+msgstr "aucune commande dans l'historique commençant par %s\n"
+
+#: src/ui/cli/shell.c
+msgid "[AI] %s bids: PASS\n"
+msgstr "[IA] %s annonce : PASS\n"
+
+#: src/ui/cli/shell.c
+msgid "[AI] %s bids: DOUBLE\n"
+msgstr "[IA] %s annonce : DOUBLE\n"
+
+#: src/ui/cli/shell.c
+msgid "[AI] %s bids: REDOUBLE\n"
+msgstr "[IA] %s annonce : SURCONTRE\n"
+
+#: src/ui/cli/shell.c
+msgid "[AI] %s bids: %d%s\n"
+msgstr "[IA] %s annonce : %d%s\n"
+
+#: src/ui/cli/shell.c
+msgid "[AI] %s plays: %s%s\n"
+msgstr "[IA] %s joue : %s%s\n"
+
+#: src/ui/cli/shell.c
+msgid "ERROR: invalid double\n"
+msgstr "ERREUR : contre invalide\n"
+
+#: src/ui/cli/shell.c
+msgid "ERROR: invalid redouble\n"
+msgstr "ERREUR : surcontre invalide\n"
+
+#: src/ui/cli/shell.c
+msgid "ERROR: invalid bid command\n"
+msgstr "ERREUR : annonce invalide\n"
+
+#: src/ui/cli/shell.c
+msgid "ERROR: Invalid move\n"
+msgstr "ERREUR : coup invalide\n"
+
+#: src/ui/cli/shell.c
+msgid "ERROR: Unknown command '%s'. Type 'help' to see all supported commands.\n"
+msgstr "ERREUR : Commande inconnue '%s'. Tapez 'help' pour voir toutes les commandes.\n"
+
+#: src/ui/cli/command.c
+msgid "new [ARGS]: Starts a new game. If arguments are added, it is possible to play against an AI, choose your color, etc."
+msgstr "new [ARGS] : Démarre une nouvelle partie. Si des arguments sont ajoutés, il est possible de jouer contre une IA, choisir sa couleur, etc."
+
+#: src/ui/cli/command.c
+msgid "help [CMD]: Displays help for the shell or for 'CMD'."
+msgstr "help [CMD] : Affiche l'aide du shell ou de 'CMD'."
+
+#: src/ui/cli/command.c
+msgid "quit: Quits the program."
+msgstr "quit : Quitte le programme."
+
+#: src/ui/cli/command.c
+msgid "load FILE: Loads a game from a file."
+msgstr "load FICHIER : Charge une partie depuis un fichier."
+
+#: src/ui/cli/command.c
+msgid "save FILE: Saves the current game."
+msgstr "save FICHIER : Sauvegarde la partie en cours."
+
+#: src/ui/cli/command.c
+msgid "shuffle: Shuffles the deck."
+msgstr "shuffle : Mélange le jeu de cartes."
+
+#: src/ui/cli/command.c
+msgid "hint: Displays a tip for the move to play."
+msgstr "hint : Affiche un conseil pour le coup à jouer."
+
+#: src/ui/cli/command.c
+msgid "undo [N]: Undoes the last move (or the last N)."
+msgstr "undo [N] : Annule le dernier coup (ou les N derniers)."
+
+#: src/ui/cli/command.c
+msgid "redo [N]: Redoes the last undone move (or the last N)."
+msgstr "redo [N] : Rejoue le dernier coup annulé (ou les N derniers)."
+
+#: src/ui/cli/command.c
+msgid "show hand: Displays the player's current hand.\nshow score: Displays the players' current score.\nshow history: Displays the history of moves played.\nshow configuration: Displays the configuration."
+msgstr "show hand : Affiche la main du joueur courant.\nshow score : Affiche le score des joueurs.\nshow history : Affiche l'historique des coups.\nshow configuration : Affiche la configuration."
+
+#: src/ui/cli/command.c
+msgid "set PARAM=VALUE: Changes the current configuration, for example: 'set debug = true'."
+msgstr "set PARAM=VALEUR : Change la configuration courante, par exemple : 'set debug = true'."
+
+#: src/ui/cli/command.c
+msgid "Save the game before quitting ? [y/N] "
+msgstr "Sauvegarder la partie avant de quitter ? [o/N] "
+
+#: src/ui/cli/command.c
+msgid "Enter save file path: "
+msgstr "Entrez le chemin du fichier de sauvegarde : "
+
+#: src/ui/cli/command.c
+msgid "ERROR: could not save to %s\n"
+msgstr "ERREUR : Impossible de sauvegarder vers %s\n"
+
+#: src/ui/cli/command.c
+msgid "Do you want to try again ? [y/N] "
+msgstr "Voulez-vous réessayer ? [o/N] "
+
+#: src/ui/cli/command.c
+msgid "ERROR : %d argument given (2 expected)\n"
+msgstr "ERREUR : %d argument donné (2 attendus)\n"
+
+#: src/ui/cli/command.c
+msgid "ERROR: Memory allocation failed\n"
+msgstr "Erreur : Échec de l'allocation mémoire\n"
+
+#: src/ui/cli/command.c
+msgid "Game loaded successfully!\n"
+msgstr "Partie chargée avec succès !\n"
+
+#: src/ui/cli/command.c
+msgid "ERROR: Failed to load game from '%s'\n"
+msgstr "ERREUR : Impossible de charger la partie depuis '%s'\n"
+
+#: src/ui/cli/command.c
+msgid "No game in progress.\n"
+msgstr "Aucune partie en cours.\n"
+
+#: src/ui/cli/command.c
+msgid "The game is already finished.\n"
+msgstr "La partie est déjà terminée.\n"
+
+#: src/ui/cli/command.c
+msgid "[Hint] %s: PASS\n"
+msgstr "[Conseil] %s : PASS\n"
+
+#: src/ui/cli/command.c
+msgid "[Hint] %s: DOUBLE\n"
+msgstr "[Conseil] %s : DOUBLE\n"
+
+#: src/ui/cli/command.c
+msgid "[Hint] %s: REDOUBLE\n"
+msgstr "[Conseil] %s : SURCONTRE\n"
+
+#: src/ui/cli/command.c
+msgid "[Hint] %s: %d%s\n"
+msgstr "[Conseil] %s : %d%s\n"
+
+#: src/ui/cli/command.c
+msgid "[Hint] No valid card found.\n"
+msgstr "[Conseil] Aucune carte valide trouvée.\n"
+
+#: src/ui/cli/command.c
+msgid "[Hint] %s: "
+msgstr "[Conseil] %s : "
+
+#: src/ui/cli/command.c
+msgid "ERROR: no game in progress\n"
+msgstr "ERREUR : aucune partie en cours\n"
+
+#: src/ui/cli/command.c
+msgid "ERROR: only human players can undo\n"
+msgstr "ERREUR : seuls les joueurs humains peuvent annuler\n"
+
+#: src/ui/cli/command.c
+msgid "ERROR: invalid number of undo\n"
+msgstr "ERREUR : nombre d'annulations invalide\n"
+
+#: src/ui/cli/command.c
+msgid "ERROR: cannot undo further\n"
+msgstr "ERREUR : impossible d'annuler davantage\n"
+
+#: src/ui/cli/command.c
+msgid "ERROR: only human players can redo\n"
+msgstr "ERREUR : seuls les joueurs humains peuvent rejouer\n"
+
+#: src/ui/cli/command.c
+msgid "ERROR: invalid number of redo\n"
+msgstr "ERREUR : nombre de répétitions invalide\n"
+
+#: src/ui/cli/command.c
+msgid "ERROR: cannot redo further\n"
+msgstr "ERREUR : impossible de rejouer davantage\n"
+
+#: src/ui/cli/command.c
+msgid "--- OPEN GAME: Showing all hands ---\n"
+msgstr "--- PARTIE OUVERTE : Affichage de toutes les mains ---\n"
+
+#: src/ui/cli/command.c
+msgid "%s's hand:\n"
+msgstr "Main de %s :\n"
+
+#: src/ui/cli/command.c
+msgid "trump is %s\n"
+msgstr "atout : %s\n"
+
+#: src/ui/cli/command.c
+msgid "current player hand (%s):\n"
+msgstr "main du joueur courant (%s) :\n"
+
+#: src/ui/cli/command.c
+msgid "Tricks made: %d / needed: %d\n"
+msgstr "Levées réalisées : %d / requises : %d\n"
+
+#: src/ui/cli/command.c
+msgid "Overtricks: +%d\n"
+msgstr "Levées en excès : +%d\n"
+
+#: src/ui/cli/command.c
+msgid "Undertricks: %d\n"
+msgstr "Levées manquantes : %d\n"
+
+#: src/ui/cli/command.c
+msgid "Score %s: %d\n"
+msgstr "Score %s : %d\n"
+
+#: src/ui/cli/command.c
+msgid "=== Session ===\n"
+msgstr "=== Session ===\n"
+
+#: src/ui/cli/command.c
+msgid "(no active game)\n"
+msgstr "(aucune partie active)\n"
+
+#: src/ui/cli/command.c
+msgid "\n=== Game settings ===\n"
+msgstr "\n=== Paramètres de jeu ===\n"
+
+#: src/ui/cli/command.c
+msgid "\n=== AI players ===\n"
+msgstr "\n=== Joueurs IA ===\n"
+
+#: src/ui/cli/command.c
+msgid "Usage: show [hand|score|history|configuration]\n"
+msgstr "Utilisation : show [hand|score|history|configuration]\n"
+
+#: src/ui/cli/command.c
+msgid "Error: '%s' is not a valid show option.\n"
+msgstr "Erreur : '%s' n'est pas une option show valide.\n"
+
+#: src/ui/cli/command.c
+msgid "Usage: set PARAM=VALUE\n"
+msgstr "Utilisation : set PARAM=VALEUR\n"
+
+#: src/ui/cli/command.c
+msgid "ERROR: set requires PARAM=VALUE format\n"
+msgstr "ERREUR : set nécessite le format PARAM=VALEUR\n"
+
+#: src/ui/cli/command.c
+msgid "ERROR: Unknown parameter '%s'\n"
+msgstr "ERREUR : Paramètre inconnu '%s'\n"
+
+#: src/ui/utils/utils.c
+msgid "NORTH"
+msgstr "NORD"
+
+#: src/ui/utils/utils.c
+msgid "SOUTH"
+msgstr "SUD"
+
+#: src/ui/utils/utils.c
+msgid "EAST"
+msgstr "EST"
+
+#: src/ui/utils/utils.c
+msgid "WEST"
+msgstr "OUEST"

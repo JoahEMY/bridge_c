@@ -5,12 +5,12 @@
  * @brief function relative to client in a hosting a game
  */
 
+#include "network_event.h"
+#include "utils/utils.h"
+
 #include <netdb.h>
 #include <netinet/in.h>
 #include <stdbool.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -26,27 +26,33 @@
  * @param port port of the server for the connection
  * @return a control integer for error,
  */
-int net_join_server (char *host_ip, uint16_t port);
+int net_join_server (char *host_ip, uint16_t port, net_events_t *events,
+                     config_info_t *config);
+
+int net_process_incoming (int fd, game_t *game, net_events_t *events,
+                          config_info_t *config);
+
+int handle_network_action (char *arg, game_t *game, config_info_t *config);
 
 /**
  * @brief display the server list
  * @return a control integer for error,
  */
-int net_server_list ();
+int net_list_local_servers (config_info_t *config);
 
 /**
  * @brief close the connection with the server and go back to main menu
  * @param socket socket to send a message
  * @return a control integer for error,
  */
-int net_quit (int socket);
+int net_quit (int socket, config_info_t *config);
 
 /**
  * @brief ping the server where you are
  * @param socket socket to send a message
  * @return a control integer for error,
  */
-int net_ping (int socket);
+int net_ping (int socket, config_info_t *config);
 
 // F39
 /**
@@ -71,9 +77,26 @@ int net_ask_server_status ();
  * @brief send a message asking a new game
  * @param ID ID of the player you want for the game, the order change the
  * direction for the game
+ * @param socket socket of the server for send message
  * @return a control integer for error,
  */
-int net_ask_new_game_with (int ID[3]);
+int net_ask_new_game_with (int ID[4], int socket, config_info_t *config);
+
+/**
+ * @brief Send a play card request to the server
+ * @param socket_fd The client socket connected to the server
+ * @param card The card the player wants to play
+ * @return 1 on success, 0 on failure
+ */
+int net_play_card (int socket_fd, card_t card, config_info_t *config);
+
+/**
+ * @brief Send a bid request to the server
+ * @param socket_fd The client socket connected to the server
+ * @param bid The bid the player wants to make
+ * @return 1 on success, 0 on failure
+ */
+int net_send_bid (int socket_fd, bid_t bid, config_info_t *config);
 
 // F40
 /**

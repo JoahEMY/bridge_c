@@ -35,7 +35,6 @@ typedef struct settings
 {
   bool debug;                  /** Enable debug mode. */
   unsigned int random_seed;    /** Seed for RNG. */
-  int turns_limit;             /** Maximum turns. */
   int ai_time;                 /** AI thinking time. */
   ai_mode_t ai_mode;           /** AI strategy. */
   char shuffle_algo[32];       /** Shuffle algorithm (F7) e.g., "naive" or
@@ -43,7 +42,6 @@ typedef struct settings
   int ai_expecti_depth;        /** ExpectiMinimax search depth (F32). */
   int ai_pimc_samples;         /** Number of PIMC samples (F35). */
   char ai_expecti_scoring[32]; /** ExpectiMinimax scoring function (F31). */
-  bool blitz;                  /** Enable blitz mode (time limit per turn). */
 } settings_t;
 
 /**
@@ -66,19 +64,27 @@ typedef played_trick_t trick_t;
  * final = ~415. 420 covers the theoretical maximum safely. */
 #define BRIDGE_MAX_BIDS 420
 
+typedef void (*phase_changed_cb) (game_phase_t old_phase,
+                                  game_phase_t new_phase, void *userdata);
+
 /**
  * @struct game_t
  * @brief The global state of a Bridge game.
  */
 struct game
 {
+  char *name;
+
   /* --- Players & Rotation --- */
   player_t player_list[4];    /**< The four physical players. */
   direction_t current_player; /**< Whose turn it is (bid or play). */
   direction_t dealer;         /**< Who dealt this hand. */
+  direction_t me_absolute;    /**< Absolute position used for the network */
 
   /* --- Global Context & Phase --- */
-  game_phase_t phase;            /**< Current game phase (F24). */
+  game_phase_t phase;               /**< Current game phase (F24). */
+  phase_changed_cb on_phase_change; /**< Callback function to change phase */
+  void *phase_change_data;       /**< Data for the phase callback function */
   vulnerability_t vulnerability; /**< Vulnerability state (F24). */
   settings_t settings;           /**< Global engine settings (F23). */
 
@@ -97,6 +103,10 @@ struct game
   trick_t current_trick;            /**< Trick currently on the table. */
   played_trick_t played_tricks[13]; /**< Completed tricks for history (F25). */
   int played_trick_count;           /**< Number of completed tricks. */
+
+  /* --- Cumulative Chicago scores --- */
+  int ns_score; /**< Cumulative score for the NS pair. */
+  int ew_score; /**< Cumulative score for the EW pair. */
 
   /* --- History & Undo/Redo --- */
   game_t *history; /**< Previous state for undo (F13). */
@@ -120,6 +130,8 @@ void game_init (game_t *state);
  */
 game_t *game_new (void);
 
+void free_undo (game_t *state);
+void free_redo (game_t *state);
 /**
  * @brief Free a game created with game_new()
  * @param state Pointer to game to free (can be NULL)
@@ -229,6 +241,8 @@ void game_set_trump (game_t *state, color_t trump);
  */
 bool game_add_bid (game_t *state, bid_t bid);
 
+void set_game_phase (game_t *g, game_phase_t new_phase);
+
 // ============================================================================
 // Getters
 // ============================================================================
@@ -275,19 +289,14 @@ const played_trick_t *game_get_played_tricks (const game_t *state, int *count);
 const bid_t *game_get_bids (const game_t *state, int *count);
 
 // ============================================================================
-// Hand Helpers
+// Undo / Redo (F13) & History Utilities
 // ============================================================================
 
 /**
- * @brief Call a function for each card in a hand
- * @param hand     Hand to iterate over
- * @param callback Function called with each card
+ * @brief Free the undo (history) and redo (future) chains of a game state.
+ * @param state  Game state to clear.
  */
-void hand_foreach (const hand_t *hand, void (*callback) (card_t));
-
-// ============================================================================
-// Undo / Redo (F13)
-// ============================================================================
+void game_clear_history (game_t *state);
 
 /**
  * @brief Save a snapshot of the current state before mutation.
@@ -305,10 +314,10 @@ void game_push_state (game_t *state);
  * Walks back through the history chain, skipping states where
  * current_player is AI, until reaching a human player's turn.
  *
- * @param state  Double pointer to game (updated to previous state).
+ * @param state  pointer to game (updated to previous state).
  * @return true if undo was possible, false otherwise.
  */
-bool game_undo (game_t **state);
+bool game_undo (game_t *state);
 
 /**
  * @brief Redo the last undone move (F13).
@@ -316,9 +325,9 @@ bool game_undo (game_t **state);
  * Walks forward through the future chain, skipping states where
  * current_player is AI, until reaching a human player's turn.
  *
- * @param state  Double pointer to game (updated to next state).
+ * @param state  pointer to game (updated to next state).
  * @return true if redo was possible, false otherwise.
  */
-bool game_redo (game_t **state);
+bool game_redo (game_t *state);
 
 #endif // GAME_H

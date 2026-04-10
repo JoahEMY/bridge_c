@@ -40,7 +40,7 @@ gtest_discover_tests(test_history)
 # Tests for parsing section
 add_executable(test_parsing test_parsing.cpp)
 target_link_libraries(test_parsing
-    bridge_ui_utils
+    bridge_utils
     bridge_ui_cli
     bridge_core
     GTest::gtest_main
@@ -61,8 +61,9 @@ gtest_discover_tests(test_save_load)
 add_executable(test_command test_command.cpp)
 target_link_libraries(test_command
     bridge_ui_cli
-    bridge_ui_utils
+    bridge_utils
     bridge_core
+    bridge_ai
     GTest::gtest_main
 )
 add_test(NAME test_command COMMAND test_command)
@@ -71,8 +72,10 @@ add_test(NAME test_command COMMAND test_command)
 add_executable(test_shell test_shell.cpp)
 target_link_libraries(test_shell
     bridge_ui_cli
-    bridge_ui_utils
+    bridge_utils
     bridge_core
+    bridge_network
+    bridge_ai
     GTest::gtest_main
     ${GTK4_LIBRARIES}
     readline
@@ -91,3 +94,23 @@ add_test(NAME test_bidding COMMAND test_bidding)
 add_executable(test_undo_redo test_undo_redo.cpp)
 target_link_libraries(test_undo_redo PRIVATE bridge_core GTest::gtest_main)
 add_test(NAME test_undo_redo COMMAND test_undo_redo)
+
+# Tests for AI module (F29-F37)
+add_executable(test_ai test_ai.cpp)
+target_link_libraries(test_ai
+    bridge_ai
+    bridge_utils
+    bridge_core
+    GTest::gtest_main
+)
+add_test(NAME test_ai COMMAND test_ai)
+
+# Advanced integration tests for AI coverage
+add_executable(test_ai_advanced test_ai_advanced.cpp)
+target_link_libraries(test_ai_advanced
+    bridge_ai
+    bridge_utils
+    bridge_core
+    GTest::gtest_main
+)
+add_test(NAME test_ai_advanced COMMAND test_ai_advanced)

@@ -10,6 +10,7 @@
 #include "core/game.h"
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdio.h>
 
 /* =========================================================================
  * Public API
@@ -21,7 +22,6 @@ bidding_is_valid (const bid_t *history, int count, bid_t new_bid)
   /* BID_PASS: always legal. */
   if (new_bid.type == BID_PASS)
     return true;
-
   /* Walk back to find the last non-PASS bid and the last BID_CALL. */
   const bid_t *last_call = NULL;   /* most recent BID_CALL */
   const bid_t *last_active = NULL; /* most recent non-PASS bid */
@@ -38,12 +38,10 @@ bidding_is_valid (const bid_t *history, int count, bid_t new_bid)
             }
         }
     }
-
   /* Determine the team of the current bidder.
    * NS = NORTH(0), SOUTH(2)  ->  team 0
    * EW = EAST(1),  WEST(3)   ->  team 1  */
   int bidder_team = (int)new_bid.bidder % 2;
-
   switch (new_bid.type)
     {
     case BID_CALL:

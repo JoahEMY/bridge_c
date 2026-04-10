@@ -1,6 +1,5 @@
-#define _POSIX_C_SOURCE 200809L
 #include "ui/cli/command.h"
-#include "ui/utils/utils.h"
+#include "utils/utils.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -75,7 +74,7 @@ load_bridgerc (config_info_t *config)
         }
       else if (strcmp (key, "debug") == 0)
         {
-          config->debug
+          config->settings.debug
               = (strcmp (value, "true") == 0 || strcmp (value, "1") == 0);
         }
       else if (strcmp (key, "open_game") == 0 || strcmp (key, "open") == 0)
@@ -89,7 +88,7 @@ load_bridgerc (config_info_t *config)
         }
       else if (strcmp (key, "seed") == 0)
         {
-          config->seed = (unsigned int)atoi (value);
+          config->settings.random_seed = (unsigned int)atoi (value);
         }
       else if (strcmp (key, "ai_player") == 0)
         {
@@ -101,31 +100,41 @@ load_bridgerc (config_info_t *config)
         }
       else if (strcmp (key, "ai_time") == 0 || strcmp (key, "timeout") == 0)
         {
-          config->ai_time = atoi (value);
-        }
-      else if (strcmp (key, "turns_limit") == 0)
-        {
-          config->turns_limit = atoi (value);
+          config->settings.ai_time = atoi (value);
         }
       else if (strcmp (key, "ai_expecti_depth") == 0)
         {
-          config->ai_expecti_depth = atoi (value);
+          config->settings.ai_expecti_depth = atoi (value);
         }
       else if (strcmp (key, "shuffle_algo") == 0)
         {
-          config->shuffle_algo = strdup (value);
+          strncpy (config->settings.shuffle_algo, value,
+                   sizeof (config->settings.shuffle_algo) - 1);
+          config->settings
+              .shuffle_algo[sizeof (config->settings.shuffle_algo) - 1]
+              = '\0';
         }
       else if (strcmp (key, "ai_mode") == 0)
         {
-          config->ai_mode = strdup (value);
+          if (strcmp (value, "pimc") == 0)
+            config->settings.ai_mode = AI_PIMC;
+          else if (strcmp (value, "random") == 0)
+            config->settings.ai_mode = AI_RANDOM;
+          else
+            config->settings.ai_mode = AI_EXPECTIMINIMAX;
         }
       else if (strcmp (key, "ai_pimc_samples") == 0)
         {
-          config->ai_pimc_samples = atoi (value);
+          config->settings.ai_pimc_samples = atoi (value);
         }
       else if (strcmp (key, "ai_expecti_scoring") == 0)
         {
-          config->ai_expecti_scoring = strdup (value);
+          strncpy (config->settings.ai_expecti_scoring, value,
+                   sizeof (config->settings.ai_expecti_scoring) - 1);
+          config->settings
+              .ai_expecti_scoring[sizeof (config->settings.ai_expecti_scoring)
+                                  - 1]
+              = '\0';
         }
       else if (strcmp (key, "server_port") == 0)
         {
@@ -141,11 +150,6 @@ load_bridgerc (config_info_t *config)
           config->gui
               = (strcmp (value, "true") == 0 || strcmp (value, "1") == 0);
         }
-      else if (strcmp (key, "blitz") == 0)
-        {
-          config->blitz
-              = (strcmp (value, "true") == 0 || strcmp (value, "1") == 0);
-        }
     }
 
   fclose (file);
@@ -155,11 +159,9 @@ void
 free_config (config_info_t *config)
 {
   free (config->ai_player);
-  free (config->shuffle_algo);
-  free (config->ai_mode);
-  free (config->ai_expecti_scoring);
+  free (config->game_name);
+  free (config->server_addr);
   config->ai_player = NULL;
-  config->shuffle_algo = NULL;
-  config->ai_mode = NULL;
-  config->ai_expecti_scoring = NULL;
+  config->game_name = NULL;
+  config->server_addr = NULL;
 }
