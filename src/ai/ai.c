@@ -132,8 +132,11 @@ ai_select_card (const game_t *state)
         return best_play_pimc (&view, &cfg, n);
       }
 
+    case AI_ISMCTS:
+      return best_play_ismcts (&view, &cfg);
+
     default:
-      return best_play_expecti (&view, &cfg);
+      return best_play_iterative (&view, &cfg);
     }
 }
 

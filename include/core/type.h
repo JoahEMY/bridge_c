@@ -73,7 +73,8 @@ typedef enum ai_mode
 {
   AI_RANDOM,
   AI_EXPECTIMINIMAX,
-  AI_PIMC
+  AI_PIMC,
+  AI_ISMCTS
 } ai_mode_t;
 
 /**

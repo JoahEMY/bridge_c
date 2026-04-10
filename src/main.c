@@ -152,6 +152,8 @@ main (int argc, char *argv[])
         case 1001:
           if (strcmp (optarg, "pimc") == 0)
             config.settings.ai_mode = AI_PIMC;
+          else if (strcmp (optarg, "ismcts") == 0)
+            config.settings.ai_mode = AI_ISMCTS;
           else if (strcmp (optarg, "random") == 0)
             config.settings.ai_mode = AI_RANDOM;
           else
