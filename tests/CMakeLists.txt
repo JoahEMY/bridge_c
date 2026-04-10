@@ -114,4 +114,7 @@ target_link_libraries(test_ai_advanced
     GTest::gtest_main
 )
 add_test(NAME test_ai_advanced COMMAND test_ai_advanced)
+<<<<<<< HEAD
 
+=======
+>>>>>>> 0c26403db182fe1e284f17204cda6aa29735cad2
