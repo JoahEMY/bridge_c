@@ -125,7 +125,8 @@ handle_ai_turns (game_t *g, config_info_t *config)
                     {
                       card_t c
                           = card_create ((color_t)suit, (value_t)(bit + 2));
-                      if (game_play_card (g, ai_player, c))
+                      if (game_is_legal_move (g, ai_player, c)
+                          && game_play_card (g, ai_player, c))
                         {
                           if (config && config->verbose)
                             fprintf (stdout,

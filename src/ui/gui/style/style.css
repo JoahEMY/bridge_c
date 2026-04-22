@@ -171,3 +171,48 @@ picture {
 .history-redouble { background-color: #203e79; color: white; }
 .history-suit { background-color: white; color: black; }
 .history-nt   { background-color: #d1e8ff; color: #004080; }
+
+/* ---- Trick history ---- */
+.sidebar-section-title {
+    font-size: 1rem;
+    font-weight: bold;
+    color: #222;
+}
+
+.trick-history-section {
+    margin-top: 12px;
+}
+
+.trick-history-title {
+    font-size: 1rem;
+    font-weight: bold;
+    color: #222;
+}
+
+.trick-header-row {
+    background-color: #2c2c2c;
+    border-radius: 4px 4px 0 0;
+    padding: 4px 0;
+}
+
+.trick-header-cell {
+    color: #ff4d4d;
+    font-weight: bold;
+    font-size: 0.85rem;
+    padding: 2px 6px;
+}
+
+.trick-row-even { background-color: #f0f0f0; }
+.trick-row-odd  { background-color: #e0e0e0; }
+
+.trick-cell {
+    font-size: 0.85rem;
+    padding: 3px 6px;
+    color: #111;
+}
+
+.trick-cell-red  { color: #bb0000; }
+
+.trick-cell-winner {
+    font-weight: bold;
+}

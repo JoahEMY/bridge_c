@@ -90,8 +90,7 @@ coverage:
     - cmake -B $COVERAGE_DIR -DCMAKE_BUILD_TYPE=Coverage
     - cmake --build $COVERAGE_DIR -- -j$(nproc)
     - ctest --test-dir $COVERAGE_DIR --output-on-failure
-    - gcovr -r .
-    - gcovr -r . --html --html-nested -o $COVERAGE_DIR/index.html
+    - cmake --build $COVERAGE_DIR --target coverage
   coverage: '/^TOTAL.*\s+(\d+%)$/'
   artifacts:
     paths:

@@ -1,4 +1,5 @@
 #include "ui/gui/window.h"
+#include "ui/cli/command.h"
 #include "ui/gui/command.h"
 #include "ui/gui/game_area.h"
 #include "ui/gui/info_area.h"
@@ -57,6 +58,7 @@ launch_window (config_info_t *config, game_t *game)
 
   if (config->server_fd < 0)
     {
+      apply_config_to_game (game, config);
       game_deal (game);
     }
 

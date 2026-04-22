@@ -164,19 +164,137 @@ create_bidding_history_area (GtkWidget *box, game_t *game,
   gtk_box_append (GTK_BOX (box), history_hbox);
 }
 
+/* ============================================================
+ * Trick history
+ * ============================================================ */
+
+static GtkWidget *
+create_trick_history_header (void)
+{
+  GtkWidget *row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+  gtk_widget_add_css_class (row, "trick-header-row");
+
+  const char *cols[] = { "#", "N", "E", "S", "W", "Winner" };
+  for (int c = 0; c < 6; c++)
+    {
+      GtkWidget *lbl = gtk_label_new (cols[c]);
+      gtk_widget_add_css_class (lbl, "trick-header-cell");
+      gtk_widget_set_hexpand (lbl, TRUE);
+      gtk_box_append (GTK_BOX (row), lbl);
+    }
+  return row;
+}
+
+static GtkWidget *
+create_trick_history_row (int index, const played_trick_t *trick,
+                          config_info_t *config)
+{
+  (void)config;
+  GtkWidget *row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+  gtk_widget_add_css_class (row, index % 2 == 0 ? "trick-row-even"
+                                                : "trick-row-odd");
+
+  /* Trick number */
+  char buf[16];
+  snprintf (buf, sizeof (buf), "%d", index + 1);
+  GtkWidget *num = gtk_label_new (buf);
+  gtk_widget_add_css_class (num, "trick-cell");
+  gtk_widget_set_hexpand (num, TRUE);
+  gtk_box_append (GTK_BOX (row), num);
+
+  /* One card cell per direction N/E/S/W */
+  for (int d = NORTH; d <= WEST; d++)
+    {
+      const card_t *c = &trick->cards[d];
+      char card_str[16];
+      snprintf (card_str, sizeof (card_str), "%s%s",
+                value_to_string (c->value), color_to_string (c->color));
+      GtkWidget *lbl = gtk_label_new (card_str);
+      gtk_widget_add_css_class (lbl, "trick-cell");
+      if (c->color == HEART || c->color == DIAMOND)
+        gtk_widget_add_css_class (lbl, "trick-cell-red");
+      if (d == (int)trick->winner)
+        gtk_widget_add_css_class (lbl, "trick-cell-winner");
+      gtk_widget_set_hexpand (lbl, TRUE);
+      gtk_box_append (GTK_BOX (row), lbl);
+    }
+
+  /* Winner column */
+  GtkWidget *winner = gtk_label_new (direction_to_string (trick->winner));
+  gtk_widget_add_css_class (winner, "trick-cell");
+  gtk_widget_add_css_class (winner, "trick-cell-winner");
+  gtk_widget_set_hexpand (winner, TRUE);
+  gtk_box_append (GTK_BOX (row), winner);
+
+  return row;
+}
+
+static void
+update_trick_history (gpointer user_data)
+{
+  history_data_t *data = (history_data_t *)user_data;
+  clear_container (data->box);
+
+  int count = 0;
+  const played_trick_t *tricks = game_get_played_tricks (data->game, &count);
+
+  for (int i = 0; i < count; i++)
+    {
+      GtkWidget *row = create_trick_history_row (i, &tricks[i], data->config);
+      gtk_box_append (GTK_BOX (data->box), row);
+    }
+}
+
+static void
+create_trick_history_area (GtkWidget *box, game_t *game, config_info_t *config)
+{
+  GtkWidget *section = gtk_box_new (GTK_ORIENTATION_VERTICAL, 4);
+  gtk_widget_add_css_class (section, "trick-history-section");
+  gtk_box_append (GTK_BOX (box), section);
+
+  GtkWidget *title = gtk_label_new ("Played Tricks");
+  gtk_widget_add_css_class (title, "trick-history-title");
+  gtk_widget_set_margin_top (title, 10);
+  gtk_box_append (GTK_BOX (section), title);
+
+  gtk_box_append (GTK_BOX (section), create_trick_history_header ());
+
+  /* Scrollable area for the trick rows */
+  GtkWidget *scroll = gtk_scrolled_window_new ();
+  gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scroll),
+                                  GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+  gtk_widget_set_vexpand (scroll, TRUE);
+  gtk_box_append (GTK_BOX (section), scroll);
+
+  GtkWidget *rows_box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 2);
+  gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scroll), rows_box);
+
+  history_data_t *hdata = g_new0 (history_data_t, 1);
+  hdata->game = game;
+  hdata->box = rows_box;
+  hdata->config = config;
+  g_object_set_data_full (G_OBJECT (rows_box), "trick-history-data", hdata,
+                          g_free);
+
+  g_signal_connect_swapped (g_application_get_default (), SIGNAL_CARD_PLAYED,
+                            G_CALLBACK (update_trick_history), hdata);
+
+  update_trick_history (hdata);
+}
+
 void
 set_info_panel (GtkWidget *layout, game_t *game, config_info_t *config)
 {
-  (void)game;
   GtkWidget *sidebar = gtk_box_new (GTK_ORIENTATION_VERTICAL, 10);
-  gtk_widget_set_size_request (sidebar, 500, -1); // Fixed width of 500px
+  gtk_widget_set_size_request (sidebar, 300, -1);
   gtk_widget_add_css_class (sidebar, "sidebar-style");
   gtk_box_append (GTK_BOX (layout), sidebar);
 
-  // Add a title to the sidebar
-  GtkWidget *label = gtk_label_new ("Bids / Scores");
-  gtk_widget_set_margin_top (label, 20);
-  gtk_box_append (GTK_BOX (sidebar), label);
+  GtkWidget *bids_label = gtk_label_new ("Bids");
+  gtk_widget_add_css_class (bids_label, "sidebar-section-title");
+  gtk_widget_set_margin_top (bids_label, 10);
+  gtk_box_append (GTK_BOX (sidebar), bids_label);
 
   create_bidding_history_area (sidebar, game, config);
+  create_trick_history_area (sidebar, game, config);
 }

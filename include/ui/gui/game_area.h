@@ -11,8 +11,9 @@ void clear_container (GtkWidget *container);
 void update_game_display (GtkWidget *grid, game_t *game,
                           config_info_t *config);
 
-void add_hand_to_grid (GtkWidget *grid, game_t *game, direction_t pos, int col,
-                       int row, config_info_t *config);
+void add_hand_to_grid (GtkWidget *grid, game_t *game, direction_t abs_pos,
+                       direction_t display_pos, int col, int row,
+                       config_info_t *config);
 
 // generate the whole game area, with hands, fold and all
 void set_game_area (GtkWidget *layout, game_t *game, config_info_t *config);

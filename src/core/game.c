@@ -320,17 +320,7 @@ game_is_legal_move (const game_t *state, direction_t player, card_t card)
 
   /* Must follow suit if possible */
   if (card.color != lead_card.color)
-    {
-      /* Can only play different color if don't have lead color */
-      bool ret
-          = !player_has_color (&state->player_list[player], lead_card.color);
-      fprintf (
-          stderr,
-          "[ERROR] Player can play the current color (tried %s  , had %s  )\n",
-          color_to_string (card.color), color_to_string (lead_card.color));
-      print_hand (state->player_list[player].hand);
-      return ret;
-    }
+    return !player_has_color (&state->player_list[player], lead_card.color);
 
   return true;
 }
@@ -848,6 +838,12 @@ game_push_state (game_t *state)
   /* 1. New move: clear the entire future branch (Redo is no longer valid) */
   if (state->future)
     {
+      if (state->settings.debug)
+        fprintf (stderr,
+                 "[UNDO-TRACE] game_push_state: DESTROYING redo chain! "
+                 "current_player=%s phase=%d bid_count=%d\n",
+                 direction_to_string (state->current_player), state->phase,
+                 state->bid_count);
       free_future_chain (state->future);
       state->future = NULL;
     }
@@ -909,13 +905,39 @@ game_undo (game_t *state)
   if (!state || !state->history)
     return false;
 
+  if (state->settings.debug)
+    fprintf (stderr,
+             "[UNDO-TRACE] game_undo: starting from current_player=%s "
+             "is_ai=%d history=%s future=%s\n",
+             direction_to_string (state->current_player),
+             state->player_list[state->current_player].is_ai,
+             state->history ? "yes" : "NULL", state->future ? "yes" : "NULL");
+
   /* Step back one move, and continue as long as it's an AI turn */
   do
     {
       undo_one_step (state);
+      if (state->settings.debug)
+        fprintf (stderr,
+                 "[UNDO-TRACE]   stepped back -> current_player=%s is_ai=%d "
+                 "history=%s future=%s\n",
+                 direction_to_string (state->current_player),
+                 state->player_list[state->current_player].is_ai,
+                 state->history ? "yes" : "NULL",
+                 state->future ? "yes" : "NULL");
     }
   while (state->history && state->player_list[state->current_player].is_ai);
 
+  if (state->settings.debug)
+    fprintf (stderr,
+             "[UNDO-TRACE] game_undo: STOPPED at current_player=%s is_ai=%d "
+             "history=%s future=%s  <- loop exit because history=%s OR "
+             "is_ai=%d\n",
+             direction_to_string (state->current_player),
+             state->player_list[state->current_player].is_ai,
+             state->history ? "yes" : "NULL", state->future ? "yes" : "NULL",
+             state->history ? "yes(still has past)" : "NULL(end of chain)",
+             state->player_list[state->current_player].is_ai);
   return true;
 }
 
