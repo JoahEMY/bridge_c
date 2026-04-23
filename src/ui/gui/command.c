@@ -1,13 +1,9 @@
+// ui/gui/command.c
 #include "ui/gui/command.h"
 #include "core/save.h"
 #include "ui/gui/bidding_table.h"
-#include <gtk/gtk.h>
 
-/**
- * @struct ShortcutData
- * @brief Context passed to shortcut callbacks to access game state and global
- * config.
- */
+// Gardez vos structures ShortcutData et FileDialogData...
 typedef struct
 {
   game_t *game;
@@ -21,10 +17,6 @@ typedef enum
   ACTION_LOAD
 } file_action_t;
 
-/**
- * @struct FileDialogData
- * @brief Wrapped data for asynchronous file dialog responses.
- */
 typedef struct
 {
   ShortcutData *sd;
@@ -176,137 +168,145 @@ on_quit_dialog_response (GObject *source_object, GAsyncResult *res,
     }
 }
 
-/**
- * @brief Centralized callback for all keyboard shortcuts.
- * Dispatches logic based on the action ID string.
- */
-gboolean
-on_shortcut_activated (GtkWidget *widget, GVariant *args, gpointer data)
+/* ============================================================
+ * Callbacks d'actions spécifiques
+ * ============================================================ */
+
+static void
+action_new_game (GSimpleAction *action, GVariant *parameter,
+                 gpointer user_data)
 {
-  ShortcutData *sd = (ShortcutData *)data;
-  sd->window = widget; /* Sync active window context */
-  const char *action_id = g_variant_get_string (args, NULL);
+  (void)action;
+  (void)parameter;
+  ShortcutData *sd = (ShortcutData *)user_data;
+  game_reset (sd->game, sd->config);
+  game_deal (sd->game);
 
-  if (sd->config->settings.debug)
-    g_print ("[DEBUG] Shortcut activated: Action ID = '%s'\n", action_id);
+  g_signal_emit_by_name (g_application_get_default (), SIGNAL_CARD_PLAYED);
+  g_signal_emit_by_name (g_application_get_default (), SIGNAL_BID_MADE);
 
-  if (strcmp (action_id, "quit") == 0)
-    {
-      GtkAlertDialog *alert
-          = gtk_alert_dialog_new ("Do you want to save before quitting?");
-      const char *buttons[]
-          = { "Save", "Quit without saving", "Cancel", NULL };
-
-      gtk_alert_dialog_set_buttons (alert, buttons);
-      gtk_alert_dialog_set_default_button (alert, 0);
-      gtk_alert_dialog_set_cancel_button (alert, 2);
-
-      gtk_alert_dialog_choose (alert, GTK_WINDOW (widget), NULL,
-                               on_quit_dialog_response, sd);
-    }
-  else if (strcmp (action_id, "new_game") == 0)
-    {
-      game_reset (sd->game, sd->config);
-      game_deal (sd->game);
-      /* Notify UI to re-render bidding table and cards */
-      g_signal_emit_by_name (g_application_get_default (), SIGNAL_CARD_PLAYED);
-      g_signal_emit_by_name (g_application_get_default (), SIGNAL_BID_MADE);
-
-      if (sd->config->verbose)
-        g_print ("[INFO] Starting a fresh game. UI updated.\n");
-    }
-  else if (strcmp (action_id, "save_game") == 0)
-    {
-      launch_file_dialog (widget, sd, ACTION_SAVE);
-    }
-  else if (strcmp (action_id, "load_game") == 0)
-    {
-      launch_file_dialog (widget, sd, ACTION_LOAD);
-    }
-  else if (strcmp (action_id, "undo") == 0)
-    {
-      if (game_undo (sd->game))
-        {
-          if (sd->config->verbose)
-            g_print ("[INFO] Undo successful.\n");
-          g_signal_emit_by_name (g_application_get_default (),
-                                 SIGNAL_CARD_PLAYED);
-          g_signal_emit_by_name (g_application_get_default (),
-                                 SIGNAL_BID_MADE);
-        }
-    }
-  else if (strcmp (action_id, "redo") == 0)
-    {
-      if (game_redo (sd->game))
-        {
-          if (sd->config->verbose)
-            g_print ("[INFO] Redo successful.\n");
-          g_signal_emit_by_name (g_application_get_default (),
-                                 SIGNAL_CARD_PLAYED);
-          g_signal_emit_by_name (g_application_get_default (),
-                                 SIGNAL_BID_MADE);
-        }
-    }
-
-  return TRUE; /* Event consumed */
+  if (sd->config->verbose)
+    g_print ("[INFO] Starting a fresh game. UI updated.\n");
 }
 
-/**
- * @brief Registers and binds keyboard shortcuts to the window controller.
- */
+static void
+action_save_game (GSimpleAction *action, GVariant *parameter,
+                  gpointer user_data)
+{
+  (void)action;
+  (void)parameter;
+  ShortcutData *sd = (ShortcutData *)user_data;
+  launch_file_dialog (sd->window, sd, ACTION_SAVE);
+}
+
+static void
+action_load_game (GSimpleAction *action, GVariant *parameter,
+                  gpointer user_data)
+{
+  (void)action;
+  (void)parameter;
+  ShortcutData *sd = (ShortcutData *)user_data;
+  launch_file_dialog (sd->window, sd, ACTION_LOAD);
+}
+
+static void
+action_undo (GSimpleAction *action, GVariant *parameter, gpointer user_data)
+{
+  (void)action;
+  (void)parameter;
+  ShortcutData *sd = (ShortcutData *)user_data;
+  if (game_undo (sd->game))
+    {
+      if (sd->config->verbose)
+        g_print ("[INFO] Undo successful.\n");
+      g_signal_emit_by_name (g_application_get_default (), SIGNAL_CARD_PLAYED);
+      g_signal_emit_by_name (g_application_get_default (), SIGNAL_BID_MADE);
+    }
+}
+
+static void
+action_redo (GSimpleAction *action, GVariant *parameter, gpointer user_data)
+{
+  (void)action;
+  (void)parameter;
+  ShortcutData *sd = (ShortcutData *)user_data;
+  if (game_redo (sd->game))
+    {
+      if (sd->config->verbose)
+        g_print ("[INFO] Redo successful.\n");
+      g_signal_emit_by_name (g_application_get_default (), SIGNAL_CARD_PLAYED);
+      g_signal_emit_by_name (g_application_get_default (), SIGNAL_BID_MADE);
+    }
+}
+
+static void
+action_quit (GSimpleAction *action, GVariant *parameter, gpointer user_data)
+{
+  (void)action;
+  (void)parameter;
+  ShortcutData *sd = (ShortcutData *)user_data;
+  GtkAlertDialog *alert
+      = gtk_alert_dialog_new ("Do you want to save before quitting?");
+  const char *buttons[] = { "Save", "Quit without saving", "Cancel", NULL };
+
+  gtk_alert_dialog_set_buttons (alert, buttons);
+  gtk_alert_dialog_set_default_button (alert, 0);
+  gtk_alert_dialog_set_cancel_button (alert, 2);
+
+  gtk_alert_dialog_choose (alert, GTK_WINDOW (sd->window), NULL,
+                           on_quit_dialog_response, sd);
+}
+
+/* ============================================================
+ * Configuration des Actions pour GTK4
+ * ============================================================ */
+
 void
-set_shortcuts (GtkWidget *window, game_t *game, config_info_t *config)
+setup_window_actions (GtkApplicationWindow *window, game_t *game,
+                      config_info_t *config)
 {
   if (config->verbose)
-    g_print ("[INFO] Setting up keyboard shortcuts...\n");
+    g_print ("[INFO] Setting up Actions & Keyboard shortcuts...\n");
 
-  /* Persistence: Allocate ShortcutData on heap to outlive this setup function
-   */
   ShortcutData *sd = g_new0 (ShortcutData, 1);
   sd->game = game;
   sd->config = config;
+  sd->window = GTK_WIDGET (window);
 
-  GtkEventController *controller = gtk_shortcut_controller_new ();
-  gtk_widget_add_controller (window, controller);
-
-  /* Mapping table for cleaner iteration */
   struct
   {
-    const char *key;
-    const char *id;
-  } shortcuts[]
-      = { { "<Control>n", "new_game" },  { "<Control>l", "load_game" },
-          { "<Control>s", "save_game" }, { "<Control>comma", "settings" },
-          { "<Control>i", "info" },      { "<Control>q", "quit" },
-          { "<Control>u", "undo" },      { "<Control>r", "redo" },
-          { "<Control>p", "pause" },     { "<Control>h", "hint" } };
+    const char *name;
+    void (*callback) (GSimpleAction *, GVariant *, gpointer);
+    const char *accel;
+  } actions[] = { { "new_game", action_new_game, "<Control>n" },
+                  { "load_game", action_load_game, "<Control>l" },
+                  { "save_game", action_save_game, "<Control>s" },
+                  { "undo", action_undo, "<Control>u" },
+                  { "redo", action_redo, "<Control>r" },
+                  { "quit", action_quit, "<Control>q" } };
 
-  for (int i = 0; i < 10; i++)
+  GtkApplication *app = gtk_window_get_application (GTK_WINDOW (window));
+
+  for (size_t i = 0; i < G_N_ELEMENTS (actions); i++)
     {
-      GtkShortcutTrigger *trigger
-          = gtk_shortcut_trigger_parse_string (shortcuts[i].key);
+      // 1. Création de l'action simple (sans paramètre d'état)
+      GSimpleAction *action = g_simple_action_new (actions[i].name, NULL);
+      g_signal_connect (action, "activate", G_CALLBACK (actions[i].callback),
+                        sd);
 
-      if (!trigger)
+      // 2. Ajout de l'action à la fenêtre (préfixe implicite "win.")
+      g_action_map_add_action (G_ACTION_MAP (window), G_ACTION (action));
+
+      // 3. Liaison de l'action avec un raccourci clavier au niveau de
+      // l'application
+      if (actions[i].accel)
         {
-          g_warning ("[DEBUG] Critical: Failed to parse accelerator '%s'",
-                     shortcuts[i].key);
-          continue;
+          const char *accels[] = { actions[i].accel, NULL };
+          char *action_id = g_strdup_printf ("win.%s", actions[i].name);
+          gtk_application_set_accels_for_action (app, action_id, accels);
+          g_free (action_id);
         }
 
-      /* Create action calling our dispatcher with ShortcutData as context */
-      GtkShortcutAction *action
-          = gtk_callback_action_new (on_shortcut_activated, sd, NULL);
-      GtkShortcut *shortcut = gtk_shortcut_new (trigger, action);
-
-      /* Pass action ID as a GVariant string parameter to the callback */
-      gtk_shortcut_set_arguments (shortcut,
-                                  g_variant_new_string (shortcuts[i].id));
-
-      gtk_shortcut_controller_add_shortcut (
-          GTK_SHORTCUT_CONTROLLER (controller), shortcut);
-
-      if (config->settings.debug)
-        g_print ("[DEBUG] Bound shortcut: %-15s -> %s\n", shortcuts[i].key,
-                 shortcuts[i].id);
+      g_object_unref (action); // GActionMap en prend possession
     }
 }
