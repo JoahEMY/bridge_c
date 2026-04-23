@@ -222,3 +222,16 @@ picture {
 .trick-cell-winner {
     font-weight: bold;
 }
+
+.current-player-section {
+    background-color: #f0f0f0;
+    /* ou une couleur qui matche ton thème */
+    border: 2px solid #3584e4;
+    /* Bleu de sélection standard GTK */
+    border-radius: 8px;
+    padding: 10px 20px;
+}
+
+.current-player-label {
+    color: #3584e4;
+}

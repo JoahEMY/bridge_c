@@ -45,6 +45,10 @@ create_menu_bar ()
   g_menu_append (edit_menu, "Undo", "win.undo");
   g_menu_append (edit_menu, "Redo", "win.redo");
 
+  GMenu *config_section = g_menu_new ();
+  g_menu_append (config_section, "Configuration...", "win.show_config");
+  g_menu_append_section (edit_menu, NULL, G_MENU_MODEL (config_section));
+
   g_menu_append_submenu (menubar, "Edit", G_MENU_MODEL (edit_menu));
 
   // Instanciation de la barre de menus GTK4
@@ -56,6 +60,7 @@ create_menu_bar ()
   g_object_unref (file_menu);
   g_object_unref (quit_section);
   g_object_unref (edit_menu);
+  g_object_unref (config_section);
 
   return menu_bar_widget;
 }

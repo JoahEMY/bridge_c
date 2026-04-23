@@ -282,6 +282,82 @@ create_trick_history_area (GtkWidget *box, game_t *game, config_info_t *config)
   update_trick_history (hdata);
 }
 
+/* ============================================================
+ * Current Player Indicator
+ * ============================================================ */
+
+typedef struct
+{
+  game_t *game;
+  GtkWidget *label;
+} current_player_data_t;
+
+static void
+update_current_player_label (gpointer user_data)
+{
+  current_player_data_t *data = (current_player_data_t *)user_data;
+
+  // Si la partie est terminée
+  if (data->game->phase == PHASE_FINISHED)
+    {
+      gtk_label_set_markup (GTK_LABEL (data->label), "<b>Game Over</b>");
+      return;
+    }
+
+  // Déterminer l'action en cours
+  const char *action
+      = (data->game->phase == PHASE_BIDDING) ? "to bid" : "to play";
+  const char *player_str = direction_to_string (data->game->current_player);
+
+  // Création d'un texte formaté (Markup Pango) pour mettre le joueur en gras
+  char *markup = g_strdup_printf (
+      "<span size='large'>Current Turn: <b>%s</b> <i>(%s)</i></span>",
+      player_str, action);
+
+  gtk_label_set_markup (GTK_LABEL (data->label), markup);
+  g_free (markup);
+}
+
+static void
+create_current_player_area (GtkWidget *box, game_t *game)
+{
+  // 1. Création du conteneur
+  GtkWidget *section = gtk_box_new (GTK_ORIENTATION_VERTICAL, 5);
+  gtk_widget_add_css_class (section, "current-player-section");
+
+  // On ajoute un peu de marge en haut pour le séparer de l'historique des plis
+  gtk_widget_set_margin_top (section, 20);
+  gtk_widget_set_halign (section, GTK_ALIGN_CENTER);
+
+  gtk_box_append (GTK_BOX (box), section);
+
+  // 2. Création du label dynamique
+  GtkWidget *label = gtk_label_new ("");
+  gtk_widget_add_css_class (label, "current-player-label");
+  gtk_box_append (GTK_BOX (section), label);
+
+  // 3. Préparation des données pour les signaux
+  current_player_data_t *cp_data = g_new0 (current_player_data_t, 1);
+  cp_data->game = game;
+  cp_data->label = label;
+
+  // Libération automatique de la mémoire à la destruction du widget
+  g_object_set_data_full (G_OBJECT (section), "current-player-data", cp_data,
+                          g_free);
+
+  // 4. Connexion aux signaux globaux
+  g_signal_connect_swapped (g_application_get_default (), SIGNAL_CARD_PLAYED,
+                            G_CALLBACK (update_current_player_label), cp_data);
+
+  // Note : Assure-toi que la macro SIGNAL_BID_MADE correspond bien à ton
+  // signal "bid-made"
+  g_signal_connect_swapped (g_application_get_default (), SIGNAL_BID_MADE,
+                            G_CALLBACK (update_current_player_label), cp_data);
+
+  // 5. Mise à jour initiale pour afficher le premier joueur
+  update_current_player_label (cp_data);
+}
+
 void
 set_info_panel (GtkWidget *layout, game_t *game, config_info_t *config)
 {
@@ -297,4 +373,5 @@ set_info_panel (GtkWidget *layout, game_t *game, config_info_t *config)
 
   create_bidding_history_area (sidebar, game, config);
   create_trick_history_area (sidebar, game, config);
+  create_current_player_area (sidebar, game);
 }
