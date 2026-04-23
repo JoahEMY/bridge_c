@@ -168,7 +168,6 @@ add_hand_to_grid (GtkWidget *grid, game_t *game, direction_t abs_pos,
   bool can_play = (game->phase == PHASE_PLAY);
 
   GtkWidget *hand_fixed = gtk_fixed_new ();
-  gtk_widget_add_css_class (hand_fixed, "highlight-widget");
   gtk_widget_add_css_class (hand_fixed, "hand");
   gtk_widget_set_sensitive (hand_fixed, can_play);
 
@@ -227,7 +226,7 @@ void
 set_fold_area (GtkWidget *grid, game_t *game, config_info_t *config)
 {
   GtkWidget *center_pile = gtk_grid_new ();
-  gtk_widget_add_css_class (center_pile, "highlight-widget");
+  gtk_widget_add_css_class (center_pile, "fold-area");
   gtk_widget_set_margin_start (center_pile, 60);
   gtk_widget_set_margin_top (center_pile, 60);
   gtk_widget_set_margin_end (center_pile, 60);
@@ -261,8 +260,6 @@ set_fold_area (GtkWidget *grid, game_t *game, config_info_t *config)
               get_suit_full_name (suit), value_to_string (value), config);
           gtk_box_append (GTK_BOX (card_slot), card);
         }
-
-      gtk_widget_add_css_class (card_slot, "main-background");
 
       gtk_grid_attach (GTK_GRID (center_pile), card_slot, slot_col[rel],
                        slot_row[rel], 1, 1);
