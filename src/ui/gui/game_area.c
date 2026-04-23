@@ -146,7 +146,9 @@ create_hand_card_widget (card_t card, gboolean is_reversed,
     {
       gtk_widget_add_css_class (card_img, "card-rotated-east");
     }
-  else if (direction == SOUTH)
+  else if (card_data->game->player_list[SOUTH].is_ai == false
+           && (direction == SOUTH
+               || (card_data->game->dummy == NORTH && direction == NORTH)))
     {
       make_card_playable (card_img, card_data);
     }
@@ -187,13 +189,10 @@ add_hand_to_grid (GtkWidget *grid, game_t *game, direction_t abs_pos,
   for (int i = 0; i < count; i++)
     {
       card_data_t *card_data = g_new0 (card_data_t, 1);
-      if (display_pos == SOUTH)
-        {
-          card_data->game = game;
-          card_data->card_played = card_list[i];
-          card_data->grid = grid;
-          card_data->config = config;
-        }
+      card_data->game = game;
+      card_data->card_played = card_list[i];
+      card_data->grid = grid;
+      card_data->config = config;
       GtkWidget *card_img = create_hand_card_widget (
           card_list[i], is_reversed, display_pos, CARD_WIDTH, CARD_HEIGHT,
           card_data, config);

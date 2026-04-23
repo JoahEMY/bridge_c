@@ -342,6 +342,7 @@ bool
 game_play_card (game_t *state, direction_t player, card_t card)
 {
   /* 1. Validate move */
+  printf ("%s 1\n", __func__);
   if (!game_is_legal_move (state, player, card))
     {
       fprintf (
@@ -349,13 +350,13 @@ game_play_card (game_t *state, direction_t player, card_t card)
           "[ERROR] : card move invalid (must follow suit or legal play)\n");
       return false;
     }
-
+  printf ("%s 2\n", __func__);
   /* 1b. Snapshot state before mutation (F13) */
   game_push_state (state);
-
+  printf ("%s 3\n", __func__);
   /* 2. Remove card from hand */
   player_remove_card (&state->player_list[player], card);
-
+  printf ("%s 4\n", __func__);
   /* 3. Count cards already in the trick (one loop does two jobs) */
   int cards_in_trick = 0;
   for (int i = 0; i < 4; i++)
@@ -365,10 +366,10 @@ game_play_card (game_t *state, direction_t player, card_t card)
   /* 4. First card of trick → record leader directly on current_trick (F25) */
   if (cards_in_trick == 0)
     state->current_trick.leader = player;
-
+  printf ("%s 5\n", __func__);
   /* 5. Add card to trick */
   state->current_trick.cards[player] = card;
-
+  printf ("%s 6\n", __func__);
   /* 6. Trick complete when 4th card is played */
   if (cards_in_trick == 3)
     {
@@ -395,7 +396,9 @@ game_play_card (game_t *state, direction_t player, card_t card)
     }
   else
     {
+      printf ("%s 7\n", __func__);
       state->current_player = get_next_player (player);
+      printf ("%s 8\n", __func__);
     }
 
   return true;
