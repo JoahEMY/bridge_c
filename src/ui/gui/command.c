@@ -257,6 +257,104 @@ action_quit (GSimpleAction *action, GVariant *parameter, gpointer user_data)
                            on_quit_dialog_response, sd);
 }
 
+/* ============================================================
+ * Configuration Dialog (Interactive)
+ * ============================================================ */
+
+// Structure pour garder une trace des widgets de saisie
+typedef struct
+{
+  ShortcutData *sd;
+  GtkWidget *dialog;
+
+  // Session
+  GtkWidget *chk_verbose;
+  GtkWidget *chk_debug;
+  GtkWidget *chk_open_game;
+  GtkWidget *spin_max_games;
+
+  // Game settings
+  GtkWidget *spin_seed;
+  GtkWidget *spin_ai_time;
+  GtkWidget *drop_ai_mode;
+  GtkWidget *spin_ai_depth;
+  GtkWidget *spin_ai_pimc;
+
+  // AI Players
+  GtkWidget *chk_ai[4];
+} ConfigDialogData;
+
+// Libération de la mémoire quand la fenêtre est détruite
+static void
+on_config_dialog_destroy (GtkWidget *widget, gpointer user_data)
+{
+  (void)widget;
+  g_free (user_data);
+}
+
+// Action du bouton "Cancel"
+static void
+on_config_cancel (GtkButton *btn, gpointer user_data)
+{
+  (void)btn;
+  ConfigDialogData *data = (ConfigDialogData *)user_data;
+  gtk_window_destroy (GTK_WINDOW (data->dialog));
+}
+
+// Action du bouton "Save"
+static void
+on_config_save (GtkButton *btn, gpointer user_data)
+{
+  (void)btn;
+  ConfigDialogData *data = (ConfigDialogData *)user_data;
+  config_info_t *config = data->sd->config;
+  game_t *game = data->sd->game;
+
+  // Mise à jour de la configuration de Session
+  config->verbose
+      = gtk_check_button_get_active (GTK_CHECK_BUTTON (data->chk_verbose));
+  config->settings.debug
+      = gtk_check_button_get_active (GTK_CHECK_BUTTON (data->chk_debug));
+  config->open_game
+      = gtk_check_button_get_active (GTK_CHECK_BUTTON (data->chk_open_game));
+  config->max_games = gtk_spin_button_get_value_as_int (
+      GTK_SPIN_BUTTON (data->spin_max_games));
+
+  // Mise à jour des paramètres de la partie (si elle existe)
+  if (game != NULL)
+    {
+      game->settings.random_seed = gtk_spin_button_get_value_as_int (
+          GTK_SPIN_BUTTON (data->spin_seed));
+      game->settings.ai_time = gtk_spin_button_get_value_as_int (
+          GTK_SPIN_BUTTON (data->spin_ai_time));
+      game->settings.ai_expecti_depth = gtk_spin_button_get_value_as_int (
+          GTK_SPIN_BUTTON (data->spin_ai_depth));
+      game->settings.ai_pimc_samples = gtk_spin_button_get_value_as_int (
+          GTK_SPIN_BUTTON (data->spin_ai_pimc));
+
+      int mode_idx
+          = gtk_drop_down_get_selected (GTK_DROP_DOWN (data->drop_ai_mode));
+      if (mode_idx == AI_EXPECTIMINIMAX)
+        game->settings.ai_mode = AI_EXPECTIMINIMAX;
+      else if (mode_idx == AI_PIMC)
+        game->settings.ai_mode = AI_PIMC;
+      else
+        game->settings.ai_mode = AI_RANDOM;
+
+      // Mise à jour de l'IA pour les joueurs
+      for (int i = 0; i < 4; i++)
+        {
+          game->player_list[i].is_ai = gtk_check_button_get_active (
+              GTK_CHECK_BUTTON (data->chk_ai[i]));
+        }
+    }
+
+  if (config->verbose)
+    g_print ("[INFO] Configuration mise à jour depuis l'interface GUI.\n");
+
+  gtk_window_destroy (GTK_WINDOW (data->dialog));
+}
+
 static void
 action_show_config (GSimpleAction *action, GVariant *parameter,
                     gpointer user_data)
@@ -268,46 +366,56 @@ action_show_config (GSimpleAction *action, GVariant *parameter,
   game_t *game = sd->game;
 
   if (config && config->settings.debug)
-    g_print ("[DEBUG] Executing action_show_config (GUI)\n");
+    g_print ("[DEBUG] Executing interactive action_show_config (GUI)\n");
+
+  ConfigDialogData *cdata = g_new0 (ConfigDialogData, 1);
+  cdata->sd = sd;
 
   // 1. Création de la fenêtre de dialogue
   GtkWidget *dialog = gtk_window_new ();
+  cdata->dialog = dialog;
   gtk_window_set_title (GTK_WINDOW (dialog), "Configuration");
   gtk_window_set_transient_for (GTK_WINDOW (dialog), GTK_WINDOW (sd->window));
   gtk_window_set_modal (GTK_WINDOW (dialog), TRUE);
-  gtk_window_set_default_size (GTK_WINDOW (dialog), 350, 400);
+  gtk_window_set_default_size (GTK_WINDOW (dialog), 400, 500);
 
-  // Conteneur principal
+  // Nettoyage automatique de la structure à la fermeture
+  g_signal_connect (dialog, "destroy", G_CALLBACK (on_config_dialog_destroy),
+                    cdata);
+
+  // Conteneur principal + Scroll (utile si la config devient grande)
+  GtkWidget *scroll = gtk_scrolled_window_new ();
+  gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scroll),
+                                  GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+  gtk_window_set_child (GTK_WINDOW (dialog), scroll);
+
   GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 15);
   gtk_widget_set_margin_start (box, 20);
   gtk_widget_set_margin_end (box, 20);
   gtk_widget_set_margin_top (box, 20);
   gtk_widget_set_margin_bottom (box, 20);
-  gtk_window_set_child (GTK_WINDOW (dialog), box);
+  gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scroll), box);
 
-  // Utilisation d'une grille pour aligner proprement comme dans le CLI
   GtkWidget *grid = gtk_grid_new ();
-  gtk_grid_set_row_spacing (GTK_GRID (grid), 5);
-  gtk_grid_set_column_spacing (GTK_GRID (grid), 20);
+  gtk_grid_set_row_spacing (GTK_GRID (grid), 10);
+  gtk_grid_set_column_spacing (GTK_GRID (grid), 30);
   gtk_box_append (GTK_BOX (box), grid);
 
   int row = 0;
 
-// Macro locale (ou fonction) pour insérer une ligne facilement
-#define ADD_ROW(title, val)                                                   \
+// Helper macro pour ajouter une ligne avec un libellé et un widget
+#define ADD_WIDGET_ROW(title_text, widget)                                    \
   do                                                                          \
     {                                                                         \
-      GtkWidget *l1 = gtk_label_new (title);                                  \
-      gtk_widget_set_halign (l1, GTK_ALIGN_START);                            \
-      GtkWidget *l2 = gtk_label_new (val);                                    \
-      gtk_widget_set_halign (l2, GTK_ALIGN_START);                            \
-      gtk_grid_attach (GTK_GRID (grid), l1, 0, row, 1, 1);                    \
-      gtk_grid_attach (GTK_GRID (grid), l2, 1, row, 1, 1);                    \
+      GtkWidget *lbl = gtk_label_new (title_text);                            \
+      gtk_widget_set_halign (lbl, GTK_ALIGN_START);                           \
+      gtk_widget_set_valign (widget, GTK_ALIGN_CENTER);                       \
+      gtk_grid_attach (GTK_GRID (grid), lbl, 0, row, 1, 1);                   \
+      gtk_grid_attach (GTK_GRID (grid), widget, 1, row, 1, 1);                \
       row++;                                                                  \
     }                                                                         \
   while (0)
 
-// Macro pour les titres de section
 #define ADD_SECTION(title)                                                    \
   do                                                                          \
     {                                                                         \
@@ -326,49 +434,69 @@ action_show_config (GSimpleAction *action, GVariant *parameter,
 
   // --- Session ---
   ADD_SECTION ("=== Session ===");
-  ADD_ROW ("verbose", config->verbose ? "true" : "false");
-  ADD_ROW ("debug", config->settings.debug ? "true" : "false");
-  ADD_ROW ("open-game", config->open_game ? "true" : "false");
-  ADD_ROW ("game-name", config->game_name ? config->game_name : "(none)");
 
-  char buf_max_games[32];
-  snprintf (buf_max_games, sizeof (buf_max_games), "%d", config->max_games);
-  ADD_ROW ("max-games", buf_max_games);
+  cdata->chk_verbose = gtk_check_button_new ();
+  gtk_check_button_set_active (GTK_CHECK_BUTTON (cdata->chk_verbose),
+                               config->verbose);
+  ADD_WIDGET_ROW ("verbose", cdata->chk_verbose);
+
+  cdata->chk_debug = gtk_check_button_new ();
+  gtk_check_button_set_active (GTK_CHECK_BUTTON (cdata->chk_debug),
+                               config->settings.debug);
+  ADD_WIDGET_ROW ("debug", cdata->chk_debug);
+
+  cdata->chk_open_game = gtk_check_button_new ();
+  gtk_check_button_set_active (GTK_CHECK_BUTTON (cdata->chk_open_game),
+                               config->open_game);
+  ADD_WIDGET_ROW ("open-game", cdata->chk_open_game);
+
+  cdata->spin_max_games = gtk_spin_button_new_with_range (1, 1000, 1);
+  gtk_spin_button_set_value (GTK_SPIN_BUTTON (cdata->spin_max_games),
+                             config->max_games);
+  ADD_WIDGET_ROW ("max-games", cdata->spin_max_games);
 
   // --- Game Settings ---
   if (game != NULL)
     {
-      const settings_t *s = &game->settings;
-      const char *mode_str = "expectiminimax";
-      if (s->ai_mode == AI_RANDOM)
-        mode_str = "random";
-      else if (s->ai_mode == AI_PIMC)
-        mode_str = "pimc";
-
       ADD_SECTION ("=== Game settings ===");
 
-      char buf_seed[32], buf_time[32], buf_depth[32], buf_pimc[32];
-      snprintf (buf_seed, sizeof (buf_seed), "%u", s->random_seed);
-      snprintf (buf_time, sizeof (buf_time), "%d", s->ai_time);
-      snprintf (buf_depth, sizeof (buf_depth), "%d", s->ai_expecti_depth);
-      snprintf (buf_pimc, sizeof (buf_pimc), "%d", s->ai_pimc_samples);
+      cdata->spin_seed = gtk_spin_button_new_with_range (0, G_MAXUINT, 1);
+      gtk_spin_button_set_value (GTK_SPIN_BUTTON (cdata->spin_seed),
+                                 game->settings.random_seed);
+      ADD_WIDGET_ROW ("seed", cdata->spin_seed);
 
-      ADD_ROW ("seed", buf_seed);
-      ADD_ROW ("shuffle",
-               s->shuffle_algo[0] ? s->shuffle_algo : "fisher-yates");
-      ADD_ROW ("ai-time", buf_time);
-      ADD_ROW ("ai-mode", mode_str);
-      ADD_ROW ("ai-expecti-depth", buf_depth);
-      ADD_ROW ("ai-pimc-samples", buf_pimc);
-      ADD_ROW ("ai-expecti-scoring",
-               s->ai_expecti_scoring[0] ? s->ai_expecti_scoring : "(default)");
+      cdata->spin_ai_time = gtk_spin_button_new_with_range (1, 60000, 100);
+      gtk_spin_button_set_value (GTK_SPIN_BUTTON (cdata->spin_ai_time),
+                                 game->settings.ai_time);
+      ADD_WIDGET_ROW ("ai-time (ms)", cdata->spin_ai_time);
+
+      // Dropdown for AI Mode
+      const char *modes[] = { "random", "expectiminimax", "pimc", NULL };
+      cdata->drop_ai_mode = gtk_drop_down_new_from_strings (modes);
+      int default_mode_idx = game->settings.ai_mode;
+      gtk_drop_down_set_selected (GTK_DROP_DOWN (cdata->drop_ai_mode),
+                                  default_mode_idx);
+      ADD_WIDGET_ROW ("ai-mode", cdata->drop_ai_mode);
+
+      cdata->spin_ai_depth = gtk_spin_button_new_with_range (1, 20, 1);
+      gtk_spin_button_set_value (GTK_SPIN_BUTTON (cdata->spin_ai_depth),
+                                 game->settings.ai_expecti_depth);
+      ADD_WIDGET_ROW ("ai-expecti-depth", cdata->spin_ai_depth);
+
+      cdata->spin_ai_pimc = gtk_spin_button_new_with_range (1, 10000, 10);
+      gtk_spin_button_set_value (GTK_SPIN_BUTTON (cdata->spin_ai_pimc),
+                                 game->settings.ai_pimc_samples);
+      ADD_WIDGET_ROW ("ai-pimc-samples", cdata->spin_ai_pimc);
 
       // --- AI Players ---
       ADD_SECTION ("=== AI players ===");
       for (int i = 0; i < 4; i++)
         {
-          ADD_ROW (direction_to_string ((direction_t)i),
-                   game->player_list[i].is_ai ? "AI" : "human");
+          cdata->chk_ai[i] = gtk_check_button_new_with_label ("Is AI");
+          gtk_check_button_set_active (GTK_CHECK_BUTTON (cdata->chk_ai[i]),
+                                       game->player_list[i].is_ai);
+          ADD_WIDGET_ROW (direction_to_string ((direction_t)i),
+                          cdata->chk_ai[i]);
         }
     }
   else
@@ -376,8 +504,28 @@ action_show_config (GSimpleAction *action, GVariant *parameter,
       ADD_SECTION ("(no active game)");
     }
 
-#undef ADD_ROW
+#undef ADD_WIDGET_ROW
 #undef ADD_SECTION
+
+  // --- Boutons Save / Cancel ---
+  GtkWidget *btn_box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 10);
+  gtk_widget_set_halign (btn_box, GTK_ALIGN_END);
+  gtk_widget_set_margin_top (btn_box, 20);
+
+  GtkWidget *btn_cancel = gtk_button_new_with_label ("Cancel");
+  GtkWidget *btn_save = gtk_button_new_with_label ("Save");
+  gtk_widget_add_css_class (btn_save,
+                            "suggested-action"); // Style bleu GTK par défaut
+
+  g_signal_connect (btn_cancel, "clicked", G_CALLBACK (on_config_cancel),
+                    cdata);
+  g_signal_connect (btn_save, "clicked", G_CALLBACK (on_config_save), cdata);
+
+  gtk_box_append (GTK_BOX (btn_box), btn_cancel);
+  gtk_box_append (GTK_BOX (btn_box), btn_save);
+
+  // Ajout de la boite de boutons à la fin (en dehors de la grille)
+  gtk_box_append (GTK_BOX (box), btn_box);
 
   // Affichage de la fenêtre
   gtk_window_present (GTK_WINDOW (dialog));
